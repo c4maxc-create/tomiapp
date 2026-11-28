@@ -23,7 +23,7 @@ def check(env=None, fetch=None):
         if fetch:
             return fetch(base + path)
         opener = urllib.request.build_opener(NoRedirect)
-        with opener.open(base + path, timeout=20) as response:
+        with opener.open(base + path, timeout=60) as response:
             content = response.read(1024 * 1024 + 1)
             if response.status != 200 or len(content) > 1024 * 1024:
                 raise ValueError('Invalid public resource.')
