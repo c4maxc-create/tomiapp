@@ -31,7 +31,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   connectivity_plus: ^7.3.2
-  http: ^1.6.0
+  http: ^1.7.0
   crypto: ^3.0.7
   image_picker: ^1.2.3
   flutter_secure_storage: ^11.2.0
