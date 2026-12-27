@@ -44,9 +44,11 @@ test('provider outages keep durable moderation jobs and restart replays desired 
  assert.ok(Number((await api.db.query('SELECT COUNT(*) n FROM tomi_voice_jobs')).rows[0].n)>0);
  api.down=false;await api.server.flushRooms();assert.equal(api.calls.at(-1)[0],'remove');assert.equal((await api.get(a,r)).moderationPending,false);
 });
-test('capacity and one-room/call exclusivity are atomic; no leaked duplicate membership',async t=>{
+test('unlimited listeners can join while one-room/call exclusivity stays atomic; no leaked duplicate membership',async t=>{
  const api=await fixture(t),a=await api.register('limit_owner'),b=await api.register('limit_guest'),c=await api.register('limit_third'),r=await api.create(a,{capacity:2,seatCount:2});
- await api.act(a,r,'join');const joins=await Promise.all([api.act(b,r,'join'),api.act(c,r,'join')]);assert.deepEqual(joins.map(j=>j.status).sort(),[200,409]);
+ await api.act(a,r,'join');const joins=await Promise.all([api.act(b,r,'join'),api.act(c,r,'join')]);assert.deepEqual(joins.map(j=>j.status).sort(),[200,200]);
+ assert.equal((await api.get(a,r)).memberCount,3);
+ assert.equal((await api.act(c,r,'message',{requestId:randomUUID(),text:'أقدر أكتب كمشاهد'})).status,200);
  const another=await api.create(b);assert.equal((await api.act(a,another,'join')).data.error.code,'ROOM_BUSY');
  const thread=(await api.request('POST','/v1/chats',{userId:b.user.id},a.token)).data.conversation;
  assert.equal((await api.request('POST','/v1/calls',{conversationId:thread.id,requestId:randomUUID(),kind:'audio'},a.token)).data.error.code,'ROOM_BUSY');
@@ -114,11 +116,11 @@ test('closing retains every token removal until acknowledged, even after SFU Del
  assert.equal(Number((await api.db.query('SELECT needs_delete FROM tomi_voice_rooms WHERE id=?',[r.id])).rows[0].needs_delete),0);
 });
 
-test('owner seat and capacity stay reserved while absent and every reentry returns to the same place',async t=>{
+test('owner seat stays reserved while absent and every reentry returns to the same place even with open listeners',async t=>{
  const api=await fixture(t),a=await api.register('fixed_owner'),b=await api.register('fixed_guest'),c=await api.register('fixed_third'),r=await api.create(a,{capacity:2,seatCount:2});
  const one=await api.act(a,r,'join');assert.equal(one.data.room.members[0].seat,-1);
  await api.act(a,r,'leave',{identity:one.data.connection.identity});await api.act(b,r,'join');
- assert.equal((await api.act(c,r,'join')).data.error.code,'ROOM_FULL');
+ assert.equal((await api.act(c,r,'join')).status,200);
  const two=await api.act(a,r,'join');assert.equal(two.data.room.members.find(m=>m.user.id===a.user.id).seat,-1);
  await api.act(a,r,'moderate',{targetId:b.user.id,operation:'promote'});
  assert.equal((await api.act(b,r,'take-seat',{seat:-1})).data.error.code,'ROOM_RESERVED_SEAT');
@@ -138,7 +140,8 @@ test('gifts debit exactly once, persist a receipt and account support across res
  const api=await fixture(t),a=await api.register('gift_owner'),b=await api.register('gift_guest'),r=await api.create(a);
  await api.act(a,r,'join');await api.act(b,r,'join');const body={requestId:randomUUID(),recipientId:b.user.id,giftId:'diamond',quantity:3};
  const one=await api.act(a,r,'gift',body);assert.equal(one.status,200,JSON.stringify(one.data));assert.equal(one.data.wallet.coins,700);
- assert.equal(one.data.room.hasLevels,true);assert.equal(one.data.room.features.level,undefined);assert.equal(one.data.room.features.xp,undefined);
+ assert.equal(one.data.room.hasLevels,true);assert.equal(one.data.room.levelXp,60);assert.equal(one.data.room.levelCoins,300);assert.equal(one.data.room.features.level,undefined);assert.equal(one.data.room.features.xp,undefined);
+ assert.equal(one.data.room.features.topSupporters.length,1);assert.equal(one.data.room.features.topSupporters[0].points,300);
  const replay=await api.act(a,r,'gift',body);assert.equal(replay.data.receiptId,one.data.receiptId);assert.equal(replay.data.wallet.coins,700);
  assert.equal((await api.act(a,r,'gift',{...body,quantity:4})).data.error.code,'REQUEST_CHANGED');
  await api.restart();const live=await api.get(b,r);assert.equal(live.features.xp,undefined);assert.equal(live.features.events.filter(e=>e.kind==='gift').length,1);
@@ -167,10 +170,11 @@ test('gifts require active membership and a present recipient; values and wallet
  assert.equal((await api.request('GET','/v1/rooms/wallet',null,a.token)).data.wallet.coins,1500);
 });
 test('all ten level boundaries advance precisely and level ten is capped while XP keeps accumulating',async()=>{
- const {roomLevel,levelThresholds}=await import('../src/room_catalog.mjs');
+ const {roomLevel,levelThresholds,charismaFromCoins}=await import('../src/room_catalog.mjs');
+ assert.equal(charismaFromCoins(300),60);
  assert.equal(roomLevel(0).level,1);
  for(let i=1;i<10;i++){assert.equal(roomLevel(levelThresholds[i]-1).level,i);const r=roomLevel(levelThresholds[i]);assert.equal(r.level,i+1);assert.equal(r.progress,i===9?1:0);}
- assert.equal(roomLevel(999999).level,10);assert.equal(roomLevel(999999).remaining,0);assert.equal(roomLevel(999999).next,null);
+ assert.equal(roomLevel(99999999).level,10);assert.equal(roomLevel(99999999).remaining,0);assert.equal(roomLevel(99999999).next,null);
 });
 test('owner settings persist, password is hashed, only owner edits, and public chat obeys room switches',async t=>{
  const api=await fixture(t),a=await api.register('option_owner'),b=await api.register('option_guest'),r=await api.create(a);await api.act(a,r,'join');
@@ -187,12 +191,16 @@ test('owner settings persist, password is hashed, only owner edits, and public c
  await api.restart();const saved=await api.get(a,r);assert.equal(saved.features.background,'dusk');assert.equal(saved.features.passwordRequired,false);
  assert.equal(saved.features.events.filter(e=>e.kind==='message').length,1);assert.equal(saved.features.announcement,'هلا بالكل');
 });
-test('seat locks, seat mute and explicit invitations apply on server, never permitting the owner seat',async t=>{
+test('seat locks, seat mute and explicit invitations apply on server, unlocking companion seat at level 2',async t=>{
  const api=await fixture(t),a=await api.register('seat_owner'),b=await api.register('seat_guest'),r=await api.create(a);await api.act(a,r,'join');await api.act(b,r,'join');await api.act(b,r,'request-mic');
  await api.act(a,r,'seat-control',{seat:0,operation:'lock'});
  assert.equal((await api.act(a,r,'moderate',{targetId:b.user.id,operation:'approve',seat:0})).data.error.code,'ROOM_SEAT_LOCKED');
  assert.equal((await api.act(b,r,'seat-control',{seat:0,operation:'unlock'})).status,403);
  assert.equal((await api.act(a,r,'invite',{targetId:b.user.id,seat:-1})).status,403);
+ // Level 1 advanced room has 4 seats and companion seat (-2) unlocks at Level 2 (5,000 charisma = 25,000 coins).
+ assert.equal((await api.act(a,r,'invite',{targetId:b.user.id,seat:-2})).status,403);
+ await api.db.query("INSERT INTO tomi_room_support(id,room_id,sender_id,recipient_id,request_id,gift_id,quantity,unit_price,total,created_at) VALUES(?,?,?,?,?,'rocket',25,1000,25000,?)",[randomUUID(),r.id,a.user.id,b.user.id,randomUUID(),new Date().toISOString()]);
+ assert.equal((await api.get(a,r)).level,2);
  assert.equal((await api.act(a,r,'invite',{targetId:b.user.id,seat:-2})).status,200);
  assert.equal((await api.get(b,r)).features.invitation.seat,-2);
  let live=await api.act(b,r,'answer-invite',{accept:true});assert.equal(live.data.room.members.find(m=>m.user.id===b.user.id).seat,-2);
@@ -252,3 +260,105 @@ test('opening a real 0.7 database preserves accounts, sessions and rooms and add
  assert.equal((await db.query('SELECT id,title FROM tomi_voice_rooms')).rows[0].id,room);
  assert.equal(Number((await db.query('SELECT COUNT(*) n FROM tomi_room_gifts')).rows[0].n),0);
 });
+
+test('Phase 2: advanced levels 1..10 unlock exact seats, mods, deputies, company backgrounds and level-9 custom background',async t=>{
+ const storage={readUrl:key=>'https://private.example.test/'+key,verify:async()=>({width:1080,height:1920}),delete:async()=>{}};
+ const api=await fixture(t,{storage}),owner=await api.register('p2_owner'),peer=await api.register('p2_peer'),r=await api.create(owner);
+ await api.act(owner,r,'join');await api.act(peer,r,'join');
+ async function setCharisma(targetCharisma){
+  const totalCoins=targetCharisma*5; // 20% charisma ratio
+  await api.db.query('DELETE FROM tomi_room_support WHERE room_id=?',[r.id]);
+  if(totalCoins>0)await api.db.query("INSERT INTO tomi_room_support(id,room_id,sender_id,recipient_id,request_id,gift_id,quantity,unit_price,total,created_at) VALUES(?,?,?,?,?,'rocket',1,1000,?,?)",[randomUUID(),r.id,owner.user.id,peer.user.id,randomUUID(),totalCoins,new Date().toISOString()]);
+  return api.get(owner,r);
+ }
+ async function uploadBg(user){
+  const id=randomUUID();
+  await api.db.query('INSERT INTO tomi_image_uploads(id,user_id,object_key,content_type,byte_length,content_md5,created_at,expires_at) VALUES(?,?,?,?,?,?,?,?)',
+   [id,user.user.id,`tomi/posts/${user.user.id}/${id}.png`,'image/png',100,'test-md5','2026-01-01T00:00:00.000Z','2099-01-01T00:00:00.000Z']);
+  return id;
+ }
+ const expected=[
+  [1,0,4,false,2,0,'gray'],
+  [2,5000,4,true,3,0,'yellow'],
+  [3,25000,10,true,4,0,'orange'],
+  [4,100000,10,true,5,0,'diamond'],
+  [5,300000,10,true,6,1,'purple_shield'],
+  [6,900000,12,true,7,1,'gold_shield'],
+  [7,2000000,12,true,8,2,'flame_diamond'],
+  [8,5600000,18,true,8,3,'ember'],
+  [9,12000000,18,true,9,4,'gold_ember'],
+  [10,30000000,24,true,10,5,'crimson_gold'],
+ ];
+ for(const [lvl,ch,seats,comp,mods,deps,badge] of expected){
+  const snap=await setCharisma(ch);
+  assert.equal(snap.level,lvl);assert.equal(snap.seatCount,seats);assert.equal(snap.companionUnlocked,comp);
+  assert.equal(snap.maxModerators,mods);assert.equal(snap.maxDeputies,deps);assert.equal(snap.levelBadge,badge);
+ }
+ // Verify level-gated backgrounds & level-9 custom upload + level-10 24th seat (index 23).
+ await setCharisma(0);
+ assert.equal((await api.act(owner,r,'settings',{background:'company_aurora'})).data.error.code,'ROOM_LEVEL_REQUIRED');
+ await setCharisma(5000);
+ assert.equal((await api.act(owner,r,'settings',{background:'company_aurora'})).status,200);
+ assert.equal((await api.act(owner,r,'settings',{background:'company_diamond'})).data.error.code,'ROOM_LEVEL_REQUIRED');
+ const bg1=await uploadBg(owner);
+ assert.equal((await api.act(owner,r,'settings',{customBackgroundUploadId:bg1})).data.error.code,'ROOM_LEVEL_REQUIRED');
+ await setCharisma(12000000);
+ const customRes=await api.act(owner,r,'settings',{customBackgroundUploadId:bg1});
+ assert.equal(customRes.status,200,JSON.stringify(customRes.data));
+ assert.equal(customRes.data.room.features.background,'custom');
+ assert.equal(customRes.data.room.features.customBackground.height,1920);
+ await setCharisma(30000000);
+ assert.equal((await api.act(owner,r,'seat-control',{seat:23,operation:'lock'})).status,200);
+ assert.equal((await api.act(owner,r,'seat-control',{seat:23,operation:'unlock'})).status,200);
+ assert.equal((await api.act(owner,r,'seat-control',{seat:24,operation:'lock'})).status,403);
+});
+
+test('Phase 2: strict role hierarchy (owner > deputy > moderator > member) and deputy settings/mod limits',async t=>{
+ const api=await fixture(t);
+ const owner=await api.register('h_owner'),dep1=await api.register('h_dep1'),dep2=await api.register('h_dep2'),mod1=await api.register('h_mod1'),mem=await api.register('h_mem');
+ const r=await api.create(owner);
+ for(const u of [owner,dep1,dep2,mod1,mem])await api.act(u,r,'join');
+ // Level 1: deputy promotion blocked until Level 5.
+ assert.equal((await api.act(owner,r,'moderate',{targetId:dep1.user.id,operation:'promote-deputy'})).data.error.code,'ROOM_LEVEL_REQUIRED');
+ // Level 1: max 2 moderators enforced.
+ assert.equal((await api.act(owner,r,'moderate',{targetId:mod1.user.id,operation:'promote'})).status,200);
+ assert.equal((await api.act(owner,r,'moderate',{targetId:dep1.user.id,operation:'promote'})).status,200);
+ assert.equal((await api.act(owner,r,'moderate',{targetId:dep2.user.id,operation:'promote'})).data.error.code,'ROOM_MOD_LIMIT');
+ await api.act(owner,r,'moderate',{targetId:dep1.user.id,operation:'demote'});
+ // Raise to Level 5 (300,000 charisma = 1,500,000 coins) -> 1 deputy max, 6 mods max.
+ await api.db.query("INSERT INTO tomi_room_support(id,room_id,sender_id,recipient_id,request_id,gift_id,quantity,unit_price,total,created_at) VALUES(?,?,?,?,?,'rocket',1,1000,1500000,?)",[randomUUID(),r.id,owner.user.id,mem.user.id,randomUUID(),new Date().toISOString()]);
+ assert.equal((await api.act(owner,r,'moderate',{targetId:dep1.user.id,operation:'promote-deputy'})).status,200);
+ assert.equal((await api.act(owner,r,'moderate',{targetId:dep2.user.id,operation:'promote-deputy'})).data.error.code,'ROOM_DEPUTY_LIMIT');
+ // Raise to Level 7 (2,000,000 charisma = 10,000,000 coins) -> 2 deputies max.
+ await api.db.query("INSERT INTO tomi_room_support(id,room_id,sender_id,recipient_id,request_id,gift_id,quantity,unit_price,total,created_at) VALUES(?,?,?,?,?,'rocket',1,1000,8500000,?)",[randomUUID(),r.id,owner.user.id,mem.user.id,randomUUID(),new Date().toISOString()]);
+ assert.equal((await api.act(owner,r,'moderate',{targetId:dep2.user.id,operation:'promote-deputy'})).status,200);
+ // Deputy can edit title & announcement, NOT password or chatDisabled.
+ assert.equal((await api.act(dep1,r,'settings',{title:'غرفة الأبطال',announcement:'أهلا بالجميع'})).status,200);
+ assert.equal((await api.act(dep1,r,'settings',{chatDisabled:true})).status,403);
+ assert.equal((await api.act(dep1,r,'settings',{password:'secret123'})).status,403);
+ // Moderator cannot edit settings, cannot kick/mute owner or deputy.
+ assert.equal((await api.act(mod1,r,'settings',{title:'غير مسموح'})).status,403);
+ assert.equal((await api.act(mod1,r,'moderate',{targetId:owner.user.id,operation:'kick'})).status,403);
+ assert.equal((await api.act(mod1,r,'moderate',{targetId:dep1.user.id,operation:'kick'})).status,403);
+ assert.equal((await api.act(dep1,r,'take-seat',{seat:0})).status,200);
+ assert.equal((await api.act(mod1,r,'moderate',{targetId:dep1.user.id,operation:'mute'})).status,403);
+ // Deputy cannot kick/mute owner or another deputy, nor appoint deputies.
+ assert.equal((await api.act(dep1,r,'moderate',{targetId:owner.user.id,operation:'kick'})).status,403);
+ assert.equal((await api.act(dep1,r,'moderate',{targetId:dep2.user.id,operation:'kick'})).status,403);
+ assert.equal((await api.act(dep1,r,'moderate',{targetId:mem.user.id,operation:'promote-deputy'})).status,403);
+ // Deputy CAN demote/promote moderators, mute a seated moderator, and kick a moderator or member.
+ assert.equal((await api.act(mod1,r,'take-seat',{seat:1})).status,200);
+ assert.equal((await api.act(dep1,r,'moderate',{targetId:mod1.user.id,operation:'mute'})).status,200);
+ assert.equal((await api.act(dep1,r,'moderate',{targetId:mod1.user.id,operation:'demote'})).status,200);
+ assert.equal((await api.act(dep1,r,'moderate',{targetId:mem.user.id,operation:'promote'})).status,200);
+ assert.equal((await api.act(dep1,r,'moderate',{targetId:mod1.user.id,operation:'kick'})).status,200);
+ // Owner CAN mute and kick a deputy.
+ assert.equal((await api.act(owner,r,'moderate',{targetId:dep1.user.id,operation:'mute'})).status,200);
+ assert.equal((await api.act(owner,r,'moderate',{targetId:dep1.user.id,operation:'kick'})).status,200);
+ // Deputy role persists on clean re-entry after leaving.
+ const dep2Member=(await api.get(dep2,r)).members.find(m=>m.user.id===dep2.user.id);
+ await api.act(dep2,r,'leave',{identity:dep2Member.identity});
+ await api.act(dep2,r,'join');
+ assert.equal((await api.get(dep2,r)).members.find(m=>m.user.id===dep2.user.id).role,'deputy');
+});
+

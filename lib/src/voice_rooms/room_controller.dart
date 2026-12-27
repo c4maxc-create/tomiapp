@@ -104,7 +104,21 @@ class VoiceRoomsController extends ChangeNotifier with WidgetsBindingObserver {
   String? audioLease;
   bool get inRoom => active != null || joining;
   VoiceMember? get me => active?.member(accounts.user?.id);
-  bool get manage => me?.role == 'owner' || me?.role == 'moderator';
+  bool get isOwner => me?.role == 'owner';
+  bool get isDeputy => me?.role == 'deputy';
+  bool get manage =>
+      me?.role == 'owner' || me?.role == 'deputy' || me?.role == 'moderator';
+  bool get canEditRoomBasic => isOwner || isDeputy;
+  bool get canManageModerators => isOwner || isDeputy;
+  bool canModerate(VoiceMember target) {
+    final self = me;
+    if (self == null ||
+        target.user.id == self.user.id ||
+        target.role == 'owner') {
+      return false;
+    }
+    return self.roleRank > target.roleRank;
+  }
   bool get microphoneOn => audio?.micEnabled == true;
   bool get canUseMic =>
       connected &&

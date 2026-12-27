@@ -1,10 +1,10 @@
 import {requireContact} from './contact_preferences.mjs';
-import {decorateRoomUsers,roomCosmetics} from './room_policy.mjs';
+import {decorateRoomUsers,policyFields,roomCosmetics} from './room_policy.mjs';
 import {giftProgress} from './identity_catalog.mjs';
 import {randomUUID} from 'node:crypto';
 import {ApiError,hashPassword,verifyPassword} from './security.mjs';
 import {uploadWithDigest} from './media_intents.mjs';
-import {giftCatalog,welcomeCoins,dailyCoins} from './room_catalog.mjs';
+import {advancedLevelSpecs,charismaRatio,giftCatalog,isRoomStaff,roleRank,roomBackgroundCatalog,welcomeCoins,dailyCoins} from './room_catalog.mjs';
 const now=(delta=0)=>new Date(Date.now()+delta).toISOString();
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
@@ -38,6 +38,17 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
   if(!id)return null;const u=(await db.query('SELECT * FROM tomi_image_uploads WHERE id=?',[id])).rows[0];
   return u&&storage?{url:storage.avatarUrl?.(u.object_key)??storage.readUrl(u.object_key),width:Number(u.width),height:Number(u.height)}:null;
  }
+ async function topSupporters(db,r,viewer){
+  const rows=(await db.query(`SELECT g.sender_id,SUM(g.total) AS points FROM tomi_room_all_gifts g
+   WHERE g.room_id=?
+    AND NOT EXISTS(SELECT 1 FROM tomi_account_restrictions a WHERE a.user_id=g.sender_id AND a.suspended=1)
+    AND NOT EXISTS(SELECT 1 FROM tomi_user_blocks b WHERE (b.blocker_id=? AND b.blocked_id=g.sender_id) OR (b.blocked_id=? AND b.blocker_id=g.sender_id))
+   GROUP BY g.sender_id ORDER BY SUM(g.total) DESC,g.sender_id LIMIT 3`,[r.id,viewer,viewer])).rows;
+  if(!rows.length)return [];
+  const users=await usersByIds(rows.map(x=>x.sender_id),viewer,db);
+  await decorateRoomUsers(db,users);
+  return rows.map((row,i)=>({rank:i+1,user:users.get(row.sender_id),points:Number(row.points)}));
+ }
  async function history(db,r,current,before=null){
   const rows=(await db.query(`SELECT e.*,g.id AS resolved_gift_id,g.gift_id AS catalog_id,g.quantity,g.total,g.recipient_id,x.style_id
    FROM tomi_room_events e LEFT JOIN tomi_support_events se ON se.room_id=e.room_id AND se.sequence=e.sequence LEFT JOIN tomi_room_all_gifts g ON g.id=COALESCE(e.gift_id,se.gift_id) LEFT JOIN tomi_room_entry_effects x ON x.room_id=e.room_id AND x.sequence=e.sequence
@@ -50,17 +61,25 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
    gift:e.resolved_gift_id?{id:e.resolved_gift_id,giftId:e.catalog_id,quantity:Number(e.quantity),total:Number(e.total),recipient:users.get(e.recipient_id)}:null})));
   return {events:items,nextBefore:more?Number(rows[0].sequence):null};
  }
- async function snapshot(db,r,current,me,details){
+ async function snapshot(db,r,current,me,details,pf=null){
   // Snapshot reads do not create rows: listing rooms stays read-only.
   const o=(await db.query('SELECT * FROM tomi_room_options WHERE room_id=?',[r.id])).rows[0]??{};
+  const customBg=(await db.query('SELECT image_upload_id FROM tomi_room_custom_backgrounds WHERE room_id=?',[r.id])).rows[0]??null;
+  const state=pf??await policyFields(db,r);
+  const companionOption=o.companion_enabled===undefined||Number(o.companion_enabled)===1;
   const result={announcement:o.announcement??'',category:o.category??'الأصدقاء',mode:o.mode??'عادي',
    background:o.background??'ocean',theme:o.theme??'gold',picture:o.picture??'headphones',
-   companionEnabled:o.companion_enabled===undefined||Number(o.companion_enabled)===1,
+   companionEnabled:state.companionUnlocked&&companionOption,
+   companionOptionEnabled:companionOption,
+   companionUnlocked:state.companionUnlocked,
    chatDisabled:Number(o.chat_disabled)===1,imagesDisabled:Number(o.images_disabled)===1,
    highQuality:o.high_quality===undefined||Number(o.high_quality)===1,passwordRequired:!!o.password_hash,
-   image:await picture(db,o.image_upload_id),hasLevels:r.tier==='advanced'};
+   image:await picture(db,o.image_upload_id),
+   customBackground:await picture(db,customBg?.image_upload_id),
+   hasLevels:r.tier==='advanced'};
   if(details){
    result.seats=(await db.query('SELECT seat,locked,muted FROM tomi_room_seats WHERE room_id=?',[r.id])).rows.map(v=>({seat:Number(v.seat),locked:!!v.locked,muted:!!v.muted}));
+   result.topSupporters=await topSupporters(db,r,current.id);
    if(me&&me.session_hash===current.tokenHash){
     const page=await history(db,r,current);result.events=page.events;result.eventsBefore=page.nextBefore;
     const inv=(await db.query('SELECT seat,expires_at FROM tomi_room_invites WHERE room_id=? AND user_id=? AND expires_at>?',[r.id,current.id,now()])).rows[0];
@@ -70,7 +89,7 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
   return result;
  }
  async function readAdministration(db,r,current){
-  const rows=(await db.query("SELECT user_id,role,state FROM tomi_voice_members WHERE room_id=? AND (role='moderator' OR state='kicked') ORDER BY joined_at DESC LIMIT 100",[r.id])).rows;
+  const rows=(await db.query("SELECT user_id,role,state FROM tomi_voice_members WHERE room_id=? AND (role IN ('deputy','moderator') OR state='kicked') ORDER BY joined_at DESC LIMIT 100",[r.id])).rows;
   const entries=(await db.query('SELECT * FROM tomi_room_audit WHERE room_id=? ORDER BY created_at DESC,id DESC LIMIT 50',[r.id])).rows;
   const leaders=(await db.query('SELECT sender_id,SUM(total) AS points FROM tomi_room_all_gifts WHERE room_id=? GROUP BY sender_id ORDER BY SUM(total) DESC,sender_id LIMIT 100',[r.id])).rows;
   const users=await usersByIds([...new Set([...rows.map(v=>v.user_id),...entries.map(v=>v.actor_id),...leaders.map(v=>v.sender_id)])],current.id,db);
@@ -86,9 +105,10 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
   }
  }
  async function validateSeat(db,r,seat,{empty=true}={}){
-  const o=await options(db,r);
-  if(!Number.isInteger(seat)||seat===-1||seat< -2||seat>=Number(r.seat_count)||seat===-2&&!Number(o.companion_enabled))
-   fail(403,'ROOM_RESERVED_SEAT','هذا المقعد محجوز أو غير متاح.');
+  const o=await options(db,r),pf=await policyFields(db,r);
+  const companionAllowed=pf.companionUnlocked&&Number(o.companion_enabled)===1;
+  if(!Number.isInteger(seat)||seat===-1||seat< -2||seat>=pf.unlockedSeats||seat===-2&&!companionAllowed)
+   fail(403,'ROOM_RESERVED_SEAT',seat===-2&&!pf.companionUnlocked?'المقعد المميز جنب المالك يفتح عند المستوى 2.':'هذا المقعد محجوز أو غير متاح.');
   const s=(await db.query('SELECT * FROM tomi_room_seats WHERE room_id=? AND seat=?',[r.id,seat])).rows[0];
   if(s?.locked)fail(409,'ROOM_SEAT_LOCKED','مقعد المايك مقفول.');
   if(empty&&(await db.query("SELECT 1 FROM tomi_voice_members WHERE room_id=? AND seat=? AND state='active'",[r.id,seat])).rows.length)
@@ -96,7 +116,8 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
   return {micAllowed:!s?.muted};
  }
  async function freeSeat(db,r){
-  for(let i=0;i<Number(r.seat_count);i++)try{await validateSeat(db,r,i);return i;}catch(e){if(!['ROOM_SEAT_LOCKED','ROOM_SEAT_FULL'].includes(e.code))throw e;}
+  const pf=await policyFields(db,r);
+  for(let i=0;i<pf.unlockedSeats;i++)try{await validateSeat(db,r,i);return i;}catch(e){if(!['ROOM_SEAT_LOCKED','ROOM_SEAT_FULL'].includes(e.code))throw e;}
   fail(409,'ROOM_SEAT_FULL','كل مقاعد المايك مشغولة أو مقفولة.');
  }
  async function prepare(action,d,current){
@@ -116,6 +137,13 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
     prepared.image=await storage.verify(await uploadWithDigest(database,u,d.attachmentSha256));
    }
   }
+  if(action==='settings'&&d.customBackgroundUploadId){
+   if(!uuid(d.customBackgroundUploadId))fail(400,'VALIDATION','صورة الخلفية غير صحيحة.');
+   if(!storage)fail(503,'IMAGES_DISABLED','رفع الصور غير متاح.');
+   const u=(await database.query('SELECT * FROM tomi_image_uploads WHERE id=? AND user_id=?',[d.customBackgroundUploadId,current.id])).rows[0];
+   if(!u||u.state!=='pending'||u.expires_at<=now()||!u.object_key.startsWith('tomi/posts/'+current.id+'/'))fail(400,'UPLOAD_INVALID','صورة الخلفية انتهت أو استُخدمت.');
+   prepared.customBackground=await storage.verify(await uploadWithDigest(database,u,d.attachmentSha256));
+  }
   return prepared;
  }
  async function attach(db,current,id,dimensions){
@@ -124,12 +152,12 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
   if(q.changes!==1)fail(409,'UPLOAD_INVALID','الصورة استُخدمت أو انتهت.');
  }
  async function action(db,r,current,me,name,d,p){
-  const o=await options(db,r),manage=['owner','moderator'].includes(me.role);
+  const o=await options(db,r),manage=isRoomStaff(me.role);
   if(name==='gift'){
    fields(d,['requestId','recipientId','recipientIds','audience','giftId','quantity']);
    const gift=giftCatalog.find(g=>g.id===d.giftId),audience=d.audience??'person';
    if(!uuid(d.requestId)||!['person','all','mics','viewers'].includes(audience)||audience==='person'&&!uuid(d.recipientId)||!gift||!Number.isInteger(d.quantity)||d.quantity<1||d.quantity>99)fail(400,'VALIDATION','اختَر المستلمين والهدية والكمية1–99.');
-   if(d.recipientIds!==undefined&&(!Array.isArray(d.recipientIds)||d.recipientIds.length>30||d.recipientIds.some(x=>!uuid(x))||new Set(d.recipientIds).size!==d.recipientIds.length))fail(400,'VALIDATION','قائمة المستلمين غير صحيحة.');
+   if(d.recipientIds!==undefined&&(!Array.isArray(d.recipientIds)||d.recipientIds.length>500||d.recipientIds.some(x=>!uuid(x))||new Set(d.recipientIds).size!==d.recipientIds.length))fail(400,'VALIDATION','قائمة المستلمين غير صحيحة.');
    const fingerprint=JSON.stringify([audience,audience==='person'?d.recipientId:null,gift.id,d.quantity,audience==='person'?null:d.recipientIds?.slice().sort()??null]);
    const old=(await db.query('SELECT * FROM tomi_room_support_batches WHERE sender_id=? AND request_id=?',[current.id,d.requestId])).rows[0];
    if(old){if(old.room_id!==r.id||old.fingerprint!==fingerprint)fail(409,'REQUEST_CHANGED','محتوى إرسال الهدية تغيّر.');return {wallet:await wallet(db,current.id),receiptId:old.id,total:Number(old.total),recipients:JSON.parse(old.recipients)};}
@@ -165,12 +193,30 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
   }
   if(!manage&&['settings','seat-control','invite','administration'].includes(name))fail(403,'ROOM_FORBIDDEN','هذا الإجراء للإدارة فقط.');
   if(name==='settings'){
-   if(me.role!=='owner')fail(403,'ROOM_FORBIDDEN','إعدادات الغرفة للمالك فقط.');
+   if(!['owner','deputy'].includes(me.role))fail(403,'ROOM_FORBIDDEN','إعدادات الغرفة للمالك أو نائب الروم فقط.');
    const strings={announcement:['announcement',300,0],title:['title',60,2]};
+   const bgIds=roomBackgroundCatalog.map(b=>b.id);
    const enums={category:['category',['الأصدقاء','الموسيقى','الألعاب','عيد ميلاد','المكالمات']],mode:['mode',['عادي','تعارف','احتفال']],
-    background:['background',['ocean','dusk','forest','midnight']],theme:['theme',['gold','rose','ice']],picture:['picture',['headphones','moon','crown','game','music','owner']]};
+    background:['background',bgIds],theme:['theme',['gold','rose','ice']],picture:['picture',['headphones','moon','crown','game','music','owner']]};
    const bools={companionEnabled:'companion_enabled',chatDisabled:'chat_disabled',imagesDisabled:'images_disabled',highQuality:'high_quality'};
-   fields(d,[...Object.keys(strings),...Object.keys(enums),...Object.keys(bools),'password','imageUploadId']);
+   fields(d,[...Object.keys(strings),...Object.keys(enums),...Object.keys(bools),'password','imageUploadId','customBackgroundUploadId']);
+   if(me.role==='deputy'&&Object.keys(d).some(k=>!['title','announcement'].includes(k)))
+    fail(403,'ROOM_FORBIDDEN','نائب الروم يمكنه تعديل اسم الغرفة ووصفها فقط.');
+   const pf=await policyFields(db,r);
+   if(Object.hasOwn(d,'customBackgroundUploadId')){
+    if(me.role!=='owner')fail(403,'ROOM_FORBIDDEN','خلفية المالك المخصصة للمالك فقط.');
+    if(r.tier!=='advanced'||!pf.customBackgroundUnlocked)fail(403,'ROOM_LEVEL_REQUIRED','الخلفية المخصصة من المالك تفتح عند المستوى 9.');
+   }
+   if(Object.hasOwn(d,'background')){
+    const bg=roomBackgroundCatalog.find(b=>b.id===d.background);
+    if(!bg)fail(400,'VALIDATION','اختيار الإعداد غير صحيح.');
+    if(bg.minLevel>1&&(r.tier!=='advanced'||(pf.level??0)<bg.minLevel))
+     fail(403,'ROOM_LEVEL_REQUIRED',`هذه الخلفية تفتح في الغرف المتقدمة عند المستوى ${bg.minLevel}.`);
+    if(bg.custom&&!d.customBackgroundUploadId){
+     const existingBg=(await db.query('SELECT image_upload_id FROM tomi_room_custom_backgrounds WHERE room_id=?',[r.id])).rows[0];
+     if(!existingBg?.image_upload_id)fail(400,'VALIDATION','ارفع صورة الخلفية المخصصة أولًا.');
+    }
+   }
    for(const [k,v]of Object.entries(d)){
     if(k==='title'){if(typeof v!=='string'||/[\p{Cc}\p{Cf}]/u.test(v))fail(400,'VALIDATION','اسم الغرفة غير صحيح.');await db.query('UPDATE tomi_voice_rooms SET title=? WHERE id=?',[text(v,60,2),r.id]);continue;}
     if(k in strings)await db.query('UPDATE tomi_room_options SET '+strings[k][0]+'=? WHERE room_id=?',[text(v,strings[k][1],strings[k][2]),r.id]);
@@ -183,6 +229,19 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
     await db.query('UPDATE tomi_room_options SET image_upload_id=? WHERE room_id=?',[d.imageUploadId,r.id]);
     if(o.image_upload_id&&o.image_upload_id!==d.imageUploadId)await db.query("UPDATE tomi_image_uploads SET state='deleting',expires_at=? WHERE id=?",[now(1200000),o.image_upload_id]);
    }
+   if(Object.hasOwn(d,'customBackgroundUploadId')){
+    const oldBg=(await db.query('SELECT image_upload_id FROM tomi_room_custom_backgrounds WHERE room_id=?',[r.id])).rows[0]?.image_upload_id??null;
+    if(d.customBackgroundUploadId!==null){
+     if(!uuid(d.customBackgroundUploadId))fail(400,'VALIDATION','صورة الخلفية غير صحيحة.');
+     await attach(db,current,d.customBackgroundUploadId,p.customBackground);
+     await db.query('INSERT INTO tomi_room_custom_backgrounds(room_id,image_upload_id,updated_at) VALUES(?,?,?) ON CONFLICT(room_id) DO UPDATE SET image_upload_id=excluded.image_upload_id,updated_at=excluded.updated_at',[r.id,d.customBackgroundUploadId,now()]);
+     if(!Object.hasOwn(d,'background'))await db.query("UPDATE tomi_room_options SET background='custom' WHERE room_id=?",[r.id]);
+    }else{
+     await db.query('DELETE FROM tomi_room_custom_backgrounds WHERE room_id=?',[r.id]);
+     if(!Object.hasOwn(d,'background')&&o.background==='custom')await db.query("UPDATE tomi_room_options SET background='ocean' WHERE room_id=?",[r.id]);
+    }
+    if(oldBg&&oldBg!==d.customBackgroundUploadId)await db.query("UPDATE tomi_image_uploads SET state='deleting',expires_at=? WHERE id=?",[now(1200000),oldBg]);
+   }
    if(d.companionEnabled===false){
     const target=(await db.query("SELECT * FROM tomi_voice_members WHERE room_id=? AND seat=-2 AND state='active'",[r.id])).rows[0];
     if(target){await db.query('UPDATE tomi_voice_members SET seat=NULL,mic_allowed=0 WHERE room_id=? AND user_id=?',[r.id,target.user_id]);await job(db,r,target,0);}
@@ -191,9 +250,10 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
    await audit(db,r,current,'settings',Object.keys(d).join('، '));await bump(db,r);return {};
   }
   if(name==='seat-control'){
-   fields(d,['seat','operation']);if(!Number.isInteger(d.seat)||d.seat===-1||d.seat< -2||d.seat>=Number(r.seat_count)||!['lock','unlock','mute','allow'].includes(d.operation))fail(403,'ROOM_RESERVED_SEAT','مقعد المالك محجوز دائمًا؛ اختَر مقعدًا آخر.');
+   const pf=await policyFields(db,r);
+   fields(d,['seat','operation']);if(!Number.isInteger(d.seat)||d.seat===-1||d.seat< -2||d.seat>=pf.unlockedSeats||(d.seat===-2&&!pf.companionUnlocked)||!['lock','unlock','mute','allow'].includes(d.operation))fail(403,'ROOM_RESERVED_SEAT','مقعد المالك محجوز دائمًا؛ اختَر مقعدًا آخر.');
    const occupied=(await db.query("SELECT * FROM tomi_voice_members WHERE room_id=? AND seat=? AND state='active'",[r.id,d.seat])).rows[0];
-   if(me.role==='moderator'&&occupied?.role==='moderator'&&occupied.user_id!==current.id)fail(403,'ROOM_FORBIDDEN','ما تگدر تتحكم بمقعد مشرف آخر.');
+   if(occupied&&occupied.user_id!==current.id&&roleRank(me.role)<=roleRank(occupied.role))fail(403,'ROOM_FORBIDDEN','ما تگدر تتحكم بمقعد شخص برتبة مساوية أو أعلى منك.');
    await db.query('INSERT INTO tomi_room_seats(room_id,seat) VALUES(?,?) ON CONFLICT(room_id,seat) DO NOTHING',[r.id,d.seat]);
    const key=['lock','unlock'].includes(d.operation)?'locked':'muted',value=['lock','mute'].includes(d.operation)?1:0;
    await db.query('UPDATE tomi_room_seats SET '+key+'=? WHERE room_id=? AND seat=?',[value,r.id,d.seat]);
@@ -226,11 +286,16 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
    await db.query('DELETE FROM tomi_room_invites WHERE room_id=? AND user_id=?',[r.id,current.id]);await bump(db,r);return {};
   }
   if(name==='administration'){
-   fields(d,['targetId','operation']);if(!uuid(d.targetId)||!['unban','revoke-mod'].includes(d.operation)||d.targetId===r.owner_id||me.role!=='owner')fail(403,'ROOM_FORBIDDEN','هذا الإجراء للمالك فقط.');
+   fields(d,['targetId','operation']);
+   if(!uuid(d.targetId)||!['unban','revoke-mod','revoke-deputy'].includes(d.operation)||d.targetId===r.owner_id)fail(403,'ROOM_FORBIDDEN','هذا الإجراء غير متاح.');
+   if(d.operation==='revoke-deputy'&&me.role!=='owner')fail(403,'ROOM_FORBIDDEN','إلغاء نائب الروم للمالك فقط.');
+   if(!['owner','deputy'].includes(me.role))fail(403,'ROOM_FORBIDDEN','هذا الإجراء للمالك أو نائب الروم فقط.');
    const t=(await db.query('SELECT * FROM tomi_voice_members WHERE room_id=? AND user_id=?',[r.id,d.targetId])).rows[0];
    if(!t)fail(404,'ROOM_MEMBER_NOT_FOUND','العضو غير موجود.');
+   if(d.operation!=='unban'&&roleRank(me.role)<=roleRank(t.role))fail(403,'ROOM_FORBIDDEN','ما تگدر تعدّل صلاحية هذا العضو.');
    if(d.operation==='unban'&&t.state==='kicked')await db.query("UPDATE tomi_voice_members SET state='left' WHERE room_id=? AND user_id=?",[r.id,d.targetId]);
    if(d.operation==='revoke-mod'&&t.role==='moderator')await db.query("UPDATE tomi_voice_members SET role='member' WHERE room_id=? AND user_id=?",[r.id,d.targetId]);
+   if(d.operation==='revoke-deputy'&&t.role==='deputy')await db.query("UPDATE tomi_voice_members SET role='member' WHERE room_id=? AND user_id=?",[r.id,d.targetId]);
    await audit(db,r,current,d.operation,d.targetId);await bump(db,r);return {};
   }
   return null;
@@ -252,7 +317,7 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
   fail(404,'REQUEST_NOT_FOUND','لم يُسجّل هذا الإرسال بعد.');
  }
  return {walletFor:wallet,options,snapshot,history,receipt,entry,verifyJoin,validateSeat,freeSeat,prepare,action,audit,readAdministration,
-  catalog:{gifts:giftCatalog,hasLevels:true,welcomeCoins,dailyCoins,trial:true},
+  catalog:{gifts:giftCatalog,hasLevels:true,welcomeCoins,dailyCoins,charismaRatio,levels:advancedLevelSpecs,backgrounds:roomBackgroundCatalog,trial:true},
   async wallet(current){return database.transaction(db=>wallet(db,current.id));},
   async claim(current){return database.transaction(async db=>{
    await wallet(db,current.id);
@@ -260,3 +325,4 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
    return {wallet:await wallet(db,current.id),claimed:q.changes===1};
   })}};
 }
+

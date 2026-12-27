@@ -1,5 +1,6 @@
 import {randomInt} from 'node:crypto';
 import {ApiError} from './security.mjs';
+import {charismaFromCoins,charismaRatio,roomLevel} from './room_catalog.mjs';
 export const advancedPrice=5799,roomLifetime=60*86400000;
 export const roomShop=Object.freeze([
  {id:'flame',kind:'frame',name:'إطار اللهب',days:7,price:700},
@@ -17,13 +18,28 @@ export async function createPolicy(db,r,tier){
  await db.query('INSERT INTO tomi_room_policy(room_id,tier,public_id,creator_id,price,last_owner_visit) VALUES(?,?,?,?,?,?)',[r.id,tier,id,r.owner_id,tier==='advanced'?advancedPrice:0,iso()]);
 }
 export async function policyFields(db,r){
- const p=await policy(db,r);
- const xp=p.tier==='advanced'?Number((await db.query('SELECT COALESCE(SUM(total),0) xp FROM tomi_room_all_gifts WHERE room_id=?',[r.id])).rows[0].xp):0;
- const thresholds=[0,1000,5000,15000,40000,100000,250000,600000,1500000,3000000];
- const level=p.tier==='advanced'?thresholds.filter(v=>xp>=v).length:null;
- const next=level!==null&&level<10?thresholds[level]:null;
- return {level,levelXp:xp,levelStart:level===null?0:thresholds[level-1],levelNext:next,tier:p.tier,publicId:p.public_id,advancedPrice,hasLevels:p.tier==='advanced',lastOwnerVisit:p.last_owner_visit,
-  expiresAt:p.tier==='advanced'?new Date(Date.parse(p.last_owner_visit)+roomLifetime).toISOString():null};
+ const p=await policy(db,r),advanced=p.tier==='advanced';
+ const coins=advanced?Number((await db.query('SELECT COALESCE(SUM(total),0) xp FROM tomi_room_all_gifts WHERE room_id=?',[r.id])).rows[0].xp):0;
+ const charisma=advanced?charismaFromCoins(coins):0;
+ const status=advanced?roomLevel(charisma):null;
+ return {
+  level:status?.level??null,
+  levelXp:charisma,
+  levelCoins:coins,
+  charismaRatio,
+  levelStart:status?.floor??0,
+  levelNext:status?.next??null,
+  levelBadge:status?.badge??null,
+  levelBadgeLabel:status?.badgeLabel??null,
+  unlockedSeats:advanced?status.seats:Number(r.seat_count),
+  companionUnlocked:advanced?status.companionSeat:true,
+  maxModerators:advanced?status.maxModerators:0,
+  maxDeputies:advanced?status.maxDeputies:0,
+  companyBackgroundsUnlocked:advanced?status.companyBackgrounds:0,
+  customBackgroundUnlocked:advanced?status.customBackground:false,
+  tier:p.tier,publicId:p.public_id,advancedPrice,hasLevels:advanced,lastOwnerVisit:p.last_owner_visit,
+  expiresAt:advanced?new Date(Date.parse(p.last_owner_visit)+roomLifetime).toISOString():null,
+ };
 }
 // Room row is already locked by caller. Transfer applies only to active peers.
 export async function afterDeparture(db,r,removed,job){

@@ -4,12 +4,13 @@ Future<void> _showRoomShop(BuildContext context, VoiceRoomsController c) =>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       showDragHandle: true,
-      backgroundColor: Colors.white,
+      backgroundColor: TomiColors.surface,
       builder: (_) => Theme(
-        data: _roomLight(),
+        data: TomiTheme.dark(),
         child: Material(
-          color: Colors.white,
+          color: TomiColors.surface,
           child: _RoomShop(c: c),
         ),
       ),
@@ -119,20 +120,35 @@ class _RoomShopState extends State<_RoomShop> {
         child: Column(
           children: [
             ListTile(
-              leading: const Icon(Icons.auto_awesome, color: Color(0xffc59b35)),
+              leading: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  gradient: TomiGradients.goldBadge,
+                  border: Border.all(
+                    color: TomiColors.gold.withValues(alpha: .35),
+                  ),
+                ),
+                child: const Icon(
+                  Icons.auto_awesome,
+                  color: TomiColors.gold,
+                ),
+              ),
               title: const Text('متجر الإطارات وتأثيرات الدخول'),
               subtitle: Text('رصيدك ${widget.c.coins} كوينز • عناصر مؤقتة'),
             ),
-            if (busy) const LinearProgressIndicator(),
+            if (busy) const LinearProgressIndicator(minHeight: 2),
             if (error != null)
               Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(error!, style: const TextStyle(color: Colors.red)),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: AccountErrorMessage(error!),
               ),
             if (data == null)
               TextButton(onPressed: load, child: const Text('تحميل المتجر')),
             Expanded(
               child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
                 children: [
                   for (final item in items)
                     Builder(
@@ -148,36 +164,50 @@ class _RoomShopState extends State<_RoomShop> {
                         final until = DateTime.tryParse(
                           entitlement?['expires_at'] as String? ?? '',
                         )?.toLocal();
-                        return ListTile(
-                          leading: Text(
-                            item['kind'] == 'frame' ? '💠' : '🔥',
-                            style: const TextStyle(fontSize: 30),
-                          ),
-                          title: Text(item['name'] as String),
-                          onTap: entitlement == null || busy
-                              ? null
-                              : () => equip(item, active),
-                          subtitle: Text(
-                            '${item['price']} كوينز • ${item['days']} أيام${entitlement == null
-                                ? ''
-                                : active
-                                ? ' • مفعّل (اضغط لإيقافه)'
-                                : ' • اضغط لتفعيله'}${until == null ? '' : '\nينتهي: ${until.year}/${until.month}/${until.day} ${until.hour}:${until.minute.toString().padLeft(2, '0')}'}',
-                          ),
-                          trailing: FilledButton.tonal(
-                            onPressed:
-                                busy ||
-                                    (pending != null &&
-                                        (pending!['kind'] != item['kind'] ||
-                                            pending!['styleId'] != item['id']))
-                                ? null
-                                : () => buy(item),
-                            child: Text(
-                              pending != null
-                                  ? 'إعادة المحاولة'
-                                  : entitlement != null
-                                  ? 'تمديد'
-                                  : 'شراء',
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: TomiCard(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            borderColor: active
+                                ? TomiColors.accent.withValues(alpha: .55)
+                                : null,
+                            child: ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: Text(
+                                item['kind'] == 'frame' ? '💠' : '🔥',
+                                style: const TextStyle(fontSize: 28),
+                              ),
+                              title: Text(item['name'] as String),
+                              onTap: entitlement == null || busy
+                                  ? null
+                                  : () => equip(item, active),
+                              subtitle: Text(
+                                '${item['price']} كوينز • ${item['days']} أيام${entitlement == null
+                                    ? ''
+                                    : active
+                                    ? ' • مفعّل (اضغط لإيقافه)'
+                                    : ' • اضغط لتفعيله'}${until == null ? '' : '\nينتهي: ${until.year}/${until.month}/${until.day} ${until.hour}:${until.minute.toString().padLeft(2, '0')}'}',
+                              ),
+                              trailing: FilledButton.tonal(
+                                onPressed:
+                                    busy ||
+                                        (pending != null &&
+                                            (pending!['kind'] != item['kind'] ||
+                                                pending!['styleId'] !=
+                                                    item['id']))
+                                    ? null
+                                    : () => buy(item),
+                                child: Text(
+                                  pending != null
+                                      ? 'إعادة المحاولة'
+                                      : entitlement != null
+                                      ? 'تمديد'
+                                      : 'شراء',
+                                ),
+                              ),
                             ),
                           ),
                         );
@@ -187,10 +217,11 @@ class _RoomShopState extends State<_RoomShop> {
               ),
             ),
             const Padding(
-              padding: EdgeInsets.all(12),
+              padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
               child: Text(
                 'الإطار حول الصورة الشخصية فقط. الغلاف لا يتغيّر. الكوينز حاليًا تجريبية وليست دفعًا نقديًا.',
-                style: TextStyle(fontSize: 11),
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 11, color: TomiColors.muted),
               ),
             ),
           ],

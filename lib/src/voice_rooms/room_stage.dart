@@ -1,19 +1,14 @@
 part of 'room_screens.dart';
 
-const _roomGold = Color(0xfff6d37c),
-    _roomPink = Color(0xffff72ad),
-    _roomCyan = Color(0xff6fe1eb);
+const _roomGold = TomiColors.gold,
+    _roomPink = TomiColors.pink,
+    _roomCyan = TomiColors.accent;
 Color _roomAccent(VoiceRoom r) => switch (r.theme) {
   'rose' => _roomPink,
   'ice' => _roomCyan,
   _ => _roomGold,
 };
-List<Color> _roomSky(VoiceRoom r) => switch (r.background) {
-  'dusk' => const [Color(0xff301447), Color(0xff772f75), Color(0xff221033)],
-  'forest' => const [Color(0xff062c32), Color(0xff176b64), Color(0xff061c30)],
-  'midnight' => const [Color(0xff090f27), Color(0xff263259), Color(0xff080c20)],
-  _ => const [TomiColors.background, TomiColors.surface, TomiColors.background],
-};
+List<Color> _roomSky(VoiceRoom r) => roomBackgroundSpec(r.background).colors;
 
 class VoiceRoomPage extends StatefulWidget {
   const VoiceRoomPage({super.key, required this.controller});
@@ -99,18 +94,23 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
   Future<void> info() => showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
+    useSafeArea: true,
+    backgroundColor: TomiColors.surface,
     showDragHandle: true,
     builder: (_) => _RoomInfo(c: c),
   );
+  Future<void> supporters(VoiceRoom r) =>
+      showRoomSupportersSheet(context, c.accounts, r);
   Future<void> members({bool requests = false}) => showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: TomiColors.surface,
     builder: (_) => _RoomMembers(c: c, requests: requests),
   );
   Future<void> settings() async {
-    if (c.me?.role != 'owner') return;
+    if (!c.canEditRoomBasic) return;
     await Navigator.push<void>(
       context,
       MaterialPageRoute(builder: (_) => RoomSettingsPage(controller: c)),
@@ -119,6 +119,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
 
   Future<void> tools() {
     FocusScope.of(context).unfocus();
+    final room = c.active;
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -129,12 +130,11 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
       builder: (sheet) => RoomToolsSheet(
         accent: _roomCyan,
         actions: <(IconData, String, VoidCallback)>[
-          if (c.me?.role == 'owner')
+          if (c.isOwner)
             (
               Icons.person_add_alt_1,
               'دعوة صديق',
               () {
-                final room = c.active;
                 Navigator.pop(sheet);
                 if (room != null)
                   Navigator.push(
@@ -165,6 +165,23 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
               );
             },
           ),
+          if (room?.advanced == true)
+            (
+              Icons.military_tech_rounded,
+              'مستويات الغرفة',
+              () {
+                Navigator.pop(sheet);
+                showRoomLevelsRoadmapSheet(context, room!);
+              },
+            ),
+          (
+            Icons.emoji_events_outlined,
+            'داعمو الغرفة',
+            () {
+              Navigator.pop(sheet);
+              if (room != null) supporters(room);
+            },
+          ),
           (
             Icons.poll_outlined,
             'تصويت الغرفة',
@@ -178,7 +195,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                     kind: 'polls',
                     title: 'تصويت الغرفة',
                     roomId: c.active!.id,
-                    canCreate: c.me?.role == 'owner',
+                    canCreate: c.isOwner,
                   ),
                 ),
               );
@@ -209,22 +226,6 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
             },
           ),
           (
-            Icons.leaderboard_outlined,
-            'مساهمو الغرفة',
-            () {
-              Navigator.pop(sheet);
-              Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => ContributionRankingPage(
-                    accounts: c.accounts,
-                    roomId: c.active!.id,
-                  ),
-                ),
-              );
-            },
-          ),
-          (
             Icons.redeem_rounded,
             'الهدايا',
             () {
@@ -249,7 +250,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                 members(requests: true);
               },
             ),
-          if (c.me?.role == 'owner')
+          if (c.canEditRoomBasic)
             (
               Icons.settings_outlined,
               'إعدادات الغرفة',
@@ -313,14 +314,14 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
       if (c.manage) r.seatLocked(index) ? 'فتح المايك' : 'قفل المايك',
       if (c.manage) r.seatMuted(index) ? 'إلغاء كتم المقعد' : 'كتم الصوت',
       if (c.manage) 'الدعوة',
-      if (c.manage && c.me?.role != 'owner' && !r.seatLocked(index))
+      if (c.manage && !c.isOwner && !r.seatLocked(index))
         'الانتقال إلى مقعد المايك هذا',
       if (!c.manage && !r.seatLocked(index) && c.me?.seat == null) 'طلب المايك',
     ];
     if (actions.isEmpty) return;
     final choice = await _roomChoice(
       context,
-      index == -2 ? 'المقعد المميز' : 'مقعد ${index + 1}',
+      index == -2 ? 'مقعد جنب المالك' : 'مقعد ${index + 1}',
       actions,
     );
     if (choice == null || !mounted) return;
@@ -344,6 +345,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
       final target = await showModalBottomSheet<VoiceMember>(
         context: context,
         showDragHandle: true,
+        backgroundColor: TomiColors.surface,
         builder: (sheet) => SafeArea(
           child: ListView(
             shrinkWrap: true,
@@ -351,7 +353,9 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
               const ListTile(title: Text('دعوة إلى المايك — ينتظر قبول العضو')),
               for (final member in listeners)
                 ListTile(
-                  leading: AccountAvatar(member.user, size: 38),
+                  leading: MediaQuery.withNoTextScaling(
+                    child: AccountAvatar(member.user, size: 38),
+                  ),
                   title: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -388,8 +392,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
       );
       return;
     }
-    if (c.me?.role == 'owner' && c.me?.micAllowed != true)
-      await c.action('take-seat');
+    if (c.isOwner && c.me?.micAllowed != true) await c.action('take-seat');
     await c.toggleMicrophone();
   }
 
@@ -427,7 +430,12 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
     }
   }
 
-  Widget seat(VoiceRoom r, int index, {bool special = false}) {
+  Widget seat(
+    VoiceRoom r,
+    int index, {
+    bool special = false,
+    double? avatarSize,
+  }) {
     final m = r.seated(index),
         owner = index == -1,
         person = m?.user ?? (owner ? r.owner : null),
@@ -435,50 +443,59 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
         locked = owner && m == null || r.seatLocked(index),
         muted = r.seatMuted(index) || m != null && !m.micAllowed,
         accent = _roomAccent(r);
-    final size = special ? 76.0 : 52.0;
+    final size = avatarSize ?? (special ? 68.0 : 48.0);
+    final compact = !special && size <= 40;
+    final roleColor = m?.role == 'deputy'
+        ? TomiColors.violet
+        : m?.role == 'moderator'
+        ? _roomCyan
+        : null;
     return Semantics(
       label: owner
           ? 'مقعد المالك المحجوز'
-          : 'مقعد ${index == -2 ? 'مميز' : index + 1}',
+          : 'مقعد ${index == -2 ? 'جنب المالك' : index + 1}',
       child: InkWell(
         key: Key('room-seat-$index'),
         onTap: c.busy ? null : () => seatAction(r, index),
-        borderRadius: BorderRadius.circular(40),
+        borderRadius: BorderRadius.circular(24),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 5),
+          padding: EdgeInsets.symmetric(vertical: compact ? 3 : 4, horizontal: 2),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(
-                width: size + 14,
-                height: size + 14,
+                width: size + 12,
+                height: size + 12,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 220),
-                      width: size + 10,
-                      height: size + 10,
-                      padding: const EdgeInsets.all(4),
+                      width: size + 8,
+                      height: size + 8,
+                      padding: EdgeInsets.all(compact ? 2.5 : 3.5),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: active
-                            ? accent.withValues(alpha: .14)
-                            : Colors.transparent,
+                            ? accent.withValues(alpha: .16)
+                            : Colors.black.withValues(
+                                alpha: person == null ? .22 : .12,
+                              ),
                         border: Border.all(
                           color: active
                               ? _roomCyan
-                              : accent.withValues(
-                                  alpha: person == null ? 0.55 : 0.95,
-                                ),
-                          width: active ? 3 : 1.2,
+                              : roleColor ??
+                                    accent.withValues(
+                                      alpha: person == null ? 0.45 : 0.9,
+                                    ),
+                          width: active ? 2.6 : 1.2,
                         ),
                         boxShadow: active
                             ? [
                                 BoxShadow(
-                                  color: _roomCyan.withValues(alpha: .3),
-                                  blurRadius: 15,
-                                  spreadRadius: 4,
+                                  color: _roomCyan.withValues(alpha: .35),
+                                  blurRadius: 14,
+                                  spreadRadius: 2,
                                 ),
                               ]
                             : null,
@@ -488,11 +505,11 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                               locked
                                   ? Icons.lock_outline_rounded
                                   : Icons.add_rounded,
-                              color: accent.withValues(alpha: .7),
-                              size: special ? 32 : 27,
+                              color: accent.withValues(alpha: .72),
+                              size: special ? 28 : (compact ? 18 : 23),
                             )
                           : Opacity(
-                              opacity: m == null ? 0.48 : 1,
+                              opacity: m == null ? 0.5 : 1,
                               child: MediaQuery.withNoTextScaling(
                                 child: AccountAvatar(person, size: size),
                               ),
@@ -501,11 +518,31 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                     if (owner)
                       Positioned(
                         top: 0,
-                        right: 1,
+                        right: 0,
                         child: Icon(
                           Icons.workspace_premium_rounded,
-                          size: 22,
+                          size: 20,
                           color: accent,
+                        ),
+                      )
+                    else if (roleColor != null)
+                      Positioned(
+                        top: 0,
+                        right: 0,
+                        child: Container(
+                          padding: const EdgeInsets.all(2.5),
+                          decoration: BoxDecoration(
+                            color: TomiColors.background,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: roleColor, width: 1),
+                          ),
+                          child: Icon(
+                            m!.role == 'deputy'
+                                ? Icons.star_rounded
+                                : Icons.shield_rounded,
+                            size: 10,
+                            color: roleColor,
+                          ),
                         ),
                       ),
                     if (locked || muted)
@@ -515,7 +552,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                         child: Icon(
                           locked ? Icons.lock : Icons.mic_off,
                           color: _roomPink,
-                          size: 18,
+                          size: compact ? 13 : 16,
                         ),
                       ),
                     if (m != null)
@@ -523,16 +560,16 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                         bottom: 0,
                         left: 0,
                         child: Container(
-                          padding: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xff08244d),
+                          padding: const EdgeInsets.all(2.5),
+                          decoration: const BoxDecoration(
+                            color: Color(0xff08182e),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
                             c.audio?.openMics.contains(m.identity) == true
                                 ? Icons.mic
                                 : Icons.mic_off,
-                            size: 13,
+                            size: compact ? 10 : 12,
                             color: m.micAllowed ? _roomCyan : _roomPink,
                           ),
                         ),
@@ -541,29 +578,30 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                       const Positioned(
                         bottom: 0,
                         left: 0,
-                        child: Icon(Icons.lock, size: 15, color: _roomGold),
+                        child: Icon(Icons.lock, size: 14, color: _roomGold),
                       ),
                   ],
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 3),
               Text(
                 person?.displayName ??
-                    (index == -2 ? 'مقعد مميز' : '${index + 1}'),
+                    (index == -2 ? 'جنب المالك' : '${index + 1}'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: special ? 13 : 10,
+                  fontSize: special ? 12 : (compact ? 9.5 : 10.5),
+                  fontWeight: person == null ? FontWeight.w500 : FontWeight.w700,
                   color: Colors.white.withValues(
-                    alpha: person == null ? 0.65 : 1,
+                    alpha: person == null ? 0.65 : 0.96,
                   ),
                 ),
               ),
-              if (person != null) CharismaBadge(person.identity),
+              if (person != null && !compact) CharismaBadge(person.identity),
               if (locked || muted)
                 Text(
                   locked ? 'مغلق' : 'مكتوم',
-                  style: const TextStyle(fontSize: 9, color: _roomPink),
+                  style: const TextStyle(fontSize: 8.5, color: _roomPink),
                 ),
               if (special)
                 Text(
@@ -571,8 +609,10 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                       ? (r.advanced
                             ? 'المالك • محجوز دائمًا'
                             : 'مدير الغرفة الحالي')
-                      : 'بالدعوة والموافقة',
-                  style: TextStyle(fontSize: 10, color: accent),
+                      : 'مقعد جنب المالك',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 9.5, color: accent),
                 ),
             ],
           ),
@@ -581,86 +621,123 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
     );
   }
 
-  Widget stage(VoiceRoom r) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16),
+  Widget stage(VoiceRoom r, {double? maxGridHeight}) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 12),
     child: Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              SizedBox(width: 116, child: seat(r, -1, special: true)),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 14,
-                    horizontal: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(26),
-                    border: Border.all(color: _roomPink.withValues(alpha: .65)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: _roomPink.withValues(alpha: .12),
-                        blurRadius: 22,
-                      ),
-                    ],
-                  ),
-                  child: const FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Column(
-                      children: [
-                        Text(
-                          'TOMI',
-                          style: TextStyle(
-                            fontSize: 23,
-                            letterSpacing: 5,
-                            fontWeight: FontWeight.w300,
-                            color: _roomCyan,
-                            shadows: [Shadow(color: _roomCyan, blurRadius: 16)],
-                          ),
-                        ),
-                        Text(
-                          'VOICE CLUB',
-                          style: TextStyle(
-                            fontSize: 10,
-                            letterSpacing: 2,
-                            color: _roomPink,
-                          ),
-                        ),
-                      ],
+        LayoutBuilder(
+          builder: (context, box) {
+            final showCenter =
+                box.maxWidth >= 310 &&
+                MediaQuery.textScalerOf(context).scale(14) <= 20;
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  Flexible(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 126),
+                      child: seat(r, -1, special: true),
                     ),
                   ),
-                ),
+                  if (showCenter)
+                    Expanded(
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 6),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 10,
+                          horizontal: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          color: Colors.black.withValues(alpha: .18),
+                          border: Border.all(
+                            color: _roomAccent(r).withValues(alpha: .35),
+                          ),
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Column(
+                            children: [
+                              const Text(
+                                'TOMI',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  letterSpacing: 4.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: _roomCyan,
+                                  shadows: [
+                                    Shadow(color: _roomCyan, blurRadius: 12),
+                                  ],
+                                ),
+                              ),
+                              Text(
+                                r.advanced
+                                    ? 'المستوى ${r.level ?? 1} • ${r.seatCount} مقعد'
+                                    : 'VOICE CLUB',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: _roomGold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (r.companionEnabled)
+                    Flexible(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 112),
+                        child: seat(r, -2, special: true),
+                      ),
+                    ),
+                ],
               ),
-              if (r.companionEnabled)
-                SizedBox(width: 106, child: seat(r, -2, special: true)),
-            ],
-          ),
+            );
+          },
         ),
         LayoutBuilder(
           builder: (context, box) {
-            final columns = MediaQuery.textScalerOf(context).scale(14) > 20
+            final enlarged = MediaQuery.textScalerOf(context).scale(14) > 20;
+            final count = r.seatCount;
+            final columns = enlarged
                 ? 2
+                : count >= 18
+                ? (box.maxWidth >= 370 ? 6 : 4)
+                : count == 10
+                ? (box.maxWidth >= 350 ? 5 : 4)
                 : 4;
-            return Column(
+            final avatarSize = enlarged
+                ? 44.0
+                : columns >= 6
+                ? 34.0
+                : columns == 5
+                ? 40.0
+                : count <= 4
+                ? 52.0
+                : 44.0;
+            final grid = Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                for (var row = 0; row < (r.seatCount / columns).ceil(); row++)
+                for (var row = 0; row < (count / columns).ceil(); row++)
                   Padding(
-                    padding: const EdgeInsets.only(top: 8),
+                    padding: EdgeInsets.only(top: columns >= 6 ? 4 : 6),
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
-                        if (columns == 4)
+                        if (columns == 4 && count <= 12)
                           Positioned(
-                            top: 34,
+                            top: avatarSize * .55,
                             left: 0,
                             right: 0,
                             child: CustomPaint(
                               size: Size(box.maxWidth, 12),
                               painter: _SeatWaves(
-                                color: _roomAccent(r).withValues(alpha: .35),
+                                color: _roomAccent(r).withValues(alpha: .3),
                                 active: r.members.any(
                                   (m) =>
                                       m.seat != null &&
@@ -672,11 +749,16 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                             ),
                           ),
                         Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             for (var col = 0; col < columns; col++)
                               Expanded(
-                                child: row * columns + col < r.seatCount
-                                    ? seat(r, row * columns + col)
+                                child: row * columns + col < count
+                                    ? seat(
+                                        r,
+                                        row * columns + col,
+                                        avatarSize: avatarSize,
+                                      )
                                     : const SizedBox(),
                               ),
                           ],
@@ -686,16 +768,26 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                   ),
               ],
             );
+            if (maxGridHeight != null && count > 10) {
+              return ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: maxGridHeight),
+                child: SingleChildScrollView(child: grid),
+              );
+            }
+            return grid;
           },
         ),
         if (r.announcement.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.only(top: 6),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: .12),
+                color: Colors.black.withValues(alpha: .22),
                 borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: _roomGold.withValues(alpha: .22),
+                ),
               ),
               child: Row(
                 children: [
@@ -720,124 +812,248 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
               ),
             ),
           ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
       ],
     ),
   );
-  Widget header(VoiceRoom r) => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 4, 12, 3),
-    child: Column(
-      children: [
-        Row(
-          children: [
-            IconButton(
-              key: const Key('leave-voice-room'),
-              tooltip: 'تصغير الغرفة',
-              onPressed: minimize,
-              icon: const Icon(
-                Icons.chevron_right_rounded,
-                textDirection: TextDirection.ltr,
-              ),
-            ),
-            Expanded(
-              child: InkWell(
-                onTap: info,
-                child: Row(
-                  children: [
-                    _RoomPicture(r: r, size: 35),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                r.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                ),
+
+  Widget header(VoiceRoom r) {
+    final pendingRequests = r.members.where((m) => m.requestedAt != null).length;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final compactHeader =
+            box.maxWidth < 360 || MediaQuery.textScalerOf(context).scale(14) > 20;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(6, 4, 10, 4),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    key: const Key('leave-voice-room'),
+                    tooltip: 'تصغير الغرفة',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: minimize,
+                    icon: const Icon(
+                      Icons.chevron_right_rounded,
+                      textDirection: TextDirection.ltr,
+                    ),
+                  ),
+                  Expanded(
+                    child: InkWell(
+                      onTap: info,
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: .24),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: .08),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            _RoomPicture(r: r, size: 36),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    r.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: TomiColors.text,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Wrap(
+                                    spacing: 5,
+                                    runSpacing: 2,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      if (r.advanced)
+                                        RoomLevelBadge(
+                                          r.level ?? 1,
+                                          compact: true,
+                                          onTap: () =>
+                                              showRoomLevelsRoadmapSheet(
+                                                context,
+                                                r,
+                                              ),
+                                        )
+                                      else
+                                        const _RoomTierBadge(false),
+                                      Text(
+                                        '${r.memberCount} حاضر${r.passwordRequired ? ' 🔒' : ''}',
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          color: Color(0xffb8d0ef),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 3),
-                              _RoomTierBadge(r.advanced),
-                            ],
-                          ),
-                          Text(
-                            '${r.category}  •  ${r.memberCount} عضو${r.passwordRequired ? '  🔒' : ''}',
-                            style: const TextStyle(
-                              fontSize: 10,
-                              color: Color(0xffadc7eb),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
+                  ),
+                  if (!compactHeader) ...[
+                    const SizedBox(width: 6),
+                    RoomSupporterOrbs(
+                      supporters: r.topSupporters,
+                      onTap: () => supporters(r),
+                    ),
                   ],
-                ),
+                  IconButton(
+                    tooltip: 'وظائف الغرفة',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: tools,
+                    icon: const Icon(Icons.more_horiz),
+                  ),
+                ],
               ),
-            ),
-            IconButton(
-              tooltip: 'الأعضاء',
-              onPressed: () => members(),
-              icon: const Icon(Icons.people_outline_rounded, size: 21),
-            ),
-            IconButton(
-              tooltip: 'وظائف الغرفة',
-              onPressed: tools,
-              icon: const Icon(Icons.more_horiz),
-            ),
-          ],
-        ),
-        Wrap(
-          alignment: WrapAlignment.center,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              r.publicId == null
-                  ? 'غرفة مجانية • إدارة متغيرة'
-                  : 'ID: ${r.publicId} • المستوى ${r.level ?? 1}',
-              style: TextStyle(fontSize: 10, color: _roomGold),
-            ),
-            const Text('  |  ', style: TextStyle(color: Colors.white24)),
-            Icon(
-              c.reconnecting ? Icons.sync : Icons.headphones_rounded,
-              size: 13,
-              color: _roomCyan,
-            ),
-            const SizedBox(width: 5),
-            Text(
-              c.reconnecting
-                  ? 'جارٍ استعادة الاتصال…'
-                  : 'دردشة جماعية • ${r.mode}',
-              style: const TextStyle(fontSize: 10, color: Color(0xffbad1ef)),
-            ),
-            if (c.manage && r.members.any((m) => m.requestedAt != null))
-              TextButton(
-                onPressed: () => members(requests: true),
-                child: Text(
-                  'طلبات ${r.members.where((m) => m.requestedAt != null).length}',
-                  style: const TextStyle(fontSize: 11),
-                ),
+              const SizedBox(height: 4),
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  if (compactHeader)
+                    RoomSupporterOrbs(
+                      supporters: r.topSupporters,
+                      onTap: () => supporters(r),
+                    ),
+                  if (r.advanced)
+                    InkWell(
+                      onTap: () => showRoomLevelsRoadmapSheet(context, r),
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: .22),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          'ID: ${r.publicId ?? '-'} • ${formatCompactCount(r.levelXp)}${r.levelNext == null ? '' : '/${formatCompactCount(r.levelNext!)}'} كارزما',
+                          style: const TextStyle(
+                            fontSize: 10,
+                            color: _roomGold,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    const Text(
+                      'غرفة مجانية • دخول مفتوح للجميع',
+                      style: TextStyle(fontSize: 10, color: _roomGold),
+                    ),
+                  InkWell(
+                    onTap: () => members(),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.middle,
+                              child: Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  end: 4,
+                                ),
+                                child: Icon(
+                                  c.reconnecting
+                                      ? Icons.sync
+                                      : Icons.people_outline_rounded,
+                                  size: 14,
+                                  color: _roomCyan,
+                                ),
+                              ),
+                            ),
+                            TextSpan(
+                              text: c.reconnecting
+                                  ? 'جارٍ استعادة الاتصال…'
+                                  : '${r.members.where((m) => m.seat == null).length} مشاهد • ${r.mode}',
+                              style: const TextStyle(
+                                fontSize: 10,
+                                color: Color(0xffbad1ef),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (c.manage && pendingRequests > 0)
+                    InkWell(
+                      onTap: () => members(requests: true),
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _roomPink.withValues(alpha: .22),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: _roomPink.withValues(alpha: .5),
+                          ),
+                        ),
+                        child: Text(
+                          'طلبات $pendingRequests',
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            color: _roomPink,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-          ],
-        ),
-      ],
-    ),
-  );
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget chatEvent(RoomEvent e) {
     final gifted = e.kind == 'gift';
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 3.5),
       padding: const EdgeInsets.all(9),
       decoration: BoxDecoration(
         color: (gifted ? _roomPink : Colors.black).withValues(
-          alpha: gifted ? 0.10 : 0.12,
+          alpha: gifted ? 0.14 : 0.22,
         ),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: (gifted ? _roomPink : Colors.white).withValues(
+            alpha: gifted ? 0.28 : 0.06,
+          ),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -923,7 +1139,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
     if (all.isEmpty)
       return const Center(
         child: Padding(
-          padding: EdgeInsets.all(20),
+          padding: EdgeInsets.all(16),
           child: Text(
             'هلا بيكم! ابدأوا السالفة أو أرسلوا أول هدية.',
             textAlign: TextAlign.center,
@@ -952,7 +1168,12 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
   Widget composer(VoiceRoom r) {
     final request = c.me?.seat == null, requested = c.me?.requestedAt != null;
     return Container(
-      color: TomiColors.surface.withValues(alpha: .90),
+      decoration: BoxDecoration(
+        color: TomiColors.surface.withValues(alpha: .94),
+        border: Border(
+          top: BorderSide(color: TomiColors.border.withValues(alpha: .6)),
+        ),
+      ),
       child: SafeArea(
         top: false,
         child: Padding(
@@ -1045,7 +1266,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                 ),
               if (c.microphoneOn)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.only(bottom: 6),
                   child: Text(
                     'مدة فتح المايك • ${c.microphoneSeconds ~/ 60}:${(c.microphoneSeconds % 60).toString().padLeft(2, '0')}',
                     style: const TextStyle(color: _roomCyan, fontSize: 12),
@@ -1077,23 +1298,29 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                           (!r.chatDisabled || c.manage),
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => send(),
-                      style: const TextStyle(fontSize: 12),
+                      style: const TextStyle(fontSize: 12.5),
                       maxLength: 500,
                       decoration: InputDecoration(
                         counterText: '',
                         hintText: r.chatDisabled && !c.manage
                             ? 'الدردشة مقفلة'
-                            : 'أدخل نص هنا',
+                            : 'اكتب رسالة للغرفة…',
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 11,
+                          horizontal: 12,
+                          vertical: 10,
                         ),
                         filled: true,
-                        fillColor: Colors.white.withValues(alpha: .06),
+                        fillColor: TomiColors.raised.withValues(alpha: .85),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(22),
                           borderSide: BorderSide.none,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(22),
+                          borderSide: BorderSide(
+                            color: TomiColors.border.withValues(alpha: .5),
+                          ),
                         ),
                         suffixIcon: IconButton(
                           tooltip: c.pendingMessage != null
@@ -1146,6 +1373,9 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
     animation: c,
     builder: (context, _) {
       final r = c.active;
+      final String? customBgUrl = r != null && r.background == 'custom'
+          ? (r.customBackground?['url'] as String?)
+          : null;
       return Theme(
         data: TomiTheme.dark(),
         child: PopScope(
@@ -1155,7 +1385,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
           },
           child: Scaffold(
             resizeToAvoidBottomInset: true,
-            backgroundColor: TomiColors.surface,
+            backgroundColor: TomiColors.background,
             body: r == null
                 ? SafeArea(
                     child: Center(
@@ -1186,6 +1416,27 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                     ),
                     child: Stack(
                       children: [
+                        if (customBgUrl != null)
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  NetworkMediaImage(
+                                    customBgUrl,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) =>
+                                        const SizedBox.shrink(),
+                                  ),
+                                  Container(
+                                    color: TomiColors.background.withValues(
+                                      alpha: .54,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         Positioned.fill(
                           child: IgnorePointer(
                             child: CustomPaint(painter: _RoomStars()),
@@ -1199,7 +1450,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                               Expanded(
                                 child: LayoutBuilder(
                                   builder: (context, box) {
-                                    if (box.maxHeight < 460 ||
+                                    if (box.maxHeight < 440 ||
                                         MediaQuery.textScalerOf(
                                               context,
                                             ).scale(14) >
@@ -1214,7 +1465,10 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                                       );
                                     return Column(
                                       children: [
-                                        stage(r),
+                                        stage(
+                                          r,
+                                          maxGridHeight: box.maxHeight * .44,
+                                        ),
                                         Expanded(child: events(r)),
                                       ],
                                     );
@@ -1268,8 +1522,11 @@ class _RoomTierBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
     decoration: BoxDecoration(
-      color: (advanced ? _roomGold : _roomCyan).withValues(alpha: .15),
+      color: (advanced ? _roomGold : _roomCyan).withValues(alpha: .16),
       borderRadius: BorderRadius.circular(8),
+      border: Border.all(
+        color: (advanced ? _roomGold : _roomCyan).withValues(alpha: .32),
+      ),
     ),
     child: Text(
       advanced ? 'متقدمة' : 'مجانية',

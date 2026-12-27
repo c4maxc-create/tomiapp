@@ -877,3 +877,11 @@ CREATE TABLE IF NOT EXISTS tomi_e2ee_uploads(id TEXT PRIMARY KEY,user_id TEXT NO
 CREATE TABLE IF NOT EXISTS tomi_external_identities(project_id TEXT NOT NULL,subject TEXT NOT NULL,user_id TEXT NOT NULL REFERENCES tomi_users(id) ON DELETE CASCADE,created_at TEXT NOT NULL,PRIMARY KEY(project_id,subject));
 CREATE INDEX IF NOT EXISTS tomi_external_user ON tomi_external_identities(user_id);
 CREATE TABLE IF NOT EXISTS tomi_account_auth(user_id TEXT PRIMARY KEY REFERENCES tomi_users(id) ON DELETE CASCADE,password_enabled INTEGER NOT NULL DEFAULT 1);
+
+-- Phase 2: advanced room custom background uploads (unlocked at room level 9).
+CREATE TABLE IF NOT EXISTS tomi_room_custom_backgrounds (
+ room_id TEXT PRIMARY KEY REFERENCES tomi_voice_rooms(id) ON DELETE CASCADE,
+ image_upload_id TEXT UNIQUE REFERENCES tomi_image_uploads(id),
+ updated_at TEXT NOT NULL
+);
+

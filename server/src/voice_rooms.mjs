@@ -1,4 +1,5 @@
 import {policy,policyFields,createPolicy,afterDeparture,advancedPrice,roomLifetime,roomShop,roomCosmetics,buyCosmetic,equipCosmetic,decorateRoomUsers} from './room_policy.mjs';
+import {advancedLevelSpecs,charismaRatio,isRoomStaff,roleRank,roomBackgroundCatalog} from './room_catalog.mjs';
 import {createRoomSocial} from './room_social.mjs';
 import {giftRanking} from './ranking.mjs';
 import {randomUUID} from 'node:crypto';
@@ -61,13 +62,14 @@ export function createVoiceRooms({database,provider,readJson,respond,limit,users
   }
   async function snapshot(db,r,current,details=true){
     const members=(await db.query("SELECT * FROM tomi_voice_members WHERE room_id=? AND state='active' ORDER BY joined_at,user_id",[r.id])).rows;
-    const me=members.find(m=>m.user_id===current.id),manage=me&&['owner','moderator'].includes(me.role);
-    const result={id:r.id,title:r.title,ownerId:r.owner_id,capacity:Number(r.capacity),seatCount:Number(r.seat_count),
+    const me=members.find(m=>m.user_id===current.id),manage=me&&isRoomStaff(me.role);
+    const pf=await policyFields(db,r);
+    const result={id:r.id,title:r.title,ownerId:r.owner_id,capacity:Number(r.capacity),unlimitedListeners:true,seatCount:pf.unlockedSeats,
       state:r.state,revision:Number(r.revision),createdAt:r.created_at,emptySince:r.empty_since,memberCount:members.length,
       myRole:me?.role??null,canControl:!!me&&me.session_hash===current.tokenHash,
       moderationPending:(await db.query('SELECT 1 FROM tomi_voice_jobs WHERE room_id=? LIMIT 1',[r.id])).rows.length>0};
-    Object.assign(result,await policyFields(db,r));
-    result.features=await features.snapshot(db,{...r,tier:result.tier},current,me,details);
+    Object.assign(result,pf);
+    result.features=await features.snapshot(db,{...r,tier:pf.tier},current,me,details,pf);
     result.preferences=await social.preferences(db,r.id,current.id);
     const users=details?await usersByIds([...new Set([r.owner_id,...members.map(m=>m.user_id)])],current.id,db):null;
     if(details){await decorateRoomUsers(db,users);result.owner=users.get(r.owner_id);}
@@ -146,7 +148,7 @@ export function createVoiceRooms({database,provider,readJson,respond,limit,users
     if(!path.startsWith('/v1/rooms'))return false;
     if(await social.handle(request,response,url,current))return true;
     if(path==='/v1/rooms/settings'&&method==='GET'){
-      respond(response,200,{configured:!!provider,maxMembers:30,maxSeats:8,specialSeats:2,ownerSeat:-1,emptyTimeoutSeconds:0,persistentRooms:true,advancedPrice,advancedInactivityDays:60,foregroundOnly:false,backgroundAudio:'android_foreground_service'});return true;
+      respond(response,200,{configured:!!provider,maxMembers:null,unlimitedListeners:true,maxSeats:24,specialSeats:2,ownerSeat:-1,charismaRatio,advancedLevels:advancedLevelSpecs,backgrounds:roomBackgroundCatalog,emptyTimeoutSeconds:0,persistentRooms:true,advancedPrice,advancedInactivityDays:60,foregroundOnly:false,backgroundAudio:'android_foreground_service'});return true;
     }
     if(path==='/v1/rooms/shop'&&method==='GET'){respond(response,200,{items:roomShop,owned:await roomCosmetics(database,current.id)});return true;}
     if(path==='/v1/rooms/shop'&&method==='POST'){
@@ -189,18 +191,20 @@ export function createVoiceRooms({database,provider,readJson,respond,limit,users
       const tier=d.tier??'free';if(!['free','advanced'].includes(tier))fail(400,'VALIDATION','نوع الغرفة غير صحيح.');
       if(tier==='advanced'&&d.acceptTerms!==true)fail(400,'ROOM_TERMS','وافق على سعر 5799 كوينز والحذف بعد 60 يومًا من عدم دخول المالك قبل الشراء.');
       const title=typeof d.title==='string'?d.title.trim().normalize('NFC'):'';
+      const capacity=d.capacity===undefined?30:d.capacity;
+      const seatCount=d.seatCount===undefined?(tier==='advanced'?4:8):d.seatCount;
       if(!uuid(d.requestId)||[...title].length<2||[...title].length>60||/[\p{Cc}\p{Cf}]/u.test(title)||
-        !Number.isInteger(d.capacity)||d.capacity<2||d.capacity>30||!Number.isInteger(d.seatCount)||d.seatCount<2||d.seatCount>8||d.seatCount>d.capacity)
-        fail(400,'VALIDATION','اسم الغرفة 2–60 حرف، الأعضاء 2–30 والمقاعد 2–8.');
+        !Number.isInteger(capacity)||capacity<2||capacity>30||!Number.isInteger(seatCount)||seatCount<2||seatCount>8||seatCount>capacity)
+        fail(400,'VALIDATION','اسم الغرفة 2–60 حرف والمقاعد الأولية 2–8.');
       const r=await database.transaction(async db=>{
         await db.query('UPDATE tomi_users SET updated_at=updated_at WHERE id=? RETURNING id',[current.id]);
         const old=(await db.query('SELECT * FROM tomi_voice_rooms WHERE id=?',[d.requestId])).rows[0];
-        if(old){if((await policy(db,old)).creator_id!==current.id||(await policy(db,old)).tier!==tier||old.title!==title||Number(old.capacity)!==d.capacity||Number(old.seat_count)!==d.seatCount)fail(409,'REQUEST_CHANGED','طلب إنشاء الغرفة تغيّر.');return old;}
+        if(old){if((await policy(db,old)).creator_id!==current.id||(await policy(db,old)).tier!==tier||old.title!==title||Number(old.capacity)!==capacity||Number(old.seat_count)!==seatCount)fail(409,'REQUEST_CHANGED','طلب إنشاء الغرفة تغيّر.');return old;}
         for(const previous of (await db.query("SELECT id FROM tomi_voice_rooms WHERE owner_id=? AND state='open'",[current.id])).rows)await lock(db,previous.id);
         if((await db.query("SELECT 1 FROM tomi_voice_rooms WHERE owner_id=? AND state='open'",[current.id])).rows.length)fail(409,'ROOM_OWNED','عندك غرفة مفتوحة؛ افتحها من قائمة الغرف.');
         await features.walletFor(db,current.id);
         if(tier==='advanced'&&(await db.query('UPDATE tomi_room_wallets SET coins=coins-? WHERE user_id=? AND coins>=?',[advancedPrice,current.id,advancedPrice])).changes!==1)fail(409,'ROOM_COINS_LOW','رصيدك غير كافٍ لشراء الغرفة المتقدمة (5799 كوينز).');
-        await db.query('INSERT INTO tomi_voice_rooms(id,title,owner_id,capacity,seat_count,created_at,empty_since) VALUES(?,?,?,?,?,?,?)',[d.requestId,title,current.id,d.capacity,d.seatCount,stamp(),stamp()]);
+        await db.query('INSERT INTO tomi_voice_rooms(id,title,owner_id,capacity,seat_count,created_at,empty_since) VALUES(?,?,?,?,?,?,?)',[d.requestId,title,current.id,capacity,seatCount,stamp(),stamp()]);
         await createPolicy(db,{id:d.requestId,owner_id:current.id},tier);
         await db.query('INSERT INTO tomi_user_progress(user_id,rooms_created) VALUES(?,1) ON CONFLICT(user_id) DO UPDATE SET rooms_created=tomi_user_progress.rooms_created+1',[current.id]);
         return lock(db,d.requestId);
@@ -227,7 +231,7 @@ export function createVoiceRooms({database,provider,readJson,respond,limit,users
     if(method==='GET'&&['administration','ranking'].includes(action)){
       const data=await database.transaction(async db=>{
         const r=await lock(db,roomId),m=await member(db,r,current);
-        if(action==='administration'&&!['owner','moderator'].includes(m.role))fail(403,'ROOM_FORBIDDEN','هذا الإجراء للإدارة فقط.');
+        if(action==='administration'&&!isRoomStaff(m.role))fail(403,'ROOM_FORBIDDEN','هذا الإجراء للإدارة فقط.');
         if(action==='ranking')return giftRanking(db,current.id,usersByIds,{roomId:r.id,period:url.searchParams.get('period')||'all'});
         return features.readAdministration(db,r,current);
       });respond(response,200,data);return true;
@@ -260,22 +264,16 @@ export function createVoiceRooms({database,provider,readJson,respond,limit,users
           (b.blocker_id=? AND (b.blocked_id=? OR b.blocked_id IN(SELECT user_id FROM tomi_voice_members WHERE room_id=? AND state='active'))) OR
           (b.blocked_id=? AND (b.blocker_id=? OR b.blocker_id IN(SELECT user_id FROM tomi_voice_members WHERE room_id=? AND state='active')))`,[current.id,r.owner_id,r.id,current.id,r.owner_id,r.id])).rows.length;
         if(blocked)fail(403,'ROOM_BLOCKED','الانضمام لهذه الغرفة غير متاح بسبب الحظر.');
-        const total=Number((await db.query("SELECT COUNT(*) n FROM tomi_voice_members WHERE room_id=? AND state='active'",[r.id])).rows[0].n);
         let ownerPresent=(await db.query("SELECT 1 FROM tomi_voice_members WHERE room_id=? AND user_id=? AND state='active'",[r.id,r.owner_id])).rows.length>0;
         if(!existing&&r.tier==='free'&&!ownerPresent){await db.query('UPDATE tomi_voice_rooms SET owner_id=?,revision=revision+1 WHERE id=?',[current.id,r.id]);r.owner_id=current.id;ownerPresent=true;}
-        if(!existing&&current.id!==r.owner_id&&total>=Number(r.capacity)-(ownerPresent?0:1))fail(409,'ROOM_FULL','الغرفة ممتلئة؛ مكان المالك محجوز.');
-        if(!existing&&current.id===r.owner_id&&total>=Number(r.capacity)){
-          // Upgrade of a full legacy room: make the newly reserved owner place.
-          const last=(await db.query("SELECT * FROM tomi_voice_members WHERE room_id=? AND user_id<>? AND state='active' ORDER BY joined_at DESC,user_id DESC LIMIT 1",[r.id,r.owner_id])).rows[0];
-          if(last)await remove(db,r,last);
-        }
+        // Rooms stay open to unlimited listeners/viewers; only mic seats are limited by room level.
         // Room setup is idempotent; no permanent key is ever included in grants.
         try{await provider.ensure(r);}catch{fail(503,'ROOM_AUDIO_UNAVAILABLE','تعذّر تجهيز صوت الغرفة؛ جرّب لاحقًا.');}
         let m=existing;
         if(!m){
           const owner=r.owner_id===current.id;
           const ownerSeat=owner;
-          const role=owner?'owner':r.tier==='advanced'&&previous?.role==='moderator'?'moderator':'member';
+          const role=owner?'owner':r.tier==='advanced'&&['deputy','moderator'].includes(previous?.role)?previous.role:'member';
           m={room_id:r.id,user_id:current.id,identity:randomUUID(),session_hash:current.tokenHash,role,seat:ownerSeat?-1:null,mic_allowed:ownerSeat?1:0};
           await db.query(`INSERT INTO tomi_voice_members(room_id,user_id,identity,session_hash,role,seat,mic_allowed,joined_at,last_seen)
             VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(room_id,user_id) DO UPDATE SET identity=excluded.identity,session_hash=excluded.session_hash,
@@ -299,7 +297,7 @@ export function createVoiceRooms({database,provider,readJson,respond,limit,users
         fields(d,[]);if(me.seat!==null)fail(409,'ROOM_ALREADY_SEATED','أنت على مقعد مايك.');
         await db.query('UPDATE tomi_voice_members SET requested_at=? WHERE room_id=? AND user_id=?',[action==='request-mic'?(me.requested_at??stamp()):null,r.id,current.id]);await bump(db,r);
       }else if(action==='take-seat'){
-        fields(d,['seat']);if(!['owner','moderator'].includes(me.role))fail(403,'ROOM_FORBIDDEN','اطلب المايك من إدارة الغرفة.');
+        fields(d,['seat']);if(!isRoomStaff(me.role))fail(403,'ROOM_FORBIDDEN','اطلب المايك من إدارة الغرفة.');
         const seat=me.role==='owner'?-1:(d.seat??(me.seat??await features.freeSeat(db,r)));
         if(me.role==='owner'&&d.seat!==undefined&&d.seat!==-1)fail(403,'ROOM_RESERVED_SEAT','مقعد المالك ثابت.');
         const allowed=me.role==='owner'?true:(await features.validateSeat(db,r,seat,{empty:me.seat!==seat})).micAllowed;
@@ -311,15 +309,35 @@ export function createVoiceRooms({database,provider,readJson,respond,limit,users
       }else if(action==='close'){
         fields(d,[]);if(me.role!=='owner')fail(403,'ROOM_FORBIDDEN','إغلاق الغرفة للمالك فقط.');await closeRoom(db,r);
       }else if(action==='moderate'){
-        fields(d,['targetId','operation','seat']);if(!uuid(d.targetId)||!['approve','reject','lower','mute','allow-mic','promote','demote','kick'].includes(d.operation))fail(400,'VALIDATION','إجراء الإدارة غير صحيح.');
-        if(!['owner','moderator'].includes(me.role))fail(403,'ROOM_FORBIDDEN','هذا الإجراء للإدارة فقط.');
+        fields(d,['targetId','operation','seat']);
+        if(!uuid(d.targetId)||!['approve','reject','lower','mute','allow-mic','promote','demote','promote-deputy','demote-deputy','kick'].includes(d.operation))fail(400,'VALIDATION','إجراء الإدارة غير صحيح.');
+        if(!isRoomStaff(me.role))fail(403,'ROOM_FORBIDDEN','هذا الإجراء للإدارة فقط.');
         const target=(await db.query("SELECT * FROM tomi_voice_members WHERE room_id=? AND user_id=? AND state='active'",[r.id,d.targetId])).rows[0];
         if(!target)fail(404,'ROOM_MEMBER_NOT_FOUND','العضو غادر الغرفة.');
-        if(target.role==='owner'||target.user_id===current.id||me.role==='moderator'&&target.role!=='member')fail(403,'ROOM_FORBIDDEN','ما تگدر تغيّر صلاحيات هذا العضو.');
-        if(['promote','demote'].includes(d.operation)){
-          if(r.tier!=='advanced')fail(403,'ROOM_NO_MODERATORS','الغرف المجانية لا تحتوي على مشرفين.');
-          if(me.role!=='owner')fail(403,'ROOM_FORBIDDEN','تعيين المشرفين للمالك فقط.');
-          await db.query('UPDATE tomi_voice_members SET role=? WHERE room_id=? AND user_id=?',[d.operation==='promote'?'moderator':'member',r.id,target.user_id]);
+        if(target.role==='owner'||target.user_id===current.id||roleRank(me.role)<=roleRank(target.role))fail(403,'ROOM_FORBIDDEN','ما تگدر تنفّذ هذا الإجراء على شخص برتبة مساوية أو أعلى منك.');
+        if(['promote','demote','promote-deputy','demote-deputy'].includes(d.operation)){
+          if(r.tier!=='advanced')fail(403,'ROOM_NO_MODERATORS','الغرف المجانية لا تحتوي على مشرفين أو نواب.');
+          const pf=await policyFields(db,r);
+          if(['promote-deputy','demote-deputy'].includes(d.operation)){
+            if(me.role!=='owner')fail(403,'ROOM_FORBIDDEN','تعيين أو إلغاء نائب الروم للمالك فقط.');
+            if(d.operation==='promote-deputy'){
+              if(pf.maxDeputies<=0)fail(403,'ROOM_LEVEL_REQUIRED','رتبة نائب الروم تفتح عند المستوى 5.');
+              const deputies=Number((await db.query("SELECT COUNT(*) n FROM tomi_voice_members WHERE room_id=? AND role='deputy' AND state<>'kicked' AND user_id<>?",[r.id,target.user_id])).rows[0].n);
+              if(deputies>=pf.maxDeputies)fail(409,'ROOM_DEPUTY_LIMIT',`الحد الأقصى لنواب الروم في المستوى ${pf.level} هو ${pf.maxDeputies}.`);
+              await db.query("UPDATE tomi_voice_members SET role='deputy' WHERE room_id=? AND user_id=?",[r.id,target.user_id]);
+            }else{
+              await db.query("UPDATE tomi_voice_members SET role='member' WHERE room_id=? AND user_id=?",[r.id,target.user_id]);
+            }
+          }else{
+            if(!['owner','deputy'].includes(me.role))fail(403,'ROOM_FORBIDDEN','تعيين وإلغاء المشرفين للمالك أو نائب الروم فقط.');
+            if(d.operation==='promote'){
+              const mods=Number((await db.query("SELECT COUNT(*) n FROM tomi_voice_members WHERE room_id=? AND role='moderator' AND state<>'kicked' AND user_id<>?",[r.id,target.user_id])).rows[0].n);
+              if(mods>=pf.maxModerators)fail(409,'ROOM_MOD_LIMIT',`الحد الأقصى للمشرفين في المستوى ${pf.level} هو ${pf.maxModerators}.`);
+              await db.query("UPDATE tomi_voice_members SET role='moderator' WHERE room_id=? AND user_id=?",[r.id,target.user_id]);
+            }else{
+              await db.query("UPDATE tomi_voice_members SET role='member' WHERE room_id=? AND user_id=?",[r.id,target.user_id]);
+            }
+          }
         }else if(d.operation==='kick')await remove(db,r,target,'kicked');
         else if(d.operation==='approve'){
           if(!target.requested_at||target.seat!==null)fail(409,'ROOM_NO_REQUEST','لا يوجد طلب مايك لهذا العضو.');

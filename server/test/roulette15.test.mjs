@@ -67,10 +67,10 @@ test('1.5 server enforces configured prizes and rejects invalid weights, stale r
  await f.command(owner,'suspend_user',mod.user.id);assert.equal((await admin('grant',{users:[member.user.id,mod.user.id]})).status,409);
 });
 test('1.5 advanced room levels derive from durable lifetime gifts; free rooms retain no levels',async t=>{
- const {f,member,r}=await ready(t,true);assert.equal(r.hasLevels,true);assert.equal(r.level,1);assert.equal(r.levelNext,1000);
- await f.db.query('INSERT INTO tomi_room_support(id,room_id,sender_id,recipient_id,request_id,gift_id,quantity,unit_price,total,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)',[randomUUID(),r.id,member.user.id,member.user.id,randomUUID(),'diamond',1,5000,5000,new Date().toISOString()]);
- let live=(await f.req(member,'GET',`/v1/rooms/${r.id}`)).data.room;assert.equal(live.level,3);assert.equal(live.levelXp,5000);assert.equal(live.levelNext,15000);
- await f.db.query('UPDATE tomi_room_support SET total=3000000 WHERE room_id=?',[r.id]);await f.restart();live=(await f.req(member,'GET',`/v1/rooms/${r.id}`)).data.room;assert.equal(live.level,10);assert.equal(live.levelNext,null);
+ const {f,member,r}=await ready(t,true);assert.equal(r.hasLevels,true);assert.equal(r.level,1);assert.equal(r.levelNext,5000);
+ await f.db.query('INSERT INTO tomi_room_support(id,room_id,sender_id,recipient_id,request_id,gift_id,quantity,unit_price,total,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)',[randomUUID(),r.id,member.user.id,member.user.id,randomUUID(),'diamond',1,125000,125000,new Date().toISOString()]);
+ let live=(await f.req(member,'GET',`/v1/rooms/${r.id}`)).data.room;assert.equal(live.level,3);assert.equal(live.levelXp,25000);assert.equal(live.levelCoins,125000);assert.equal(live.levelNext,100000);
+ await f.db.query('UPDATE tomi_room_support SET total=150000000 WHERE room_id=?',[r.id]);await f.restart();live=(await f.req(member,'GET',`/v1/rooms/${r.id}`)).data.room;assert.equal(live.level,10);assert.equal(live.levelNext,null);
  const other=await f.register('freelevels15'),free=(await f.req(other,'POST','/v1/rooms',{requestId:randomUUID(),title:'بدون مستويات',capacity:10,seatCount:4})).data.room;assert.equal(free.hasLevels,false);assert.equal(free.level,null);
 });
 test('1.5 leaving blocks play and account erasure removes roulette history, usage, access and contribution counters',async t=>{

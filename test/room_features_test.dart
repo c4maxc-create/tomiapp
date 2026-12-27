@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tomi_app/src/accounts/account_api.dart';
 import 'package:tomi_app/src/accounts/account_controller.dart';
+import 'package:tomi_app/src/voice_rooms/room_badges.dart';
 import 'package:tomi_app/src/voice_rooms/room_controller.dart';
 import 'package:tomi_app/src/voice_rooms/room_screens.dart';
 import 'account_fakes.dart';
@@ -30,12 +31,27 @@ class RichRoomApi extends RoomFakeApi {
   };
   final sends = <Map<String, dynamic>>[];
   bool failGift = false, ownerAbsent = false;
+  int? seatCountOverride;
+  int? maxModeratorsOverride;
+  int? maxDeputiesOverride;
+  String? tierOverride;
+  List<Map<String, dynamic>> topSupporters = const [];
   Completer<void>? giftGate, giftLoadGate;
   int coins = 1000;
   @override
   Map<String, dynamic> get snapshot {
     final d = super.snapshot;
-    d['features'] = Map<String, dynamic>.from(features);
+    final f = Map<String, dynamic>.from(features);
+    if (topSupporters.isNotEmpty) f['topSupporters'] = topSupporters;
+    d['features'] = f;
+    if (tierOverride != null) d['tier'] = tierOverride;
+    if (f['level'] != null) d['level'] = f['level'];
+    if (f['xp'] != null) d['levelXp'] = f['xp'];
+    if (seatCountOverride != null) d['seatCount'] = seatCountOverride;
+    if (maxModeratorsOverride != null) {
+      d['maxModerators'] = maxModeratorsOverride;
+    }
+    if (maxDeputiesOverride != null) d['maxDeputies'] = maxDeputiesOverride;
     if (role == 'owner') {
       d['ownerId'] = myId;
       d['owner'] = accountJson();
@@ -79,6 +95,32 @@ class RichRoomApi extends RoomFakeApi {
         'thresholds': [0, 100, 300, 700, 1500, 3000, 6000, 10000, 16000, 25000],
       };
     }
+    if (path.endsWith('/ranking')) {
+      return {
+        'period': query?['period'] ?? 'daily',
+        'myPoints': 300,
+        'leaders': [
+          {
+            'rank': 1,
+            'points': 15000,
+            'user': accountJson(
+              id: 'sup-1',
+              name: 'أبو علي الداعم',
+              username: 'abuali',
+            ),
+          },
+          {
+            'rank': 2,
+            'points': 6000,
+            'user': accountJson(
+              id: 'sup-2',
+              name: 'نور الهدى',
+              username: 'noorh',
+            ),
+          },
+        ],
+      };
+    }
     if (path == '/v1/rooms/wallet')
       return {
         'wallet': {'coins': coins, 'nextClaim': '2026-10-16T10:00:00.000Z'},
@@ -116,13 +158,15 @@ class RichRoomApi extends RoomFakeApi {
 }
 
 Future<(AccountController, VoiceRoomsController, RichRoomApi, FakeRoomAudio)>
-richRoom({bool owner = false}) async {
+richRoom({bool owner = false, String? customRole}) async {
   final api = RichRoomApi(), audio = FakeRoomAudio();
   if (owner) {
     api.role = 'owner';
     api.seat = -1;
     api.allowed = true;
     audio.canPublish = true;
+  } else if (customRole != null) {
+    api.role = customRole;
   }
   final a = AccountController(
     api: api,
@@ -343,6 +387,156 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('الهدايا'));
       await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
+    'Phase 2: all 10 level badges render and Level 10 24-seat room fits standard and compact viewports',
+    (tester) async {
+      await tester.pumpWidget(
+        roomApp(
+          Scaffold(
+            body: SingleChildScrollView(
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (var lvl = 1; lvl <= 10; lvl++)
+                    RoomLevelBadge(lvl, showLabel: true),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (var lvl = 1; lvl <= 10; lvl++) {
+        expect(find.byKey(ValueKey('room-level-badge-$lvl')), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+
+      final (a, c, api, _) = await richRoom(owner: true);
+      addTearDown(a.dispose);
+      api.tierOverride = 'advanced';
+      api.features['level'] = 10;
+      api.features['xp'] = 30000000;
+      api.features['floor'] = 30000000;
+      api.features['next'] = null;
+      api.features['remaining'] = 0;
+      api.features['progress'] = 1.0;
+      api.features['companionUnlocked'] = true;
+      api.features['companionEnabled'] = true;
+      api.seatCountOverride = 24;
+      api.maxModeratorsOverride = 10;
+      api.maxDeputiesOverride = 5;
+      api.topSupporters = [
+        {
+          'rank': 1,
+          'points': 15000,
+          'user': accountJson(id: 'sup-1', name: 'أبو علي', username: 'abuali'),
+        },
+        {
+          'rank': 2,
+          'points': 6000,
+          'user': accountJson(id: 'sup-2', name: 'نور', username: 'noorh'),
+        },
+      ];
+      api.version++;
+      await c.tick();
+
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(roomApp(VoiceRoomPage(controller: c)));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('room-seat--1')), findsOneWidget);
+      expect(find.byKey(const Key('room-seat--2')), findsOneWidget);
+      expect(find.byKey(const Key('room-seat-23')), findsOneWidget);
+      expect(find.byKey(const Key('room-supporter-orbs')), findsOneWidget);
+      expect(find.byKey(const ValueKey('room-level-badge-10')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      tester.view.physicalSize = const Size(320, 760);
+      await tester.pumpWidget(roomApp(VoiceRoomPage(controller: c), scale: 2));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('room-supporter-orbs')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
+    'Phase 2: tapping supporter orbs opens daily/weekly/all supporters sheet',
+    (tester) async {
+      final (a, c, api, _) = await richRoom(owner: true);
+      addTearDown(a.dispose);
+      api.tierOverride = 'advanced';
+      api.topSupporters = [
+        {
+          'rank': 1,
+          'points': 15000,
+          'user': accountJson(
+            id: 'sup-1',
+            name: 'أبو علي الداعم',
+            username: 'abuali',
+          ),
+        },
+      ];
+      api.version++;
+      await c.tick();
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(roomApp(VoiceRoomPage(controller: c)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('room-supporter-orbs')));
+      await tester.pumpAndSettle();
+      expect(find.text('داعمو الغرفة'), findsOneWidget);
+      expect(find.text('يومي'), findsOneWidget);
+      expect(find.text('أسبوعي'), findsOneWidget);
+      expect(find.text('كلي'), findsOneWidget);
+      expect(find.text('أبو علي الداعم'), findsAtLeastNWidgets(1));
+      expect(find.text('@abuali'), findsAtLeastNWidgets(1));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
+    'Phase 2: deputy accesses basic room settings and moderators without owner-only controls',
+    (tester) async {
+      final (a, c, api, _) = await richRoom(customRole: 'deputy');
+      addTearDown(a.dispose);
+      api.tierOverride = 'advanced';
+      api.features['level'] = 6;
+      api.maxModeratorsOverride = 7;
+      api.maxDeputiesOverride = 1;
+      api.version++;
+      await c.tick();
+      expect(c.isDeputy, true);
+      expect(c.isOwner, false);
+      expect(c.canEditRoomBasic, true);
+      expect(c.canManageModerators, true);
+      final ownerMember = c.active!.members.firstWhere(
+        (m) => m.role == 'owner',
+      );
+      expect(c.canModerate(ownerMember), false);
+
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(roomApp(RoomSettingsPage(controller: c)));
+      await tester.pumpAndSettle();
+      expect(find.text('إعدادات نائب الروم'), findsOneWidget);
+      expect(find.text('اسم الغرفة'), findsOneWidget);
+      expect(find.text('وصف وإشعار الغرفة'), findsOneWidget);
+      expect(find.text('مشرفو الغرفة'), findsOneWidget);
+      expect(find.text('القائمة السوداء'), findsOneWidget);
+      expect(find.text('خلفية الغرفة'), findsNothing);
+      expect(find.text('كلمة مرور الغرفة'), findsNothing);
+      expect(find.text('إغلاق الغرفة نهائيًا'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     },

@@ -13,6 +13,28 @@ class VoiceMember {
   final int? seat;
   final bool micAllowed;
   final String? requestedAt;
+  int get roleRank => switch (role) {
+    'owner' => 3,
+    'deputy' => 2,
+    'moderator' => 1,
+    _ => 0,
+  };
+  String get roleLabel => switch (role) {
+    'owner' => 'المالك',
+    'deputy' => 'نائب الروم',
+    'moderator' => 'مشرف',
+    _ => seat == null ? 'مستمع' : 'متحدث',
+  };
+}
+
+class RoomSupporter {
+  RoomSupporter(Map<String, dynamic> d)
+    : rank = (d['rank'] as num?)?.toInt() ?? 0,
+      user = AccountUser.fromJson(d['user'] as Map<String, dynamic>),
+      points = (d['points'] as num?)?.toInt() ?? 0;
+  final int rank;
+  final AccountUser user;
+  final int points;
 }
 
 class VoiceRoom {
@@ -31,14 +53,26 @@ class VoiceRoom {
   String get id => data['id'] as String;
   int? get level => (data['level'] as num?)?.toInt();
   int get levelXp => (data['levelXp'] as num?)?.toInt() ?? 0;
+  int get levelCoins => (data['levelCoins'] as num?)?.toInt() ?? 0;
   int? get levelNext => (data['levelNext'] as num?)?.toInt();
   int get levelStart => (data['levelStart'] as num?)?.toInt() ?? 0;
+  String? get levelBadge => data['levelBadge'] as String?;
+  String? get levelBadgeLabel => data['levelBadgeLabel'] as String?;
+  int get maxModerators => (data['maxModerators'] as num?)?.toInt() ?? 2;
+  int get maxDeputies => (data['maxDeputies'] as num?)?.toInt() ?? 0;
+  bool get companionUnlocked =>
+      data['companionUnlocked'] != false &&
+      features['companionUnlocked'] != false;
+  bool get companionOptionEnabled =>
+      features['companionOptionEnabled'] != false;
+  bool get customBackgroundUnlocked => data['customBackgroundUnlocked'] == true;
+  bool get unlimitedListeners => data['unlimitedListeners'] != false;
   bool get advanced => data['tier'] == 'advanced';
   String? get publicId => data['publicId'] as String?;
   String? get expiresAt => data['expiresAt'] as String?;
   String get title => data['title'] as String;
   String get ownerId => data['ownerId'] as String;
-  int get capacity => (data['capacity'] as num).toInt();
+  int get capacity => (data['capacity'] as num?)?.toInt() ?? 30;
   int get seatCount => (data['seatCount'] as num).toInt();
   int get memberCount => (data['memberCount'] as num).toInt();
   int get revision => (data['revision'] as num).toInt();
@@ -57,6 +91,8 @@ class VoiceRoom {
   String get theme => features['theme'] as String? ?? 'gold';
   String get picture => features['picture'] as String? ?? 'headphones';
   Map<String, dynamic>? get image => features['image'] as Map<String, dynamic>?;
+  Map<String, dynamic>? get customBackground =>
+      features['customBackground'] as Map<String, dynamic>?;
   bool get companionEnabled => features['companionEnabled'] != false;
   bool get chatDisabled => features['chatDisabled'] == true;
   bool get imagesDisabled => features['imagesDisabled'] == true;
@@ -64,6 +100,11 @@ class VoiceRoom {
   bool get passwordRequired => features['passwordRequired'] == true;
   Map<String, dynamic>? get invitation =>
       features['invitation'] as Map<String, dynamic>?;
+  List<RoomSupporter> get topSupporters =>
+      (features['topSupporters'] as List? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(RoomSupporter.new)
+          .toList();
   List<RoomEvent> get events => (features['events'] as List? ?? [])
       .map((d) => RoomEvent(d as Map<String, dynamic>))
       .toList();
@@ -97,9 +138,13 @@ class RoomGift {
       name = d['name'] as String,
       icon = d['icon'] as String,
       category = d['category'] as String,
-      price = (d['price'] as num).toInt();
+      price = (d['price'] as num).toInt(),
+      charisma =
+          (d['charisma'] as num?)?.toDouble() ??
+          ((d['price'] as num).toInt() * 0.2);
   final String id, name, icon, category;
   final int price;
+  final double charisma;
 }
 
 class RoomEvent {
