@@ -164,7 +164,7 @@ export async function createApp({ database, trustProxy = false, origins = [], ra
   const chat=createChat({groups,privateMedia,database,storage:chatStorage,avatarStorage:storage,readJson,respond:json,limit,userById,enqueuePush:push.enqueue,accountGate:requestGuard.gate,shareRequestCount:uid=>postShares.pendingCount(uid),giphyClient});
   const postShares=createPostShares({database,readJson,respond:json,limit,userById,usersByIds,accountGate:requestGuard.gate,chat,social});
   const rooms=createVoiceRooms({database,provider:roomProvider,storage,readJson,respond:json,limit,usersByIds,autoSweep:roomAutoSweep,emit:chat.emit});
-  const lives=createLives({database,provider:liveProvider,readJson,respond:json,limit,usersByIds,clock:liveClock,autoTick:liveAutoTick,emit:chat.emit});
+  const lives=createLives({database,provider:liveProvider,ownerUserId,readJson,respond:json,limit,usersByIds,clock:liveClock,autoTick:liveAutoTick,emit:chat.emit});
   const contentTools=createContentTools({database,accountGate:requestGuard.gate,readJson,respond:json,limit,social,emit:chat.emit});
   const calls=createCalls({database,iceProvider,readJson,respond:json,limit,userById,emit:chat.emit,enqueuePush:push.enqueueCall,autoSweep:callAutoSweep});
   const operations=createOperations();

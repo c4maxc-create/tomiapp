@@ -112,68 +112,166 @@ class _LiveSetupPageState extends State<LiveSetupPage>
       if (!p) unawaited(finish(false));
     },
     child: Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: const Color(0xFF0B111E),
       appBar: AppBar(
+        backgroundColor: const Color(0xFF0B111E),
         title: const Text('تجهيز البث'),
         leading: IconButton(
           onPressed: () => finish(false),
-          icon: const Icon(Icons.close),
+          icon: const Icon(Icons.close_rounded),
         ),
       ),
       body: SafeArea(
         child: Column(
           children: [
             Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(22),
-                child: camera != null
-                    ? lk.VideoTrackRenderer(camera!, fit: lk.VideoViewFit.cover)
-                    : Center(
-                        child: busy
-                            ? const CircularProgressIndicator()
-                            : const Icon(
-                                Icons.videocam_off,
-                                size: 60,
-                                color: Colors.white70,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF131C2E),
+                    borderRadius: BorderRadius.circular(26),
+                    border: Border.all(
+                      color: const Color(0xFFFB7185).withAlpha(110),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(24),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        camera != null
+                            ? lk.VideoTrackRenderer(
+                                camera!,
+                                fit: lk.VideoViewFit.cover,
+                              )
+                            : Center(
+                                child: busy
+                                    ? const CircularProgressIndicator()
+                                    : Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Container(
+                                            width: 68,
+                                            height: 68,
+                                            decoration: BoxDecoration(
+                                              color: const Color(
+                                                0xFFFB7185,
+                                              ).withAlpha(32),
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: const Icon(
+                                              Icons.videocam_off_rounded,
+                                              size: 34,
+                                              color: Colors.white70,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 10),
+                                          const Text(
+                                            'معاينة الكاميرا',
+                                            style: TextStyle(
+                                              color: Colors.white70,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                               ),
-                      ),
+                        Positioned(
+                          top: 12,
+                          right: 12,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withAlpha(155),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: Colors.white.withAlpha(45),
+                              ),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.visibility_off_outlined,
+                                  size: 14,
+                                  color: Color(0xFF5EEAD4),
+                                ),
+                                SizedBox(width: 5),
+                                Text(
+                                  'معاينة خاصة',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(18),
+            Container(
+              margin: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFF131C2E),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: const Color(0xFF283754)),
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     widget.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
+                  const SizedBox(height: 4),
                   const Text(
                     'هذه معاينة خاصة على جهازك. البث يبدأ فقط عند ضغط الزر.',
-                    style: TextStyle(color: Colors.white70),
+                    style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5),
                     textAlign: TextAlign.center,
                   ),
-                  if (error != null)
+                  if (error != null) ...[
+                    const SizedBox(height: 8),
                     Text(
                       error!,
-                      style: const TextStyle(color: Colors.redAccent),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFFFB7185),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
+                  ],
+                  const SizedBox(height: 12),
                   Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
                     alignment: WrapAlignment.center,
                     children: [
-                      IconButton(
+                      OutlinedButton.icon(
                         onPressed: busy ? null : flip,
-                        tooltip: 'تبديل الكاميرا',
-                        icon: const Icon(
-                          Icons.cameraswitch,
-                          color: Colors.white,
-                        ),
+                        icon: const Icon(Icons.cameraswitch_rounded, size: 18),
+                        label: const Text('تبديل الكاميرا'),
                       ),
-                      TextButton.icon(
+                      OutlinedButton.icon(
                         onPressed: busy
                             ? null
                             : () async {
@@ -192,20 +290,38 @@ class _LiveSetupPageState extends State<LiveSetupPage>
                                     );
                                 }
                               },
-                        icon: Icon(mic ? Icons.mic : Icons.mic_off),
+                        icon: Icon(
+                          mic ? Icons.mic_rounded : Icons.mic_off_rounded,
+                          size: 18,
+                          color: mic
+                              ? const Color(0xFF5EEAD4)
+                              : const Color(0xFFFB7185),
+                        ),
                         label: Text(mic ? 'المايك مفتوح' : 'المايك مغلق'),
                       ),
                     ],
                   ),
+                  const SizedBox(height: 14),
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFFB3C7C),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
                       onPressed:
                           busy || camera == null || (mic && microphone == null)
                           ? null
                           : () => finish(true),
-                      icon: const Icon(Icons.sensors),
-                      label: const Text('ابدأ البث الآن'),
+                      icon: const Icon(Icons.sensors_rounded),
+                      label: const Text(
+                        'ابدأ البث الآن',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
                     ),
                   ),
                 ],

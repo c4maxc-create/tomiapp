@@ -885,3 +885,22 @@ CREATE TABLE IF NOT EXISTS tomi_room_custom_backgrounds (
  updated_at TEXT NOT NULL
 );
 
+-- Phase 6: owner-configurable live charisma threshold and direct live gifts.
+CREATE TABLE IF NOT EXISTS tomi_live_settings (
+ id INTEGER PRIMARY KEY CHECK(id=1),
+ min_charisma BIGINT NOT NULL DEFAULT 0 CHECK(min_charisma>=0),
+ updated_by TEXT REFERENCES tomi_users(id) ON DELETE SET NULL,
+ updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tomi_live_gifts (
+ user_id TEXT NOT NULL REFERENCES tomi_users(id) ON DELETE CASCADE,
+ request_id TEXT NOT NULL,
+ live_id TEXT NOT NULL REFERENCES tomi_lives(id) ON DELETE CASCADE,
+ recipient_id TEXT NOT NULL REFERENCES tomi_users(id) ON DELETE CASCADE,
+ coins INTEGER NOT NULL CHECK(coins>0),
+ charisma INTEGER NOT NULL CHECK(charisma>=0),
+ created_at BIGINT NOT NULL,
+ PRIMARY KEY(user_id,request_id)
+);
+
+
