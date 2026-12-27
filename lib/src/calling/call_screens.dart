@@ -151,9 +151,21 @@ class _CallPageState extends State<CallPage> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
+          Container(
             width: size,
             height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: color != null
+                  ? [
+                      BoxShadow(
+                        color: color.withValues(alpha: .36),
+                        blurRadius: 14,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : null,
+            ),
             child: IconButton.filled(
               key: key,
               tooltip: label,
@@ -161,26 +173,38 @@ class _CallPageState extends State<CallPage> {
               style: IconButton.styleFrom(
                 backgroundColor:
                     color ??
-                    (selected ? Colors.white : const Color(0xff34424a)),
+                    (selected
+                        ? TomiColors.accent
+                        : TomiColors.raised.withValues(alpha: .92)),
                 foregroundColor: selected && color == null
-                    ? const Color(0xff0b141a)
+                    ? TomiColors.background
                     : Colors.white,
-                disabledBackgroundColor: const Color(0xff26343b),
+                disabledBackgroundColor: TomiColors.raised.withValues(
+                  alpha: .45,
+                ),
                 disabledForegroundColor: Colors.white38,
+                side: color == null
+                    ? BorderSide(
+                        color: selected
+                            ? TomiColors.accent
+                            : TomiColors.border.withValues(alpha: .8),
+                      )
+                    : null,
                 padding: EdgeInsets.zero,
               ),
-              icon: Icon(icon, size: 25),
+              icon: Icon(icon, size: size >= 52 ? 24 : 21),
             ),
           ),
-          const SizedBox(height: 7),
+          const SizedBox(height: 6),
           Text(
             label,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: Colors.white,
-              fontSize: 11,
+              color: TomiColors.text,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
               height: 1.2,
             ),
           ),
@@ -192,71 +216,126 @@ class _CallPageState extends State<CallPage> {
   Widget mediaChangeCard(CallController m, DirectCall c) {
     final change = c.mediaChange;
     if (change == null || !change.ongoing) return const SizedBox.shrink();
+    final incomingRequest = change.pending && !change.requestedByMe;
     return Container(
       key: const Key('call-media-request'),
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xff34424a),
-        borderRadius: BorderRadius.circular(18),
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [
+            TomiColors.accent.withValues(alpha: incomingRequest ? .22 : .14),
+            TomiColors.raised.withValues(alpha: .95),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: TomiColors.accent.withValues(
+            alpha: incomingRequest ? .65 : .38,
+          ),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: TomiColors.accent.withValues(alpha: .16),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            change.pending
-                ? change.requestedByMe
-                      ? 'ننتظر موافقة الطرف الثاني على الفيديو…'
-                      : '${c.peer.displayName} يريد تحويل المكالمة إلى فيديو'
-                : 'جاري التحويل إلى الفيديو…',
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white, fontSize: 14),
-          ),
-          if (change.pending && !change.requestedByMe) ...[
-            const SizedBox(height: 6),
-            const Text(
-              'الكاميرا تشتغل بعد موافقتك.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white70, fontSize: 12),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: TextButton(
-                    key: const Key('call-video-decline'),
-                    onPressed: m.busy
-                        ? null
-                        : () => unawaited(m.respondToVideo(false)),
-                    style: TextButton.styleFrom(foregroundColor: Colors.white),
-                    child: const Text('رفض'),
-                  ),
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: TomiColors.accent.withValues(alpha: .2),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton.icon(
-                    key: const Key('call-video-accept'),
-                    onPressed: m.busy
-                        ? null
-                        : () => unawaited(m.respondToVideo(true)),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xff00a884),
-                      foregroundColor: Colors.white,
+                child: const Icon(
+                  Icons.videocam_rounded,
+                  color: TomiColors.accent,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      change.pending
+                          ? change.requestedByMe
+                                ? 'ننتظر موافقة الطرف الثاني على الفيديو…'
+                                : '${c.peer.displayName} يريد تحويل المكالمة إلى فيديو'
+                          : 'جاري التحويل إلى الفيديو…',
+                      style: const TextStyle(
+                        color: TomiColors.text,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                    icon: const Icon(Icons.videocam),
-                    label: const Text('قبول الفيديو'),
+                    if (incomingRequest) ...[
+                      const SizedBox(height: 3),
+                      const Text(
+                        'الكاميرا تشتغل بعد موافقتك.',
+                        style: TextStyle(color: TomiColors.muted, fontSize: 11.5),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (incomingRequest)
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
+              children: [
+                OutlinedButton.icon(
+                  key: const Key('call-video-decline'),
+                  onPressed: m.busy
+                      ? null
+                      : () => unawaited(m.respondToVideo(false)),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: TomiColors.text,
+                    side: BorderSide(
+                      color: TomiColors.border.withValues(alpha: .85),
+                    ),
                   ),
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                  label: const Text('رفض'),
+                ),
+                FilledButton.icon(
+                  key: const Key('call-video-accept'),
+                  onPressed: m.busy
+                      ? null
+                      : () => unawaited(m.respondToVideo(true)),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF10B981),
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: const Icon(Icons.videocam_rounded, size: 18),
+                  label: const Text('قبول الفيديو'),
                 ),
               ],
-            ),
-          ] else
-            TextButton(
+            )
+          else
+            TextButton.icon(
               key: const Key('call-video-cancel'),
               onPressed: m.busy
                   ? null
                   : () => unawaited(m.cancelVideoRequest()),
-              style: TextButton.styleFrom(foregroundColor: Colors.white70),
-              child: const Text('إلغاء الطلب'),
+              style: TextButton.styleFrom(foregroundColor: TomiColors.muted),
+              icon: const Icon(Icons.close_rounded, size: 17),
+              label: const Text('إلغاء الطلب'),
             ),
         ],
       ),
@@ -270,8 +349,18 @@ class _CallPageState extends State<CallPage> {
       width: double.infinity,
       constraints: BoxConstraints(maxHeight: height * .64),
       decoration: BoxDecoration(
-        color: const Color(0xff17242b).withValues(alpha: .96),
+        color: TomiColors.surface.withValues(alpha: .94),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border(
+          top: BorderSide(color: TomiColors.border.withValues(alpha: .8)),
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black45,
+            blurRadius: 24,
+            offset: Offset(0, -6),
+          ),
+        ],
       ),
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
@@ -286,17 +375,30 @@ class _CallPageState extends State<CallPage> {
             if (m.busy)
               const Padding(
                 padding: EdgeInsets.only(bottom: 12),
-                child: LinearProgressIndicator(minHeight: 2),
+                child: LinearProgressIndicator(
+                  minHeight: 2,
+                  color: TomiColors.accent,
+                ),
               ),
             if (m.error != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: Text(
-                  m.error!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Color(0xffffb4ab),
-                    fontSize: 13,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: TomiColors.pink.withValues(alpha: .14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    m.error!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Color(0xffffb4ab),
+                      fontSize: 12.5,
+                    ),
                   ),
                 ),
               ),
@@ -306,33 +408,41 @@ class _CallPageState extends State<CallPage> {
                 child: Text(
                   m.mediaNotice!,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  style: const TextStyle(
+                    color: TomiColors.accent,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             if (!c.ended) mediaChangeCard(m, c),
             if (c.incoming && c.canControl) ...[
               Text(
                 c.video ? 'مكالمة فيديو واردة' : 'مكالمة صوتية واردة',
-                style: const TextStyle(color: Colors.white70, fontSize: 14),
+                style: const TextStyle(
+                  color: TomiColors.muted,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               Row(
                 children: [
                   roundControl(
                     key: const Key('call-decline'),
                     label: 'رفض',
-                    icon: Icons.call_end,
-                    color: const Color(0xffef4444),
+                    icon: Icons.call_end_rounded,
+                    color: const Color(0xFFEF4444),
                     action: () => unawaited(m.decline()),
-                    size: 64,
+                    size: 62,
                   ),
                   roundControl(
                     key: const Key('call-accept'),
                     label: 'قبول',
-                    icon: c.video ? Icons.videocam : Icons.call,
-                    color: const Color(0xff00a884),
+                    icon: c.video ? Icons.videocam_rounded : Icons.call_rounded,
+                    color: const Color(0xFF10B981),
                     action: m.busy ? null : () => unawaited(m.accept()),
-                    size: 64,
+                    size: 62,
                   ),
                 ],
               ),
@@ -412,7 +522,7 @@ class _CallPageState extends State<CallPage> {
                           key: const Key('call-end'),
                           label: 'إنهاء',
                           icon: Icons.call_end_rounded,
-                          color: const Color(0xffef4444),
+                          color: const Color(0xFFEF4444),
                           action: () => unawaited(m.hangup()),
                           size: size,
                         ),
@@ -427,27 +537,31 @@ class _CallPageState extends State<CallPage> {
                 child: FilledButton.icon(
                   key: const Key('call-close'),
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close),
+                  icon: const Icon(Icons.close_rounded),
                   label: const Text('إغلاق'),
                 ),
               ),
             if (c.video &&
                 c.state == 'connected' &&
                 c.mediaChange?.ongoing != true)
-              TextButton(
+              TextButton.icon(
                 key: const Key('call-to-audio'),
                 onPressed: m.busy ? null : () => unawaited(m.changeKind(false)),
-                style: TextButton.styleFrom(foregroundColor: Colors.white70),
-                child: const Text('التحويل إلى مكالمة صوتية'),
+                style: TextButton.styleFrom(foregroundColor: TomiColors.muted),
+                icon: const Icon(Icons.phone_in_talk_rounded, size: 16),
+                label: const Text('التحويل إلى مكالمة صوتية'),
               ),
             if (!c.ended && height >= 450) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Text(
                 m.backgroundAudio
                     ? 'تگدر تقفل الشاشة؛ الصوت مستمر. الكاميرا تتوقف عند التصغير.'
                     : 'خلي التطبيق مفتوح أثناء المكالمة.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white54, fontSize: 11),
+                style: TextStyle(
+                  color: TomiColors.muted.withValues(alpha: .8),
+                  fontSize: 11,
+                ),
               ),
             ],
           ],
@@ -475,25 +589,25 @@ class _CallPageState extends State<CallPage> {
           if (!didPop) unawaited(leave());
         },
         child: Scaffold(
-          backgroundColor: const Color(0xff0b141a),
+          backgroundColor: TomiColors.background,
           body: LayoutBuilder(
             builder: (context, box) {
               final width = box.maxWidth, height = box.maxHeight;
               final safe = MediaQuery.paddingOf(context);
               final landscape = width > height;
               final pipWidth = (width * .28).clamp(82.0, 116.0);
-              final minTop = safe.top + (landscape ? 64 : 104);
+              final minTop = safe.top + (landscape ? 68 : 112);
               final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
               final reserve = c.mediaChange?.ongoing == true
                   ? height * .64
-                  : (landscape ? 145.0 : 200.0) +
-                        (textScale - 1).clamp(0, 2) * 70;
+                  : (landscape ? 156.0 : 216.0) +
+                        (textScale - 1).clamp(0, 2) * 78;
               final maxPreviewHeight =
                   (height - safe.bottom - reserve - minTop - 12).clamp(
                     56.0,
                     200.0,
                   );
-              final pipHeight = (pipWidth * (landscape ? .75 : 1.5)).clamp(
+              final pipHeight = (pipWidth * (landscape ? .75 : 1.48)).clamp(
                 56.0,
                 maxPreviewHeight,
               );
@@ -503,6 +617,7 @@ class _CallPageState extends State<CallPage> {
                   previewPosition ?? Offset(width - pipWidth - 16, minTop);
               final pipX = offset.dx.clamp(10.0, width - pipWidth - 10);
               final pipY = offset.dy.clamp(minTop, maxTop);
+              final avatarSize = (height * .19).clamp(72.0, 142.0);
               return Stack(
                 fit: StackFit.expand,
                 children: [
@@ -514,10 +629,15 @@ class _CallPageState extends State<CallPage> {
                   else
                     const DecoratedBox(
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Color(0xff23343a), Color(0xff0b141a)],
+                        gradient: RadialGradient(
+                          center: Alignment(0, -.25),
+                          radius: 1.05,
+                          colors: [
+                            Color(0xFF152946),
+                            Color(0xFF0B1424),
+                            TomiColors.background,
+                          ],
+                          stops: [0, .55, 1],
                         ),
                       ),
                     ),
@@ -528,9 +648,43 @@ class _CallPageState extends State<CallPage> {
                         padding: EdgeInsets.only(
                           bottom: height < 450 ? 40 : 100,
                         ),
-                        child: CallAvatar(
-                          c.peer,
-                          size: (height * .20).clamp(72.0, 150.0),
+                        child: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: TomiColors.accent.withValues(
+                              alpha: c.ended ? .04 : .08,
+                            ),
+                            border: Border.all(
+                              color: TomiColors.accent.withValues(
+                                alpha: c.ended ? .12 : .24,
+                              ),
+                              width: 1.4,
+                            ),
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: TomiColors.accent.withValues(
+                                  alpha: c.ended ? .25 : .55,
+                                ),
+                                width: 2,
+                              ),
+                              boxShadow: c.ended
+                                  ? null
+                                  : [
+                                      BoxShadow(
+                                        color: TomiColors.accent.withValues(
+                                          alpha: .28,
+                                        ),
+                                        blurRadius: 28,
+                                      ),
+                                    ],
+                            ),
+                            child: CallAvatar(c.peer, size: avatarSize),
+                          ),
                         ),
                       ),
                     ),
@@ -542,9 +696,9 @@ class _CallPageState extends State<CallPage> {
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                             colors: [
-                              Color(0x99000000),
+                              Color(0xB3070C15),
                               Colors.transparent,
-                              Color(0x55000000),
+                              Color(0x73070C15),
                             ],
                             stops: [0, .42, 1],
                           ),
@@ -555,73 +709,111 @@ class _CallPageState extends State<CallPage> {
                     child: Column(
                       children: [
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(8, 8, 12, 0),
+                          padding: const EdgeInsets.fromLTRB(10, 8, 12, 0),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              IconButton(
-                                tooltip: 'رجوع',
-                                onPressed: leave,
-                                color: Colors.white,
-                                icon: const Icon(
-                                  Icons.keyboard_arrow_down_rounded,
-                                  size: 32,
+                              Container(
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Colors.black.withValues(alpha: .28),
+                                ),
+                                child: IconButton(
+                                  tooltip: 'رجوع',
+                                  onPressed: leave,
+                                  color: Colors.white,
+                                  icon: const Icon(
+                                    Icons.keyboard_arrow_down_rounded,
+                                    size: 28,
+                                  ),
                                 ),
                               ),
                               Expanded(
                                 child: Column(
                                   children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: TomiColors.surface.withValues(
+                                          alpha: .72,
+                                        ),
+                                        borderRadius: BorderRadius.circular(99),
+                                        border: Border.all(
+                                          color: TomiColors.accent.withValues(
+                                            alpha: .35,
+                                          ),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        c.video
+                                            ? 'TOMI • مكالمة فيديو'
+                                            : 'TOMI • مكالمة صوتية',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: TomiColors.accent,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
                                     Text(
                                       c.peer.displayName,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       textAlign: TextAlign.center,
                                       style: const TextStyle(
-                                        fontSize: 25,
+                                        fontSize: 23,
                                         color: Colors.white,
-                                        fontWeight: FontWeight.w600,
+                                        fontWeight: FontWeight.w800,
                                       ),
                                     ),
-                                    const SizedBox(height: 6),
+                                    const SizedBox(height: 4),
                                     Text(
                                       status,
                                       key: const Key('call-status'),
                                       textAlign: TextAlign.center,
                                       style: const TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 13,
+                                        color: TomiColors.muted,
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                     if (c.connectedAt != null)
                                       Padding(
                                         padding: const EdgeInsets.only(top: 5),
-                                        child: Text(
-                                          c.durationText(),
-                                          textDirection: TextDirection.ltr,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 17,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: Colors.black.withValues(
+                                              alpha: .32,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              99,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            c.durationText(),
+                                            textDirection: TextDirection.ltr,
+                                            style: const TextStyle(
+                                              color: TomiColors.text,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700,
+                                            ),
                                           ),
                                         ),
                                       ),
                                   ],
                                 ),
                               ),
-                              const SizedBox(
-                                width: 40,
-                                child: Padding(
-                                  padding: EdgeInsets.only(top: 13),
-                                  child: Text(
-                                    'TOMI',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      color: Colors.white60,
-                                      fontSize: 10,
-                                      letterSpacing: 1,
-                                    ),
-                                  ),
-                                ),
-                              ),
+                              const SizedBox(width: 44),
                             ],
                           ),
                         ),
@@ -653,13 +845,16 @@ class _CallPageState extends State<CallPage> {
                           child: Container(
                             clipBehavior: Clip.antiAlias,
                             decoration: BoxDecoration(
-                              color: const Color(0xff26343b),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: Colors.white24),
+                              color: TomiColors.raised,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: TomiColors.accent.withValues(alpha: .55),
+                                width: 1.4,
+                              ),
                               boxShadow: const [
                                 BoxShadow(
-                                  color: Colors.black38,
-                                  blurRadius: 14,
+                                  color: Colors.black54,
+                                  blurRadius: 16,
                                 ),
                               ],
                             ),
@@ -749,28 +944,54 @@ class _CallHistoryPageState extends State<CallHistoryPage> {
               child: Text(
                 'مكالماتك راح تظهر هنا.',
                 textAlign: TextAlign.center,
+                style: TextStyle(color: TomiColors.muted),
               ),
             ),
           for (final c in items)
-            Card(
-              child: ListTile(
-                leading: CallAvatar(c.peer, size: 48),
-                title: Text(
-                  c.peer.displayName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: TomiCard(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: CallAvatar(c.peer, size: 48),
+                  title: Text(
+                    c.peer.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    '${c.video ? 'فيديو' : 'صوت'} · ${c.statusText}\n${c.createdAt.toLocal().toString().substring(0, 16)}${c.connectedAt != null ? ' · ${c.durationText()}' : ''}',
+                    style: const TextStyle(
+                      color: TomiColors.muted,
+                      fontSize: 12,
+                    ),
+                  ),
+                  isThreeLine: true,
+                  trailing: Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color:
+                          (c.reason == 'missed'
+                                  ? TomiColors.pink
+                                  : TomiColors.accent)
+                              .withValues(alpha: .14),
+                    ),
+                    child: Icon(
+                      c.isCaller
+                          ? Icons.call_made_rounded
+                          : Icons.call_received_rounded,
+                      size: 20,
+                      color: c.reason == 'missed'
+                          ? TomiColors.pink
+                          : TomiColors.accent,
+                    ),
+                  ),
+                  onTap: () => widget.calls.open(c.id),
                 ),
-                subtitle: Text(
-                  '${c.video ? 'فيديو' : 'صوت'} · ${c.statusText}\n${c.createdAt.toLocal().toString().substring(0, 16)}${c.connectedAt != null ? ' · ${c.durationText()}' : ''}',
-                ),
-                isThreeLine: true,
-                trailing: Icon(
-                  c.isCaller ? Icons.call_made : Icons.call_received,
-                  color: c.reason == 'missed'
-                      ? Colors.redAccent
-                      : TomiColors.accent,
-                ),
-                onTap: () => widget.calls.open(c.id),
               ),
             ),
           if (loading)

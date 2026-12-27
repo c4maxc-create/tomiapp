@@ -492,16 +492,54 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            widget.diagnostic ? 'فحص المايك على جهازك' : 'رسالة صوتية',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: (recording ? TomiColors.pink : TomiColors.accent)
+                      .withValues(alpha: .16),
+                  border: Border.all(
+                    color: (recording ? TomiColors.pink : TomiColors.accent)
+                        .withValues(alpha: .42),
+                  ),
+                ),
+                child: Icon(
+                  recording ? Icons.graphic_eq_rounded : Icons.mic_rounded,
+                  color: recording ? TomiColors.pink : TomiColors.accent,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.diagnostic ? 'فحص المايك على جهازك' : 'رسالة صوتية',
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      widget.diagnostic
+                          ? 'اضغط بدء التسجيل، احچي كم كلمة، أوقفه واسمع المعاينة. التسجيل لا يُرسل وينحذف عند إغلاق الفحص.'
+                          : 'التسجيل يبدأ فورًا. اسحب لليسار للإلغاء، أو أوقفه وراجعه قبل الإرسال. الحد 5 دقائق.',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: TomiColors.muted,
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            widget.diagnostic
-                ? 'اضغط بدء التسجيل، احچي كم كلمة، أوقفه واسمع المعاينة. التسجيل لا يُرسل وينحذف عند إغلاق الفحص.'
-                : 'التسجيل يبدأ فورًا. اسحب لليسار للإلغاء، أو أوقفه وراجعه قبل الإرسال. الحد 5 دقائق.',
-          ),
+          const SizedBox(height: 12),
           GestureDetector(
             onHorizontalDragStart: (_) => cancelDrag = 0,
             onHorizontalDragUpdate: (d) {
@@ -511,35 +549,75 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
                 Navigator.pop(context);
               }
             },
-            child: const Padding(
-              padding: EdgeInsets.all(16),
-              child: Row(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              decoration: BoxDecoration(
+                color: TomiColors.raised.withValues(alpha: .65),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: TomiColors.border.withValues(alpha: .5),
+                ),
+              ),
+              child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: [Icon(Icons.arrow_back), Text('اسحب لليسار للإلغاء')],
+                children: [
+                  Icon(Icons.arrow_back, size: 17, color: TomiColors.muted),
+                  SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'اسحب لليسار للإلغاء',
+                      style: TextStyle(color: TomiColors.muted, fontSize: 12.5),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
           if (error != null)
             Padding(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.only(top: 10),
               child: Text(
                 error!,
                 style: const TextStyle(color: TomiColors.pink),
               ),
             ),
-          if (recording)
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Text(
-                '🔴 ${voiceTime(durationMs)}',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 26),
+          if (recording) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+              decoration: BoxDecoration(
+                color: TomiColors.pink.withValues(alpha: .08),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: TomiColors.pink.withValues(alpha: .35),
+                ),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    '🔴 ${voiceTime(durationMs)}',
+                    textAlign: TextAlign.center,
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: LinearProgressIndicator(
+                      minHeight: 7,
+                      color: TomiColors.accent,
+                      backgroundColor: TomiColors.raised,
+                      value: ((levelDb + 80) / 80).clamp(0.0, 1.0),
+                    ),
+                  ),
+                ],
               ),
             ),
-          if (recording)
-            LinearProgressIndicator(
-              value: ((levelDb + 80) / 80).clamp(0.0, 1.0),
-            ),
+          ],
           if (silent && !recording)
             CheckboxListTile(
               value: allowSilent,
@@ -554,14 +632,16 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
               ),
               controlAffinity: ListTileControlAffinity.leading,
             ),
-          if (path != null && !recording && durationMs >= 500)
+          if (path != null && !recording && durationMs >= 500) ...[
+            const SizedBox(height: 12),
             VoicePlayer(
               playback: playback,
               id: 'draft',
               durationMs: durationMs,
               source: () async => path == null ? null : Uri.file(path!),
             ),
-          const SizedBox(height: 14),
+          ],
+          const SizedBox(height: 16),
           Wrap(
             spacing: 10,
             runSpacing: 8,
@@ -576,6 +656,10 @@ class _VoiceRecorderSheetState extends State<VoiceRecorderSheet>
               if (recording)
                 FilledButton.icon(
                   key: const Key('voice-stop'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: TomiColors.pink,
+                    foregroundColor: Colors.white,
+                  ),
                   onPressed: busy ? null : stop,
                   icon: const Icon(Icons.stop),
                   label: const Text('إيقاف التسجيل'),

@@ -12,6 +12,7 @@ import {fcmFromEnvironment} from './push.mjs';
 import {iceFromEnvironment} from './ice.mjs';
 import {liveProviderFromEnvironment} from './live_provider.mjs';
 import {roomProviderFromEnvironment} from './room_provider.mjs';
+import {giphyFromEnvironment} from './giphy.mjs';
 import { r2FromEnvironment, chatR2FromEnvironment } from './r2.mjs';
 
 const production = process.env.NODE_ENV === 'production';
@@ -30,6 +31,7 @@ const server = await createApp({
   iceProvider:iceFromEnvironment(),
   roomProvider:roomProviderFromEnvironment(),
   liveProvider:liveProviderFromEnvironment(),
+  giphyClient:giphyFromEnvironment(),
   chatStorage,
   database,
   ownerUserId:moderationOwner(),

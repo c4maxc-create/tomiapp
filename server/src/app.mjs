@@ -92,7 +92,7 @@ function publicUser(row,storage) {
   };
 }
 
-export async function createApp({ database, trustProxy = false, origins = [], rateLimitMultiplier = 1, mfaEncryptionKey=null, requireAdminMfa=false, edgeSecret=null, firebaseVerifier=null, storage = null, chatStorage = storage, pushSender=null, pushAutoFlush=true, iceProvider=null, callAutoSweep=true, roomProvider=null, liveProvider=null, liveClock, liveAutoTick=true, roomAutoSweep=true,ownerUserId=null,deletionAutoSweep=true,deletionClock,privacyConfig,liveRouletteClock,liveRouletteAutoTick=true,gamesClock,gamesAutoTick=true }) {
+export async function createApp({ database, trustProxy = false, origins = [], rateLimitMultiplier = 1, mfaEncryptionKey=null, requireAdminMfa=false, edgeSecret=null, firebaseVerifier=null, storage = null, chatStorage = storage, pushSender=null, pushAutoFlush=true, iceProvider=null, callAutoSweep=true, roomProvider=null, liveProvider=null, giphyClient=null, liveClock, liveAutoTick=true, roomAutoSweep=true,ownerUserId=null,deletionAutoSweep=true,deletionClock,privacyConfig,liveRouletteClock,liveRouletteAutoTick=true,gamesClock,gamesAutoTick=true }) {
   if(requireAdminMfa&&!mfaEncryptionKey)throw Error('TOMI_REQUIRE_ADMIN_MFA requires TOMI_MFA_KEY');
   const requestGuard=createAccountGuard(database);database=requestGuard.database;
   if(ownerUserId){
@@ -161,7 +161,7 @@ export async function createApp({ database, trustProxy = false, origins = [], ra
   const push=createPush({database,sender:pushSender,autoFlush:pushAutoFlush,readJson,respond:json,limit});
   const privateMedia=createPrivateMedia({database,storage:chatStorage});
   const groups=createGroups({database,storage:chatStorage,avatarStorage:storage,media:privateMedia,readJson,respond:json,limit,accountGate:requestGuard.gate,emit:(...args)=>chat.emit(...args),enqueuePush:push.enqueueGroup});
-  const chat=createChat({groups,privateMedia,database,storage:chatStorage,avatarStorage:storage,readJson,respond:json,limit,userById,enqueuePush:push.enqueue,accountGate:requestGuard.gate,shareRequestCount:uid=>postShares.pendingCount(uid)});
+  const chat=createChat({groups,privateMedia,database,storage:chatStorage,avatarStorage:storage,readJson,respond:json,limit,userById,enqueuePush:push.enqueue,accountGate:requestGuard.gate,shareRequestCount:uid=>postShares.pendingCount(uid),giphyClient});
   const postShares=createPostShares({database,readJson,respond:json,limit,userById,usersByIds,accountGate:requestGuard.gate,chat,social});
   const rooms=createVoiceRooms({database,provider:roomProvider,storage,readJson,respond:json,limit,usersByIds,autoSweep:roomAutoSweep,emit:chat.emit});
   const lives=createLives({database,provider:liveProvider,readJson,respond:json,limit,usersByIds,clock:liveClock,autoTick:liveAutoTick,emit:chat.emit});

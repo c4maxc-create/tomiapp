@@ -1,7 +1,20 @@
 import '../design/tomi_tokens.dart';
+import '../preferences/network_media_image.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
+final _giphyStickerRegex = RegExp(r'^giphy:([A-Za-z0-9_-]{4,64})$');
+
+bool isGiphyStickerId(String? id) =>
+    id != null && _giphyStickerRegex.hasMatch(id);
+
+String? giphyMediaUrl(String id, {bool preview = false}) {
+  final match = _giphyStickerRegex.firstMatch(id);
+  if (match == null) return null;
+  final giphyId = match.group(1)!;
+  return 'https://media.giphy.com/media/$giphyId/${preview ? '100w' : '200w'}.gif';
+}
 
 class ChatPalette {
   ChatPalette(this.dark);
@@ -12,12 +25,21 @@ class ChatPalette {
       dark ? TomiColors.background : const Color(0xFFF2F4F7);
   Color get surface => dark ? TomiColors.surface : Colors.white;
   Color get raised => dark ? TomiColors.raised : const Color(0xFFEDF0F4);
-  Color get outgoing => dark ? TomiColors.outgoing : const Color(0xFFD8E8FF);
-  Color get incoming => dark ? TomiColors.raised : Colors.white;
+  Color get outgoing =>
+      dark ? const Color(0xFF14344D) : const Color(0xFFD8E8FF);
+  Color get outgoingBorder =>
+      dark ? const Color(0xFF235275) : const Color(0xFFBBD7FF);
+  Color get incoming => dark ? TomiColors.surface : Colors.white;
+  Color get incomingBorder =>
+      dark ? TomiColors.border.withValues(alpha: .72) : const Color(0xFFE3E8F0);
   Color get text => dark ? TomiColors.text : const Color(0xFF17212D);
   Color get muted => dark ? TomiColors.muted : const Color(0xFF74808F);
   Color get line => dark ? TomiColors.border : const Color(0xFFE8ECF1);
   Color get accent => TomiColors.accent;
+  Color get linkOutgoing =>
+      dark ? const Color(0xFF7EE7FA) : const Color(0xFF0A66C2);
+  Color get linkIncoming =>
+      dark ? TomiColors.accent : const Color(0xFF0A66C2);
 }
 
 class ChatSurface extends StatelessWidget {
@@ -36,7 +58,7 @@ class ChatSurface extends StatelessWidget {
           onSurface: p.text,
         ),
         appBarTheme: base.appBarTheme.copyWith(
-          backgroundColor: p.background,
+          backgroundColor: p.surface,
           foregroundColor: p.text,
           titleSpacing: 0,
           scrolledUnderElevation: 0,
@@ -52,6 +74,7 @@ class ChatSurface extends StatelessWidget {
           color: p.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: p.line.withValues(alpha: .7)),
           ),
         ),
         bottomSheetTheme: BottomSheetThemeData(
@@ -67,7 +90,7 @@ class ChatSurface extends StatelessWidget {
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(18),
-            borderSide: BorderSide.none,
+            borderSide: BorderSide(color: p.line.withValues(alpha: .45)),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(18),
@@ -141,6 +164,81 @@ class TomiSticker extends StatelessWidget {
   final double size;
   @override
   Widget build(BuildContext context) {
+    final giphyUrl = giphyMediaUrl(id);
+    if (giphyUrl != null) {
+      final p = ChatPalette.of(context);
+      final width = size * 1.25;
+      return Semantics(
+        label: 'صورة GIF من GIPHY',
+        image: true,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            width: width,
+            height: size,
+            decoration: BoxDecoration(
+              color: p.raised,
+              border: Border.all(color: p.line.withValues(alpha: .55)),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                NetworkMediaImage(
+                  giphyUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.gif_box_rounded,
+                          size: 32,
+                          color: p.accent,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'GIF',
+                          style: TextStyle(
+                            color: p.muted,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                PositionedDirectional(
+                  bottom: 6,
+                  start: 6,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: .62),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Text(
+                      'GIPHY',
+                      textDirection: TextDirection.ltr,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: .6,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final s = tomiStickers[id] ?? tomiStickers['hello']!;
     if (animatedStickerIds.contains(id) &&
         !MediaQuery.disableAnimationsOf(context)) {

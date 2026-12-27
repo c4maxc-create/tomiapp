@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {ApiError,digest,isUniqueConflict} from './security.mjs';
-import {stickerIds} from './chat_extras.mjs';
+import {isValidStickerId} from './chat_extras.mjs';
 import {reactionEmojis} from './chat_tools.mjs';
 import {avatarJoins,avatarColumns,avatarFields} from './avatars.mjs';
 const now=()=>new Date().toISOString();
@@ -67,7 +67,7 @@ export function createGroups({database,storage,avatarStorage,media,readJson,resp
   }
   const nonce=/^\/requests\/([a-f0-9-]{36})$/.exec(suffix);if(nonce&&method==='GET'){const saved=(await database.query('SELECT id FROM tomi_group_messages WHERE group_id=? AND sender_id=? AND request_id=?',[gid,viewer,id(nonce[1])])).rows[0];if(!saved)fail(404,'REQUEST_NOT_FOUND','لم يسجّل الإرسال بعد.');respond(res,200,{message:await message(viewer,r,saved.id),conversation:conversation(r,viewer)});return true;}
   if(suffix==='/messages'&&method==='POST'){
-   await limit('chat-send:'+viewer,60);const d=await readJson(req);fields(d,['requestId','text','imageUploadId','audioUploadId','videoUploadId','fileUploadId','attachmentSha256','stickerId','replyToId']);const text=typeof d.text==='string'?d.text.trim():'',sticker=d.stickerId??null,reply=d.replyToId==null?null:id(d.replyToId),nonce=id(d.requestId),uploads=['imageUploadId','audioUploadId','videoUploadId','fileUploadId'].filter(k=>d[k]!=null);if([...text].length>2000||uploads.length>1||sticker&&!stickerIds.includes(sticker)||sticker&&uploads.length||!text&&!sticker&&!uploads.length||d.text!==undefined&&typeof d.text!=='string')fail(400,'VALIDATION','اختَر نصًا أو مرفقًا أو ملصقًا واحدًا.');
+   await limit('chat-send:'+viewer,60);const d=await readJson(req);fields(d,['requestId','text','imageUploadId','audioUploadId','videoUploadId','fileUploadId','attachmentSha256','stickerId','replyToId']);const text=typeof d.text==='string'?d.text.trim():'',sticker=d.stickerId??null,reply=d.replyToId==null?null:id(d.replyToId),nonce=id(d.requestId),uploads=['imageUploadId','audioUploadId','videoUploadId','fileUploadId'].filter(k=>d[k]!=null);if([...text].length>2000||uploads.length>1||sticker&&!isValidStickerId(sticker)||sticker&&uploads.length||!text&&!sticker&&!uploads.length||d.text!==undefined&&typeof d.text!=='string')fail(400,'VALIDATION','اختَر نصًا أو مرفقًا أو ملصقًا واحدًا.');
    const uploadId=uploads.length?id(d[uploads[0]]):null,sha=d.attachmentSha256??null;if(uploadId&&!/^[a-f0-9]{64}$/.test(sha??'')||!uploadId&&sha)fail(400,'VALIDATION','بصمة المرفق غير صحيحة.');const hash=digest(JSON.stringify([gid,text,uploads[0]??null,sha,sticker,reply]));
    async function existing(db){const old=(await db.query('SELECT id,payload_hash FROM tomi_group_messages WHERE sender_id=? AND request_id=?',[viewer,nonce])).rows[0];if(old&&old.payload_hash!==hash)fail(409,'REQUEST_CHANGED','تغيّر محتوى الرسالة.');return old?.id;}
    let mid=await existing(database),u;if(!mid&&uploadId){u=await media.verify(viewer,gid,uploadId,sha);if(u.kind!==({'imageUploadId':'image','audioUploadId':'audio','videoUploadId':'video','fileUploadId':'file'})[uploads[0]])fail(400,'VALIDATION','نوع المرفق غير صحيح.');}

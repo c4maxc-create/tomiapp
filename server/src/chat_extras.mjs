@@ -5,7 +5,9 @@ import {cleanupVideoDerivatives,abortMultipartUpload,prepareIntent,uploadWithDig
 import {maxImageBytes,imageTypes} from './images.mjs';
 import {maxAudioBytes,maxAudioDurationMs} from './audio.mjs';
 import {maxVideoBytes} from './video.mjs';
+import {isGiphyStickerId} from './giphy.mjs';
 export const stickerIds=['hello','love','laugh','thanks','wow','sad','sleep','party','angry','cool','coffee','hug','gif_heart','gif_wave','gif_party'];
+export const isValidStickerId=v=>typeof v==='string'&&(stickerIds.includes(v)||isGiphyStickerId(v));
 export const documentExtensions=['pdf','txt','csv','json','md','doc','docx','xls','xlsx','ppt','pptx','zip','rar','7z'];
 export const maxDocumentBytes=25*1024*1024;
 const stamp=()=>new Date().toISOString();

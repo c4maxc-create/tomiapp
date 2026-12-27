@@ -5,6 +5,7 @@ import {once} from 'node:events';
 import {WebSocket} from 'ws';
 import {fixture} from './fixtures/platform-api.mjs';
 import {newGame,performGameAction} from '../src/game_engine.mjs';
+import {createGiphyClient} from '../src/giphy.mjs';
 const kinds=['uno','snakes','jackaroo','camel','wheel'];
 const start=(f,u,kind)=>f.req(u,'POST','/v1/games/search',{kind});
 async function leave(f,u,id){const m=(await f.req(u,'GET','/v1/games/matches/'+id)).data.match;return f.req(u,'POST',`/v1/games/matches/${id}/action`,{requestId:randomUUID(),type:'leave',expectedRevision:m.revision});}
@@ -91,3 +92,81 @@ test('free wheel private play is authoritative and cannot debit or credit accoun
  assert.equal(match.status,'finished');assert.ok(match.result.winnerSeats.length>0);assert.ok(match.players.every(p=>p.spins===3));
  for(const u of [a,b])assert.equal((await f.req(u,'GET','/v1/games')).data.coins,1000);
 });
+
+test('Phase 3: GIPHY endpoint requires auth, reports unconfigured cleanly, and sanitizes trending/search results',async t=>{
+ const f0=await fixture(t,{gamesAutoTick:false});
+ const u0=await f0.register('giphy_unconf');
+ assert.equal((await f0.req(null,'GET','/v1/chat/gifs')).status,401);
+ const off=await f0.req(u0,'GET','/v1/chat/gifs');
+ assert.equal(off.status,200);assert.equal(off.data.configured,false);assert.equal(off.data.provider,'giphy');assert.deepEqual(off.data.items,[]);
+
+ const calls=[];
+ const giphyClient=createGiphyClient({
+  apiKey:'test-giphy-key-000',
+  fetcher:async url=>{
+   calls.push(url);
+   return {
+    ok:true,
+    json:async()=>({
+     data:[
+      {
+       id:'3oEjI6SIIHBdRxXI40',
+       title:'Funny Cat',
+       images:{
+        fixed_width_small:{url:'https://media2.giphy.com/media/3oEjI6SIIHBdRxXI40/100w.gif',width:'100',height:'80'},
+        fixed_width:{url:'https://media2.giphy.com/media/3oEjI6SIIHBdRxXI40/200w.gif',width:'200',height:'160'},
+       },
+      },
+      {
+       id:'bad../id',
+       title:'Malformed',
+       images:{fixed_width:{url:'https://evil.example/x.gif'}},
+      },
+      {
+       id:'AbCd1234',
+       title:'Untrusted host falls back',
+       images:{fixed_width_small:{url:'https://evil.example/x.gif',width:'120',height:'90'}},
+      },
+     ],
+    }),
+   };
+  },
+ });
+ const f=await fixture(t,{gamesAutoTick:false,giphyClient});
+ const u=await f.register('giphy_user');
+ const trending=await f.req(u,'GET','/v1/chat/gifs?limit=12');
+ assert.equal(trending.status,200,JSON.stringify(trending));
+ assert.equal(trending.data.configured,true);
+ assert.equal(trending.data.items.length,2);
+ assert.equal(trending.data.items[0].id,'giphy:3oEjI6SIIHBdRxXI40');
+ assert.equal(trending.data.items[0].previewUrl,'https://media2.giphy.com/media/3oEjI6SIIHBdRxXI40/100w.gif');
+ assert.equal(trending.data.items[1].previewUrl,'https://media.giphy.com/media/AbCd1234/200w.gif');
+ assert.match(calls[0],/^https:\/\/api\.giphy\.com\/v1\/gifs\/trending\?/);
+ // Cached hit does not invoke upstream fetcher again.
+ await f.req(u,'GET','/v1/chat/gifs?limit=12');
+ assert.equal(calls.length,1);
+ const searched=await f.req(u,'GET','/v1/chat/gifs?q=cat&limit=10');
+ assert.equal(searched.status,200);
+ assert.match(calls[1],/^https:\/\/api\.giphy\.com\/v1\/gifs\/search\?.*q=cat/);
+ assert.equal((await f.req(u,'GET','/v1/chat/gifs?q='+'a'.repeat(90))).status,400);
+});
+
+test('Phase 3: direct and group chats persist validated GIPHY GIFs and reject malformed IDs',async t=>{
+ const f=await fixture(t,{gamesAutoTick:false});
+ const a=await f.register('giphy_send_a'),b=await f.register('giphy_send_b'),c=await f.register('giphy_send_c');
+ const tid=(await f.req(a,'POST','/v1/chats',{userId:b.user.id})).data.conversation.id;
+ const bad=await f.req(a,'POST',`/v1/chats/${tid}/messages`,{text:'',stickerId:'giphy:../../bad',requestId:randomUUID()});
+ assert.equal(bad.status,400);
+ const nonce=randomUUID();
+ const sent=await f.req(a,'POST',`/v1/chats/${tid}/messages`,{text:'',stickerId:'giphy:3oEjI6SIIHBdRxXI40',requestId:nonce});
+ assert.equal(sent.status,201,JSON.stringify(sent));
+ assert.equal(sent.data.message.stickerId,'giphy:3oEjI6SIIHBdRxXI40');
+ assert.equal((await f.req(a,'POST',`/v1/chats/${tid}/messages`,{text:'',stickerId:'giphy:3oEjI6SIIHBdRxXI40',requestId:nonce})).data.message.id,sent.data.message.id);
+ const group=(await f.req(a,'POST','/v1/groups',{title:'مجموعة GIF',memberIds:[b.user.id,c.user.id],requestId:randomUUID()})).data.conversation;
+ const gSent=await f.req(a,'POST',`/v1/groups/${group.id}/messages`,{text:'',stickerId:'giphy:AbCd1234',requestId:randomUUID()});
+ assert.equal(gSent.status,201,JSON.stringify(gSent));
+ assert.equal(gSent.data.message.stickerId,'giphy:AbCd1234');
+ const gBad=await f.req(a,'POST',`/v1/groups/${group.id}/messages`,{text:'',stickerId:'giphy:x',requestId:randomUUID()});
+ assert.equal(gBad.status,400);
+});
+

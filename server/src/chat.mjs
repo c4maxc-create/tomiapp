@@ -8,7 +8,8 @@ import {maxAudioBytes,maxAudioDurationMs} from './audio.mjs';
 import {cleanupVideos,maxVideoBytes} from './video.mjs';
 import {abortMultipartUpload,prepareIntent,uploadWithDigest} from './media_intents.mjs';
 import {createChatTools} from './chat_tools.mjs';
-import {stickerIds} from './chat_extras.mjs';
+import {isValidStickerId} from './chat_extras.mjs';
+import {createGiphyClient} from './giphy.mjs';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const now=()=>new Date().toISOString();
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
@@ -26,7 +27,8 @@ const threads=`SELECT EXISTS(SELECT 1 FROM tomi_e2ee_threads secure WHERE secure
  ${avatarJoins} LEFT JOIN tomi_chat_messages lm ON lm.thread_id=t.id AND lm.sequence=t.next_seq `;
 const messages=`SELECT shared_link.message_id AS shared_message_id,shared_link.post_id AS shared_post_id,sp.id AS shared_available_id,sp.body AS shared_body,m.*,COALESCE(meta.revision,0) AS meta_revision,u.username,u.display_name,u.avatar_preset,doc.file_name AS document_name,doc.byte_length AS document_bytes,doc.object_key AS document_key,sticker.sticker_id,media.object_key,media.width,media.height,audio.object_key AS audio_key,audio.duration_ms,video.object_key AS video_key,(SELECT vr.object_key FROM tomi_video_renditions vr WHERE vr.upload_id=video.id AND vr.height=540) AS video_540_key,(SELECT vr.object_key FROM tomi_video_renditions vr WHERE vr.upload_id=video.id AND vr.height=720) AS video_720_key,(SELECT poster FROM tomi_video_posters vp WHERE vp.upload_id=video.id) AS video_poster,video.width AS video_width,video.height AS video_height,video.duration_ms AS video_duration${avatarColumns}
  FROM tomi_chat_messages m JOIN tomi_users u ON u.id=m.sender_id LEFT JOIN tomi_chat_documents cd ON cd.message_id=m.id LEFT JOIN tomi_private_uploads doc ON doc.id=cd.upload_id LEFT JOIN tomi_chat_stickers sticker ON sticker.message_id=m.id LEFT JOIN tomi_chat_message_meta meta ON meta.message_id=m.id LEFT JOIN tomi_image_uploads media ON media.id=m.image_upload_id LEFT JOIN tomi_chat_audio ca ON ca.message_id=m.id LEFT JOIN tomi_audio_uploads audio ON audio.id=ca.upload_id LEFT JOIN tomi_chat_video cv ON cv.message_id=m.id LEFT JOIN tomi_video_uploads video ON video.id=cv.upload_id LEFT JOIN tomi_post_shares shared_link ON shared_link.message_id=m.id LEFT JOIN tomi_posts sp ON sp.id=shared_link.post_id AND NOT EXISTS(SELECT 1 FROM tomi_content_moderation x WHERE x.target_type='post' AND x.target_id=sp.id AND x.hidden=1) AND NOT EXISTS(SELECT 1 FROM tomi_account_restrictions x WHERE x.user_id=sp.user_id AND x.suspended=1) ${avatarJoins} `;
-export function createChat({database,storage,avatarStorage=storage,readJson,respond,limit,userById,enqueuePush=async()=>{},accountGate=async()=>{},groups,privateMedia,shareRequestCount=async()=>0}){
+export function createChat({database,storage,avatarStorage=storage,readJson,respond,limit,userById,enqueuePush=async()=>{},accountGate=async()=>{},groups,privateMedia,shareRequestCount=async()=>0,giphyClient=null}){
+ const giphy=giphyClient??createGiphyClient();
  let realtime;
  const threadJson=(r,viewer)=>({secureEnabled:!!Number(r.secure_enabled),id:r.id,peer:{id:r.peer_id,username:r.username,displayName:r.display_name,avatarPreset:r.avatar_preset,...avatarFields(r,avatarStorage)},updatedAt:r.updated_at,
   personalPinned:!!Number(r.personal_pinned),archived:!!Number(r.personal_archived),markedUnread:!!Number(r.marked_unread),unreadCount:Number(r.unread_count),sequence:Number(r.next_seq),myReadSequence:Number(r.last_read_seq),peerReadSequence:Number(r.peer_read_seq),
@@ -50,6 +52,13 @@ export function createChat({database,storage,avatarStorage=storage,readJson,resp
  const tools=createChatTools({database,thread,lock,sending,notify,id,fields,message,messageJson,messagesSql:messages,threadJson,respond,readJson,limit});
  async function handle(request,response,url,current){const path=url.pathname,method=request.method,viewer=current.id;
   if(await tools.handle(request,response,url,current))return true;
+  if(method==='GET'&&path==='/v1/chat/gifs'){
+   await limit('chat-gifs:'+viewer,40);
+   const q=url.searchParams.get('q')??'';
+   const size=pageNumber(url,'limit',24,30);if(!size)fail(400,'VALIDATION','عدد النتائج غير صحيح.');
+   const offset=pageNumber(url,'offset',0,200);
+   respond(response,200,await giphy.search({q,limit:size,offset}));return true;
+  }
   const muteRoute=path.match(/^\/v1\/chats\/([a-f0-9-]{36})\/mute$/);
   if(muteRoute&&(method==='GET'||method==='PUT')){const tid=id(muteRoute[1]);await thread(viewer,tid);if(method==='PUT'){await limit('chat-mute:'+viewer,30);const d=await readJson(request);fields(d,['muted']);if(typeof d.muted!=='boolean')fail(400,'VALIDATION','قيمة الكتم غير صحيحة.');if(d.muted)await database.query('INSERT INTO tomi_muted_chats(user_id,thread_id) VALUES(?,?) ON CONFLICT(user_id,thread_id) DO NOTHING',[viewer,tid]);else await database.query('DELETE FROM tomi_muted_chats WHERE user_id=? AND thread_id=?',[viewer,tid]);}respond(response,200,{muted:!!(await database.query('SELECT 1 FROM tomi_muted_chats WHERE user_id=? AND thread_id=?',[viewer,tid])).rows.length});return true;}
   if(method==='GET'&&path==='/v1/chats'){
@@ -108,7 +117,7 @@ export function createChat({database,storage,avatarStorage=storage,readJson,resp
    if(method==='POST'&&action==='/messages'){
     await limit('chat-send:'+viewer,60);const d=await readJson(request);fields(d,['text','requestId','imageUploadId','audioUploadId','videoUploadId','replyToId','attachmentSha256','fileUploadId','stickerId']);if(d.text!==undefined&&typeof d.text!=='string')fail(400,'VALIDATION','النص غير صحيح.');
     const text=(d.text||'').trim(),requestId=id(d.requestId),uploadId=d.imageUploadId==null?null:id(d.imageUploadId),audioId=d.audioUploadId==null?null:id(d.audioUploadId),videoId=d.videoUploadId==null?null:id(d.videoUploadId),replyId=d.replyToId==null?null:id(d.replyToId),sha=d.attachmentSha256??null,fileId=d.fileUploadId==null?null:id(d.fileUploadId),stickerId=d.stickerId??null;
-    if(stickerId!==null&&!stickerIds.includes(stickerId))fail(400,'VALIDATION','الملصق غير صحيح.');
+    if(stickerId!==null&&!isValidStickerId(stickerId))fail(400,'VALIDATION','الملصق غير صحيح.');
     const kind=uploadId?'image':audioId?'audio':videoId?'video':fileId?'file':null;
     if(sha!==null&&(typeof sha!=='string'||!/^[a-f0-9]{64}$/.test(sha))||sha&&!kind||(videoId||fileId)&&!sha)fail(400,'VALIDATION','بصمة ملف الإرسال غير صحيحة.');
     const hash=digest(JSON.stringify(stickerId||fileId?['v3',tid,text,kind,sha,replyId,stickerId]:sha||replyId||videoId?['v2',tid,text,kind,sha,replyId]:audioId?[tid,text,uploadId,audioId]:[tid,text,uploadId]));

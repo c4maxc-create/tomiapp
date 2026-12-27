@@ -10,8 +10,10 @@ import 'package:flutter/services.dart';
 import 'package:file_selector/file_selector.dart' as files;
 import 'package:url_launcher/url_launcher.dart';
 
+import 'chat_link_text.dart';
 import 'chat_widgets.dart';
 import 'chat_groups.dart';
+import 'giphy_picker.dart';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -186,7 +188,10 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
       return p.text.isNotEmpty
           ? p.text
           : p.stickerId != null
-          ? 'ملصق'
+          ? (isGiphyStickerId(p.stickerId) ||
+                    animatedStickerIds.contains(p.stickerId)
+                ? 'GIF متحرك'
+                : 'ملصق')
           : p.hasAudio
           ? '🎤 رسالة صوتية'
           : p.hasVideo
@@ -233,7 +238,7 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
                             : activity(b).compareTo(activity(a)),
                       );
             return Material(
-              color: p.surface,
+              color: p.background,
               child: Stack(
                 children: [
                   RefreshIndicator(
@@ -244,7 +249,7 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
                       slivers: [
                         SliverToBoxAdapter(
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 16, 16, 8),
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -265,11 +270,11 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
                                               color: p.accent,
                                             ),
                                           ),
-                                          const SizedBox(height: 3),
+                                          const SizedBox(height: 2),
                                           const Text(
                                             'المحادثات',
                                             style: TextStyle(
-                                              fontSize: 29,
+                                              fontSize: 27,
                                               fontWeight: FontWeight.w800,
                                               height: 1.2,
                                             ),
@@ -277,65 +282,77 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
                                         ],
                                       ),
                                     ),
-                                    PopupMenuButton<String>(
-                                      key: const Key('chat-inbox-menu'),
-                                      tooltip: 'قائمة المحادثات',
-                                      icon: Badge(
-                                        isLabelVisible:
-                                            chats.shareRequestsCount > 0,
-                                        label: Text(
-                                          '${chats.shareRequestsCount}',
+                                    Container(
+                                      decoration: BoxDecoration(
+                                        color: p.surface,
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: p.line.withValues(alpha: .75),
                                         ),
-                                        child: const Icon(Icons.menu_rounded),
                                       ),
-                                      onSelected: action,
-                                      itemBuilder: (_) => [
-                                        const PopupMenuItem(
-                                          value: 'group',
-                                          child: ListTile(
-                                            contentPadding: EdgeInsets.zero,
-                                            leading: Icon(
-                                              Icons.group_add_outlined,
-                                            ),
-                                            title: Text('إنشاء مجموعة'),
-                                            subtitle: Text('اختر عدة أشخاص'),
+                                      child: PopupMenuButton<String>(
+                                        key: const Key('chat-inbox-menu'),
+                                        tooltip: 'قائمة المحادثات',
+                                        icon: Badge(
+                                          isLabelVisible:
+                                              chats.shareRequestsCount > 0,
+                                          label: Text(
+                                            '${chats.shareRequestsCount}',
                                           ),
+                                          child: const Icon(Icons.menu_rounded),
                                         ),
-                                        const PopupMenuItem(
-                                          value: 'search',
-                                          child: ListTile(
-                                            contentPadding: EdgeInsets.zero,
-                                            leading: Icon(
-                                              Icons.person_search_outlined,
-                                            ),
-                                            title: Text('البحث عن شخص'),
-                                          ),
-                                        ),
-                                        PopupMenuItem(
-                                          value: 'requests',
-                                          child: ListTile(
-                                            contentPadding: EdgeInsets.zero,
-                                            leading: const Icon(
-                                              Icons.mark_email_unread_outlined,
-                                            ),
-                                            title: Text(
-                                              'طلبات الغرباء (${chats.shareRequestsCount})',
+                                        onSelected: action,
+                                        itemBuilder: (_) => [
+                                          const PopupMenuItem(
+                                            value: 'group',
+                                            child: ListTile(
+                                              contentPadding: EdgeInsets.zero,
+                                              leading: Icon(
+                                                Icons.group_add_outlined,
+                                              ),
+                                              title: Text('إنشاء مجموعة'),
+                                              subtitle: Text('اختر عدة أشخاص'),
                                             ),
                                           ),
-                                        ),
-                                        const PopupMenuItem(
-                                          value: 'blocked',
-                                          child: ListTile(
-                                            contentPadding: EdgeInsets.zero,
-                                            leading: Icon(Icons.block_rounded),
-                                            title: Text('المحظورون'),
+                                          const PopupMenuItem(
+                                            value: 'search',
+                                            child: ListTile(
+                                              contentPadding: EdgeInsets.zero,
+                                              leading: Icon(
+                                                Icons.person_search_outlined,
+                                              ),
+                                              title: Text('البحث عن شخص'),
+                                            ),
                                           ),
-                                        ),
-                                      ],
+                                          PopupMenuItem(
+                                            value: 'requests',
+                                            child: ListTile(
+                                              contentPadding: EdgeInsets.zero,
+                                              leading: const Icon(
+                                                Icons
+                                                    .mark_email_unread_outlined,
+                                              ),
+                                              title: Text(
+                                                'طلبات الغرباء (${chats.shareRequestsCount})',
+                                              ),
+                                            ),
+                                          ),
+                                          const PopupMenuItem(
+                                            value: 'blocked',
+                                            child: ListTile(
+                                              contentPadding: EdgeInsets.zero,
+                                              leading: Icon(
+                                                Icons.block_rounded,
+                                              ),
+                                              title: Text('المحظورون'),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 18),
+                                const SizedBox(height: 14),
                                 TextField(
                                   key: const Key('chat-inbox-search'),
                                   controller: input,
@@ -364,7 +381,7 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
                                 const SizedBox(height: 12),
                                 Wrap(
                                   spacing: 8,
-                                  runSpacing: 5,
+                                  runSpacing: 6,
                                   children: [
                                     for (final item in [
                                       ('all', 'الكل'),
@@ -380,10 +397,14 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
                                             setState(() => filter = item.$1),
                                         showCheckmark: false,
                                         selectedColor: p.accent.withValues(
-                                          alpha: .15,
+                                          alpha: .16,
                                         ),
-                                        backgroundColor: p.raised,
-                                        side: BorderSide.none,
+                                        backgroundColor: p.surface,
+                                        side: BorderSide(
+                                          color: filter == item.$1
+                                              ? p.accent.withValues(alpha: .5)
+                                              : p.line.withValues(alpha: .6),
+                                        ),
                                         labelStyle: TextStyle(
                                           color: filter == item.$1
                                               ? p.accent
@@ -416,26 +437,39 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
                                 if (chats.realtimeEnabled && !chats.connected)
                                   Padding(
                                     padding: const EdgeInsets.only(top: 8),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          Icons.cloud_sync_outlined,
-                                          size: 13,
-                                          color: p.muted,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: p.surface,
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: p.line.withValues(alpha: .5),
                                         ),
-                                        const SizedBox(width: 5),
-                                        Expanded(
-                                          child: Text(
-                                            'جارٍ الاتصال… رسائلك المحفوظة متاحة',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              color: p.muted,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.cloud_sync_outlined,
+                                            size: 14,
+                                            color: p.accent,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: Text(
+                                              'جارٍ الاتصال… رسائلك المحفوظة متاحة',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: p.muted,
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
                                   ),
                               ],
@@ -454,11 +488,22 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
                                     : Column(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(
-                                            Icons.chat_bubble_outline_rounded,
-                                            size: 42,
-                                            color: p.muted.withValues(
-                                              alpha: .5,
+                                          Container(
+                                            width: 66,
+                                            height: 66,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: p.surface,
+                                              border: Border.all(
+                                                color: p.line.withValues(
+                                                  alpha: .7,
+                                                ),
+                                              ),
+                                            ),
+                                            child: Icon(
+                                              Icons.chat_bubble_outline_rounded,
+                                              size: 30,
+                                              color: p.accent,
                                             ),
                                           ),
                                           const SizedBox(height: 14),
@@ -470,10 +515,13 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
                                                 : filter == 'groups'
                                                 ? 'مجموعاتك تظهر هنا'
                                                 : 'ابدأ محادثة جديدة',
-                                            style: TextStyle(color: p.muted),
+                                            style: TextStyle(
+                                              color: p.text,
+                                              fontWeight: FontWeight.w700,
+                                            ),
                                           ),
                                           const SizedBox(height: 8),
-                                          TextButton(
+                                          FilledButton.tonal(
                                             onPressed: () => action(
                                               filter == 'groups'
                                                   ? 'group'
@@ -490,179 +538,250 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
                               ),
                             ),
                           ),
-                        SliverList.builder(
-                          itemCount: rows.length,
-                          itemBuilder: (context, i) {
-                            final c = rows[i],
-                                pend = pending(c),
-                                t = chats.threads[c.id],
-                                isTyping = t?.peerTyping == true;
-                            return Column(
-                              children: [
-                                InkWell(
-                                  key: ValueKey('chat-row-${c.id}'),
-                                  onTap: () => open(c),
-                                  onLongPress: () => organiseMenu(c),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 18,
-                                      vertical: 13,
+                        SliverPadding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          sliver: SliverList.builder(
+                            itemCount: rows.length,
+                            itemBuilder: (context, i) {
+                              final c = rows[i],
+                                  pend = pending(c),
+                                  t = chats.threads[c.id],
+                                  isTyping = t?.peerTyping == true;
+                              final highlight =
+                                  c.unreadCount > 0 || c.markedUnread;
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Material(
+                                  color: p.surface,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(18),
+                                    side: BorderSide(
+                                      color: highlight
+                                          ? p.accent.withValues(alpha: .36)
+                                          : p.line.withValues(alpha: .55),
                                     ),
-                                    child: Row(
-                                      children: [
-                                        c.isGroup
-                                            ? CircleAvatar(
-                                                radius: 27,
-                                                backgroundColor: p.accent
-                                                    .withValues(alpha: .14),
-                                                child: Icon(
-                                                  Icons.groups_rounded,
-                                                  size: 29,
-                                                  color: p.accent,
-                                                ),
-                                              )
-                                            : AccountAvatar(
-                                                c.peer.avatarUser,
-                                                size: 54,
-                                              ),
-                                        const SizedBox(width: 13),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                c.peer.displayName,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(
-                                                  fontSize: 16,
-                                                  fontWeight: c.unreadCount > 0
-                                                      ? FontWeight.w800
-                                                      : FontWeight.w600,
-                                                ),
-                                              ),
-                                              CharismaBadge(c.peer.identity),
-                                              const SizedBox(height: 6),
-                                              Row(
-                                                children: [
-                                                  if (pend != null ||
-                                                      c.lastMessageIsMine &&
-                                                          c
-                                                              .lastMessage
-                                                              .isNotEmpty) ...[
-                                                    Icon(
-                                                      pend != null
-                                                          ? Icons
-                                                                .schedule_rounded
-                                                          : Icons
-                                                                .done_all_rounded,
-                                                      size: 16,
-                                                      color: pend != null
-                                                          ? p.muted
-                                                          : c.sequence <=
-                                                                c.peerReadSequence
-                                                          ? p.accent
-                                                          : p.muted,
-                                                    ),
-                                                    const SizedBox(width: 4),
-                                                  ],
-                                                  Expanded(
-                                                    child: Text(
-                                                      preview(c),
-                                                      maxLines: 1,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                      style: TextStyle(
-                                                        fontSize: 13.5,
-                                                        color: isTyping
-                                                            ? p.accent
-                                                            : p.muted,
-                                                        fontWeight:
-                                                            isTyping ||
-                                                                c.unreadCount >
-                                                                    0
-                                                            ? FontWeight.w600
-                                                            : FontWeight.w400,
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: InkWell(
+                                    key: ValueKey('chat-row-${c.id}'),
+                                    onTap: () => open(c),
+                                    onLongPress: () => organiseMenu(c),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 13,
+                                        vertical: 12,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          GestureDetector(
+                                            onTap: c.isGroup
+                                                ? null
+                                                : () => openAuthor(
+                                                    context,
+                                                    widget.accounts,
+                                                    c.peer,
+                                                  ),
+                                            child: c.isGroup
+                                                ? Container(
+                                                    width: 52,
+                                                    height: 52,
+                                                    decoration: BoxDecoration(
+                                                      shape: BoxShape.circle,
+                                                      color: p.accent
+                                                          .withValues(
+                                                            alpha: .14,
+                                                          ),
+                                                      border: Border.all(
+                                                        color: p.accent
+                                                            .withValues(
+                                                              alpha: .35,
+                                                            ),
                                                       ),
                                                     ),
+                                                    child: Icon(
+                                                      Icons.groups_rounded,
+                                                      size: 27,
+                                                      color: p.accent,
+                                                    ),
+                                                  )
+                                                : AccountAvatar(
+                                                    c.peer.avatarUser,
+                                                    size: 52,
                                                   ),
-                                                ],
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Row(
+                                                  children: [
+                                                    Expanded(
+                                                      child: Text(
+                                                        c.peer.displayName,
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: TextStyle(
+                                                          fontSize: 15.5,
+                                                          fontWeight: highlight
+                                                              ? FontWeight.w800
+                                                              : FontWeight.w600,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    if (c.personalPinned)
+                                                      Padding(
+                                                        padding:
+                                                            const EdgeInsetsDirectional.only(
+                                                              start: 4,
+                                                            ),
+                                                        child: Icon(
+                                                          Icons
+                                                              .push_pin_rounded,
+                                                          size: 13,
+                                                          color: p.accent,
+                                                        ),
+                                                      ),
+                                                  ],
+                                                ),
+                                                CharismaBadge(c.peer.identity),
+                                                const SizedBox(height: 5),
+                                                Row(
+                                                  children: [
+                                                    if (pend != null ||
+                                                        c.lastMessageIsMine &&
+                                                            c
+                                                                .lastMessage
+                                                                .isNotEmpty) ...[
+                                                      Icon(
+                                                        pend != null
+                                                            ? Icons
+                                                                  .schedule_rounded
+                                                            : Icons
+                                                                  .done_all_rounded,
+                                                        size: 15,
+                                                        color: pend != null
+                                                            ? p.muted
+                                                            : c.sequence <=
+                                                                  c.peerReadSequence
+                                                            ? p.accent
+                                                            : p.muted,
+                                                      ),
+                                                      const SizedBox(width: 4),
+                                                    ],
+                                                    Expanded(
+                                                      child: Text(
+                                                        preview(c),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: TextStyle(
+                                                          fontSize: 13,
+                                                          color: isTyping
+                                                              ? p.accent
+                                                              : highlight
+                                                              ? p.text
+                                                              : p.muted,
+                                                          fontWeight:
+                                                              isTyping ||
+                                                                  highlight
+                                                              ? FontWeight.w600
+                                                              : FontWeight.w400,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.end,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                c.lastMessage.isEmpty &&
+                                                        pend == null
+                                                    ? ''
+                                                    : chatTime(
+                                                        pend?.createdAt ??
+                                                            c.lastMessageAt,
+                                                        inbox: true,
+                                                      ),
+                                                textDirection:
+                                                    TextDirection.ltr,
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  color: highlight
+                                                      ? p.accent
+                                                      : p.muted,
+                                                  fontWeight: highlight
+                                                      ? FontWeight.w700
+                                                      : FontWeight.w500,
+                                                ),
                                               ),
+                                              const SizedBox(height: 7),
+                                              if (c.unreadCount > 0)
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 7,
+                                                        vertical: 3,
+                                                      ),
+                                                  constraints:
+                                                      const BoxConstraints(
+                                                        minWidth: 22,
+                                                      ),
+                                                  decoration: BoxDecoration(
+                                                    color: p.accent,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          20,
+                                                        ),
+                                                  ),
+                                                  child: Text(
+                                                    c.unreadCount > 99
+                                                        ? '99+'
+                                                        : '${c.unreadCount}',
+                                                    textAlign: TextAlign.center,
+                                                    style: TextStyle(
+                                                      color: p.dark
+                                                          ? TomiColors
+                                                                .background
+                                                          : Colors.white,
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                    ),
+                                                  ),
+                                                )
+                                              else if (c.markedUnread)
+                                                Container(
+                                                  width: 10,
+                                                  height: 10,
+                                                  decoration: BoxDecoration(
+                                                    shape: BoxShape.circle,
+                                                    color: p.accent,
+                                                  ),
+                                                )
+                                              else
+                                                const SizedBox(height: 18),
                                             ],
                                           ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.end,
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Text(
-                                              c.lastMessage.isEmpty &&
-                                                      pend == null
-                                                  ? ''
-                                                  : chatTime(
-                                                      pend?.createdAt ??
-                                                          c.lastMessageAt,
-                                                      inbox: true,
-                                                    ),
-                                              textDirection: TextDirection.ltr,
-                                              style: TextStyle(
-                                                fontSize: 11,
-                                                color: c.unreadCount > 0
-                                                    ? p.accent
-                                                    : p.muted,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 7),
-                                            if (c.unreadCount > 0)
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 7,
-                                                      vertical: 3,
-                                                    ),
-                                                constraints:
-                                                    const BoxConstraints(
-                                                      minWidth: 21,
-                                                    ),
-                                                decoration: BoxDecoration(
-                                                  color: p.accent,
-                                                  borderRadius:
-                                                      BorderRadius.circular(20),
-                                                ),
-                                                child: Text(
-                                                  c.unreadCount > 99
-                                                      ? '99+'
-                                                      : '${c.unreadCount}',
-                                                  textAlign: TextAlign.center,
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
-                                                ),
-                                              )
-                                            else
-                                              const SizedBox(height: 18),
-                                          ],
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
-                                Padding(
-                                  padding: const EdgeInsetsDirectional.only(
-                                    start: 86,
-                                  ),
-                                  child: Divider(height: 1, color: p.line),
-                                ),
-                              ],
-                            );
-                          },
+                              );
+                            },
+                          ),
                         ),
-                        const SliverToBoxAdapter(child: SizedBox(height: 90)),
+                        const SliverToBoxAdapter(child: SizedBox(height: 92)),
                       ],
                     ),
                   ),
@@ -673,10 +792,12 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
                       key: const Key('chat-new-message'),
                       tooltip: 'محادثة جديدة',
                       backgroundColor: p.accent,
-                      foregroundColor: Colors.white,
-                      elevation: 2,
+                      foregroundColor: p.dark
+                          ? TomiColors.background
+                          : Colors.white,
+                      elevation: 3,
                       onPressed: () => action('search'),
-                      child: const Icon(Icons.edit_square, size: 26),
+                      child: const Icon(Icons.edit_square, size: 25),
                     ),
                   ),
                 ],
@@ -1966,39 +2087,55 @@ class _PrivateChatPageState extends State<PrivateChatPage> with RouteAware {
               const SizedBox(width: 14),
             ],
           ),
-          if (pane == 3)
-            TextButton.icon(
-              onPressed: picking ? null : pickGif,
-              icon: const Icon(Icons.gif_box_outlined),
-              label: const Text('GIF من جهازك'),
-            ),
           Expanded(
-            child: GridView.builder(
-              padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: pane == 1 ? 48 : 94,
-                mainAxisSpacing: 6,
-                crossAxisSpacing: 6,
-              ),
-              itemCount: pane == 1 ? emojis.length : stickerKeys.length,
-              itemBuilder: (context, i) => pane == 1
-                  ? InkResponse(
-                      key: ValueKey('chat-emoji-$i'),
-                      onTap: () => insertEmoji(emojis[i]),
-                      child: Center(
-                        child: Text(
-                          emojis[i],
-                          style: const TextStyle(fontSize: 27),
-                        ),
-                      ),
-                    )
-                  : InkWell(
-                      key: ValueKey('chat-sticker-${stickerKeys[i]}'),
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () => sendSticker(stickerKeys[i]),
-                      child: TomiSticker(id: stickerKeys[i], size: 82),
+            child: pane == 3
+                ? ChatGiphyPicker(
+                    accounts: widget.chats.accounts,
+                    onSelectSticker: sendSticker,
+                    onPickDeviceGif: pickGif,
+                    picking: picking,
+                  )
+                : GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
+                    gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: pane == 1 ? 48 : 94,
+                      mainAxisSpacing: 6,
+                      crossAxisSpacing: 6,
                     ),
-            ),
+                    itemCount: pane == 1 ? emojis.length : stickerKeys.length,
+                    itemBuilder: (context, i) => pane == 1
+                        ? InkResponse(
+                            key: ValueKey('chat-emoji-$i'),
+                            onTap: () => insertEmoji(emojis[i]),
+                            child: Center(
+                              child: Text(
+                                emojis[i],
+                                style: const TextStyle(fontSize: 27),
+                              ),
+                            ),
+                          )
+                        : InkWell(
+                            key: ValueKey('chat-sticker-${stickerKeys[i]}'),
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () => sendSticker(stickerKeys[i]),
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: p.raised.withValues(alpha: .55),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: p.line.withValues(alpha: .4),
+                                ),
+                              ),
+                              child: Center(
+                                child: TomiSticker(
+                                  id: stickerKeys[i],
+                                  size: 76,
+                                ),
+                              ),
+                            ),
+                          ),
+                  ),
           ),
         ],
       ),
@@ -2043,12 +2180,12 @@ class _PrivateChatPageState extends State<PrivateChatPage> with RouteAware {
         onLongPress: () => messageActions(m),
         onTap: () => messageActions(m),
         child: Container(
-          margin: const EdgeInsets.only(bottom: 5),
+          margin: const EdgeInsets.only(bottom: 6),
           padding: EdgeInsets.fromLTRB(
-            sticker ? 2 : 10,
-            sticker ? 2 : 7,
-            sticker ? 2 : 10,
-            3,
+            sticker ? 2 : 12,
+            sticker ? 2 : 9,
+            sticker ? 2 : 12,
+            5,
           ),
           constraints: BoxConstraints(
             maxWidth: MediaQuery.sizeOf(context).width * .82,
@@ -2060,18 +2197,24 @@ class _PrivateChatPageState extends State<PrivateChatPage> with RouteAware {
                 ? p.outgoing
                 : p.incoming,
             borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(m.isMine ? 13 : 3),
-              topRight: Radius.circular(m.isMine ? 3 : 13),
-              bottomLeft: const Radius.circular(13),
-              bottomRight: const Radius.circular(13),
+              topLeft: Radius.circular(m.isMine ? 18 : 5),
+              topRight: Radius.circular(m.isMine ? 5 : 18),
+              bottomLeft: const Radius.circular(18),
+              bottomRight: const Radius.circular(18),
             ),
+            border: sticker
+                ? null
+                : Border.all(
+                    color: m.isMine ? p.outgoingBorder : p.incomingBorder,
+                    width: .9,
+                  ),
             boxShadow: sticker
                 ? null
                 : [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: .035),
-                      blurRadius: 2,
-                      offset: const Offset(0, 1),
+                      color: Colors.black.withValues(alpha: p.dark ? .14 : .04),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
                     ),
                   ],
           ),
@@ -2107,21 +2250,33 @@ class _PrivateChatPageState extends State<PrivateChatPage> with RouteAware {
                         m.authorName.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 5),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              m.authorName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12,
-                                color: p.accent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: m.data['author'] is Map<String, dynamic>
+                              ? () => openAuthor(
+                                  context,
+                                  widget.chats.accounts,
+                                  PostAuthor.fromJson(
+                                    m.data['author'] as Map<String, dynamic>,
+                                  ),
+                                )
+                              : null,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                m.authorName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12,
+                                  color: p.accent,
+                                ),
                               ),
-                            ),
-                            CharismaBadge(m.authorIdentity, compact: true),
-                          ],
+                              CharismaBadge(m.authorIdentity, compact: true),
+                            ],
+                          ),
                         ),
                       ),
                     if (!m.deleted &&
@@ -2362,13 +2517,16 @@ class _PrivateChatPageState extends State<PrivateChatPage> with RouteAware {
                                 ? 7
                                 : 0,
                           ),
-                          child: Text(
+                          child: ChatLinkText(
                             m.text,
                             style: TextStyle(
                               fontSize: 15.5,
-                              height: 1.35,
+                              height: 1.4,
                               color: p.text,
                             ),
+                            linkColor: m.isMine
+                                ? p.linkOutgoing
+                                : p.linkIncoming,
                           ),
                         ),
                       if (m.reactions.isNotEmpty)
@@ -2764,8 +2922,13 @@ class _PrivateChatPageState extends State<PrivateChatPage> with RouteAware {
       }
 
       Widget composer() => Container(
-        color: p.surface,
-        padding: const EdgeInsets.fromLTRB(8, 6, 8, 7),
+        decoration: BoxDecoration(
+          color: p.surface,
+          border: Border(
+            top: BorderSide(color: p.line.withValues(alpha: .55)),
+          ),
+        ),
+        padding: const EdgeInsets.fromLTRB(8, 7, 8, 8),
         child: Directionality(
           textDirection: TextDirection.ltr,
           child: Row(
@@ -2775,7 +2938,12 @@ class _PrivateChatPageState extends State<PrivateChatPage> with RouteAware {
                 child: Container(
                   decoration: BoxDecoration(
                     color: p.raised,
-                    borderRadius: BorderRadius.circular(27),
+                    borderRadius: BorderRadius.circular(26),
+                    border: Border.all(
+                      color: pane != 0
+                          ? p.accent.withValues(alpha: .5)
+                          : p.line.withValues(alpha: .65),
+                    ),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -2805,7 +2973,7 @@ class _PrivateChatPageState extends State<PrivateChatPage> with RouteAware {
                           pane == 0
                               ? Icons.emoji_emotions_outlined
                               : Icons.keyboard_rounded,
-                          color: p.muted,
+                          color: pane == 0 ? p.muted : p.accent,
                           size: 24,
                         ),
                       ),
@@ -2879,7 +3047,7 @@ class _PrivateChatPageState extends State<PrivateChatPage> with RouteAware {
                   ),
                 ),
               ),
-              const SizedBox(width: 7),
+              const SizedBox(width: 8),
               Listener(
                 onPointerDown: (e) {
                   if (!hasDraft &&
@@ -2915,7 +3083,9 @@ class _PrivateChatPageState extends State<PrivateChatPage> with RouteAware {
                         : null,
                     style: IconButton.styleFrom(
                       backgroundColor: p.accent,
-                      foregroundColor: Colors.white,
+                      foregroundColor: p.dark
+                          ? TomiColors.background
+                          : Colors.white,
                       disabledBackgroundColor: p.accent.withValues(alpha: .35),
                     ),
                     icon: AnimatedSwitcher(
@@ -2923,7 +3093,7 @@ class _PrivateChatPageState extends State<PrivateChatPage> with RouteAware {
                       child: Icon(
                         hasDraft ? Icons.send_rounded : Icons.mic_rounded,
                         key: ValueKey(hasDraft),
-                        size: 23,
+                        size: 22,
                       ),
                     ),
                   ),
@@ -2945,65 +3115,89 @@ class _PrivateChatPageState extends State<PrivateChatPage> with RouteAware {
               leadingWidth: 42,
               leading: BackButton(onPressed: () => Navigator.maybePop(context)),
               titleSpacing: 0,
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(1),
+                child: Container(
+                  height: 1,
+                  color: p.line.withValues(alpha: .55),
+                ),
+              ),
               title: InkWell(
+                key: const Key('chat-peer-header'),
                 onTap: info,
-                borderRadius: BorderRadius.circular(10),
-                child: Row(
-                  children: [
-                    c.isGroup
-                        ? CircleAvatar(
-                            radius: 19,
-                            backgroundColor: p.accent.withValues(alpha: .15),
-                            child: Icon(
-                              Icons.groups_rounded,
-                              color: p.accent,
-                              size: 23,
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 4,
+                  ),
+                  child: Row(
+                    children: [
+                      c.isGroup
+                          ? CircleAvatar(
+                              radius: 19,
+                              backgroundColor: p.accent.withValues(alpha: .15),
+                              child: Icon(
+                                Icons.groups_rounded,
+                                color: p.accent,
+                                size: 22,
+                              ),
+                            )
+                          : Container(
+                              padding: const EdgeInsets.all(1.5),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: p.accent.withValues(alpha: .45),
+                                  width: 1.3,
+                                ),
+                              ),
+                              child: AccountAvatar(c.peer.avatarUser, size: 36),
                             ),
-                          )
-                        : AccountAvatar(c.peer.avatarUser, size: 38),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  c.peer.displayName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.2,
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    c.peer.displayName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.2,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              Flexible(
-                                child: CharismaBadge(
-                                  c.peer.identity,
-                                  compact: true,
+                                Flexible(
+                                  child: CharismaBadge(
+                                    c.peer.identity,
+                                    compact: true,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            status,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: thread.peerTyping ? p.accent : p.muted,
-                              height: 1.1,
+                              ],
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 3),
+                            Text(
+                              status,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: thread.peerTyping ? p.accent : p.muted,
+                                height: 1.1,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               actions: [
@@ -3014,7 +3208,11 @@ class _PrivateChatPageState extends State<PrivateChatPage> with RouteAware {
                     onPressed: c.canSend && !widget.chats.accounts.calls.busy
                         ? () => call(true)
                         : null,
-                    icon: const Icon(Icons.videocam_outlined, size: 25),
+                    icon: Icon(
+                      Icons.videocam_rounded,
+                      size: 23,
+                      color: c.canSend ? p.accent : p.muted,
+                    ),
                   ),
                   IconButton(
                     key: const Key('chat-voice-call'),
@@ -3022,7 +3220,11 @@ class _PrivateChatPageState extends State<PrivateChatPage> with RouteAware {
                     onPressed: c.canSend && !widget.chats.accounts.calls.busy
                         ? () => call(false)
                         : null,
-                    icon: const Icon(Icons.call_outlined, size: 22),
+                    icon: Icon(
+                      Icons.call_rounded,
+                      size: 21,
+                      color: c.canSend ? p.accent : p.muted,
+                    ),
                   ),
                 ],
                 PopupMenuButton<String>(
