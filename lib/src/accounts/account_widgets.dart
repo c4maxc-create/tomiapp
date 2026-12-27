@@ -31,16 +31,30 @@ class AccountErrorMessage extends StatelessWidget {
     liveRegion: true,
     child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      child: TomiCard(
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: TomiColors.pink.withValues(alpha: .1),
+          borderRadius: BorderRadius.circular(TomiRadius.control),
+          border: Border.all(color: TomiColors.pink.withValues(alpha: .42)),
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.info_outline_rounded, color: TomiColors.pink),
+            const Icon(
+              Icons.error_outline_rounded,
+              color: TomiColors.pink,
+              size: 20,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(color: TomiColors.text, height: 1.6),
+                style: const TextStyle(
+                  color: TomiColors.text,
+                  height: 1.55,
+                  fontSize: 13.5,
+                ),
               ),
             ),
           ],
@@ -173,6 +187,7 @@ class _PasswordFieldState extends State<PasswordField> {
     validator: widget.validator,
     decoration: InputDecoration(
       labelText: widget.label,
+      prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
       helperText: widget.isNew ? 'تگدر تستخدم عبارة طويلة وسهلة تتذكرها' : null,
       helperMaxLines: 3,
       errorMaxLines: 3,

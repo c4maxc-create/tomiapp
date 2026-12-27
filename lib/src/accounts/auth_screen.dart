@@ -186,6 +186,37 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Widget _modeTab({
+    Key? key,
+    required String label,
+    required bool selected,
+    required VoidCallback? onTap,
+  }) => Expanded(
+    child: Material(
+      color: selected ? TomiColors.accent : Colors.transparent,
+      borderRadius: BorderRadius.circular(13),
+      child: InkWell(
+        key: key,
+        borderRadius: BorderRadius.circular(13),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 13.5,
+              color: selected ? TomiColors.background : TomiColors.muted,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final title = mode == AuthMode.login
@@ -193,263 +224,334 @@ class _AuthScreenState extends State<AuthScreen> {
         : mode == AuthMode.register
         ? 'مكانك يبدأ هنا'
         : 'نرجّع حسابك';
+    final subtitle = mode == AuthMode.recover
+        ? 'استخدم رمز الاسترجاع اللي حفظته عند إنشاء الحساب.'
+        : mode == AuthMode.register
+        ? 'سجّل بثوانٍ بيوزر وكلمة مرور، بدون إيميل أو رقم هاتف.'
+        : 'يوزر وباسوورد، بدون إيميل أو رقم هاتف.';
     final action = mode == AuthMode.login
         ? 'تسجيل الدخول'
         : mode == AuthMode.register
         ? 'إنشاء حساب'
         : 'استرجاع الحساب';
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
-              children: [
-                const Center(
-                  child: Text(
-                    'TOMI',
-                    textDirection: TextDirection.ltr,
-                    style: TextStyle(
-                      fontSize: 40,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 5,
-                      color: TomiColors.accent,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0xFF132038),
+              TomiColors.background,
+              TomiColors.background,
+            ],
+            stops: [0, .38, 1],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
+                children: [
+                  const Center(
+                    child: TomiBrandMark(
+                      fontSize: 38,
+                      subtitle: 'لحظاتك، أصدقاءك، وعالمك',
                     ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                const Center(
-                  child: Text(
-                    'لحظاتك، أصدقاءك، وعالمك',
-                    style: TextStyle(color: TomiColors.muted),
-                  ),
-                ),
-                const SizedBox(height: 28),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  mode == AuthMode.recover
-                      ? 'استخدم رمز الاسترجاع اللي حفظته عند إنشاء الحساب.'
-                      : 'يوزر وباسوورد، بدون إيميل أو رقم هاتف.',
-                  style: const TextStyle(color: TomiColors.muted, height: 1.6),
-                ),
-                const SizedBox(height: 22),
-                AutofillGroup(
-                  child: Form(
-                    key: form,
+                  const SizedBox(height: 24),
+                  TomiCard(
+                    padding: const EdgeInsets.all(20),
+                    gradient: TomiGradients.subtleSurface,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (mode == AuthMode.register) ...[
-                          TextFormField(
-                            key: const Key('account-name'),
-                            controller: name,
-                            enabled: !busy,
-                            maxLength: 30,
-                            validator: nameError,
-                            textInputAction: TextInputAction.next,
-                            decoration: const InputDecoration(
-                              labelText: 'اسمك',
-                              errorMaxLines: 3,
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: TomiColors.background.withValues(alpha: .7),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: TomiColors.border.withValues(alpha: .65),
                             ),
                           ),
-                          const SizedBox(height: 14),
-                        ],
-                        TextFormField(
-                          key: const Key('account-username'),
-                          controller: username,
-                          enabled: !busy,
-                          autocorrect: false,
-                          enableSuggestions: false,
-                          textDirection: TextDirection.ltr,
-                          autofillHints: const [AutofillHints.username],
-                          validator: usernameError,
-                          textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration(
-                            labelText: 'اليوزر',
-                            prefixText: '@',
-                            errorMaxLines: 3,
-                          ),
-                        ),
-                        if (mode == AuthMode.recover) ...[
-                          const SizedBox(height: 16),
-                          TextFormField(
-                            key: const Key('account-recovery'),
-                            controller: recovery,
-                            enabled: !busy,
-                            autocorrect: false,
-                            textDirection: TextDirection.ltr,
-                            validator: (value) =>
-                                RegExp(r'^[A-Fa-f0-9]{40}$').hasMatch(
-                                  (value ?? '').replaceAll(
-                                    RegExp(r'[\s-]'),
-                                    '',
-                                  ),
-                                )
-                                ? null
-                                : 'الصق رمز الاسترجاع كاملًا',
-                            decoration: const InputDecoration(
-                              labelText: 'رمز الاسترجاع',
-                              errorMaxLines: 3,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 16),
-                        if (needsMfa && mode != AuthMode.register) ...[
-                          TextFormField(
-                            key: const Key('account-mfa'),
-                            controller: mfaCode,
-                            autocorrect: false,
-                            enableSuggestions: false,
-                            decoration: const InputDecoration(
-                              labelText: 'رمز المصادقة أو رمز احتياط',
-                            ),
-                            validator: (v) => v == null || v.trim().isEmpty
-                                ? 'أدخل رمز المصادقة'
-                                : null,
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                        PasswordField(
-                          key: const Key('account-password'),
-                          controller: password,
-                          label: mode == AuthMode.recover
-                              ? 'كلمة المرور الجديدة'
-                              : 'كلمة المرور',
-                          isNew: mode != AuthMode.login,
-                          enabled: !busy,
-                          validator: mode != AuthMode.login
-                              ? passwordError
-                              : (value) => (value ?? '').isEmpty
-                                    ? 'اكتب كلمة المرور'
+                          child: Row(
+                            children: [
+                              _modeTab(
+                                key: mode != AuthMode.login
+                                    ? const Key('auth-switch-login')
                                     : null,
-                        ),
-                        if (mode != AuthMode.login) ...[
-                          const SizedBox(height: 16),
-                          PasswordField(
-                            key: const Key('account-confirmation'),
-                            controller: confirmation,
-                            label: 'تأكيد كلمة المرور',
-                            isNew: true,
-                            enabled: !busy,
-                            validator: (value) => value == password.text
-                                ? null
-                                : 'كلمتا المرور مختلفتان',
-                          ),
-                        ],
-                        if (error != null) AccountErrorMessage(error!),
-                        if (busy)
-                          const Padding(
-                            padding: EdgeInsets.only(top: 14),
-                            child: Text(
-                              'جارٍ الاتصال بالخدمة… قد يحتاج الاتصال الأول بعض الوقت.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: TomiColors.muted,
-                                height: 1.6,
+                                label: 'تسجيل الدخول',
+                                selected: mode == AuthMode.login,
+                                onTap: busy || mode == AuthMode.login
+                                    ? null
+                                    : () => switchMode(AuthMode.login),
                               ),
-                            ),
-                          ),
-                        const SizedBox(height: 22),
-                        if (mode == AuthMode.register)
-                          const Padding(
-                            padding: EdgeInsets.only(bottom: 12),
-                            child: Text(
-                              'بإنشاء حساب، تقر بقراءة شروط الاستخدام وقواعد المجتمع وسياسة الخصوصية. يمكنك فتحها أدناه قبل المتابعة.',
-                              style: TextStyle(height: 1.6),
-                            ),
-                          ),
-                        FilledButton(
-                          key: const Key('account-submit'),
-                          onPressed: busy ? null : submit,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            child: busy
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : Text(action),
+                              const SizedBox(width: 4),
+                              _modeTab(
+                                key: mode != AuthMode.register
+                                    ? const Key('auth-switch-register')
+                                    : null,
+                                label: 'إنشاء حساب جديد',
+                                selected: mode == AuthMode.register,
+                                onTap: busy || mode == AuthMode.register
+                                    ? null
+                                    : () => switchMode(AuthMode.register),
+                              ),
+                            ],
                           ),
                         ),
-                        if (mode == AuthMode.login)
-                          IdentityButtons(
-                            enabled: identityProviders,
-                            onSelected: externalLogin,
-                            busy: busy,
+                        const SizedBox(height: 20),
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            fontSize: 23,
+                            fontWeight: FontWeight.w800,
+                            color: TomiColors.text,
                           ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          subtitle,
+                          style: const TextStyle(
+                            color: TomiColors.muted,
+                            height: 1.55,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        AutofillGroup(
+                          child: Form(
+                            key: form,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (mode == AuthMode.register) ...[
+                                  TextFormField(
+                                    key: const Key('account-name'),
+                                    controller: name,
+                                    enabled: !busy,
+                                    maxLength: 30,
+                                    validator: nameError,
+                                    textInputAction: TextInputAction.next,
+                                    decoration: const InputDecoration(
+                                      labelText: 'اسمك',
+                                      prefixIcon: Icon(
+                                        Icons.badge_outlined,
+                                        size: 20,
+                                      ),
+                                      errorMaxLines: 3,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                ],
+                                TextFormField(
+                                  key: const Key('account-username'),
+                                  controller: username,
+                                  enabled: !busy,
+                                  autocorrect: false,
+                                  enableSuggestions: false,
+                                  textDirection: TextDirection.ltr,
+                                  autofillHints: const [AutofillHints.username],
+                                  validator: usernameError,
+                                  textInputAction: TextInputAction.next,
+                                  decoration: const InputDecoration(
+                                    labelText: 'اليوزر',
+                                    prefixIcon: Icon(
+                                      Icons.alternate_email_rounded,
+                                      size: 20,
+                                    ),
+                                    prefixText: '@',
+                                    errorMaxLines: 3,
+                                  ),
+                                ),
+                                if (mode == AuthMode.recover) ...[
+                                  const SizedBox(height: 14),
+                                  TextFormField(
+                                    key: const Key('account-recovery'),
+                                    controller: recovery,
+                                    enabled: !busy,
+                                    autocorrect: false,
+                                    textDirection: TextDirection.ltr,
+                                    validator: (value) =>
+                                        RegExp(r'^[A-Fa-f0-9]{40}$').hasMatch(
+                                          (value ?? '').replaceAll(
+                                            RegExp(r'[\s-]'),
+                                            '',
+                                          ),
+                                        )
+                                        ? null
+                                        : 'الصق رمز الاسترجاع كاملًا',
+                                    decoration: const InputDecoration(
+                                      labelText: 'رمز الاسترجاع',
+                                      prefixIcon: Icon(
+                                        Icons.key_rounded,
+                                        size: 20,
+                                      ),
+                                      errorMaxLines: 3,
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 14),
+                                if (needsMfa && mode != AuthMode.register) ...[
+                                  TextFormField(
+                                    key: const Key('account-mfa'),
+                                    controller: mfaCode,
+                                    autocorrect: false,
+                                    enableSuggestions: false,
+                                    decoration: const InputDecoration(
+                                      labelText: 'رمز المصادقة أو رمز احتياط',
+                                      prefixIcon: Icon(
+                                        Icons.verified_user_outlined,
+                                        size: 20,
+                                      ),
+                                    ),
+                                    validator: (v) =>
+                                        v == null || v.trim().isEmpty
+                                        ? 'أدخل رمز المصادقة'
+                                        : null,
+                                  ),
+                                  const SizedBox(height: 14),
+                                ],
+                                PasswordField(
+                                  key: const Key('account-password'),
+                                  controller: password,
+                                  label: mode == AuthMode.recover
+                                      ? 'كلمة المرور الجديدة'
+                                      : 'كلمة المرور',
+                                  isNew: mode != AuthMode.login,
+                                  enabled: !busy,
+                                  validator: mode != AuthMode.login
+                                      ? passwordError
+                                      : (value) => (value ?? '').isEmpty
+                                            ? 'اكتب كلمة المرور'
+                                            : null,
+                                ),
+                                if (mode != AuthMode.login) ...[
+                                  const SizedBox(height: 14),
+                                  PasswordField(
+                                    key: const Key('account-confirmation'),
+                                    controller: confirmation,
+                                    label: 'تأكيد كلمة المرور',
+                                    isNew: true,
+                                    enabled: !busy,
+                                    validator: (value) => value == password.text
+                                        ? null
+                                        : 'كلمتا المرور مختلفتان',
+                                  ),
+                                ],
+                                if (error != null) AccountErrorMessage(error!),
+                                if (busy)
+                                  const Padding(
+                                    padding: EdgeInsets.only(top: 12),
+                                    child: Text(
+                                      'جارٍ الاتصال بالخدمة… قد يحتاج الاتصال الأول بعض الوقت.',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: TomiColors.muted,
+                                        fontSize: 12.5,
+                                        height: 1.55,
+                                      ),
+                                    ),
+                                  ),
+                                const SizedBox(height: 18),
+                                if (mode == AuthMode.register)
+                                  const Padding(
+                                    padding: EdgeInsets.only(bottom: 12),
+                                    child: Text(
+                                      'بإنشاء حساب، تقر بقراءة شروط الاستخدام وقواعد المجتمع وسياسة الخصوصية. يمكنك فتحها أدناه قبل المتابعة.',
+                                      style: TextStyle(
+                                        color: TomiColors.muted,
+                                        fontSize: 12.5,
+                                        height: 1.55,
+                                      ),
+                                    ),
+                                  ),
+                                FilledButton(
+                                  key: const Key('account-submit'),
+                                  onPressed: busy ? null : submit,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 2,
+                                    ),
+                                    child: busy
+                                        ? const SizedBox(
+                                            width: 22,
+                                            height: 22,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2.2,
+                                              color: TomiColors.background,
+                                            ),
+                                          )
+                                        : Text(action),
+                                  ),
+                                ),
+                                if (mode != AuthMode.recover)
+                                  Align(
+                                    alignment: AlignmentDirectional.center,
+                                    child: TextButton.icon(
+                                      key: const Key('auth-switch-recover'),
+                                      onPressed: busy
+                                          ? null
+                                          : () => switchMode(AuthMode.recover),
+                                      icon: const Icon(
+                                        Icons.lock_reset_rounded,
+                                        size: 18,
+                                      ),
+                                      label: const Text('نسيت كلمة المرور؟'),
+                                    ),
+                                  ),
+                                if (mode == AuthMode.login)
+                                  IdentityButtons(
+                                    enabled: identityProviders,
+                                    onSelected: externalLogin,
+                                    busy: busy,
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                TextButton(
-                  key: const Key('auth-privacy'),
-                  onPressed: busy
-                      ? null
-                      : () => Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(
-                            builder: (_) =>
-                                PrivacyCenterPage(accounts: widget.accounts),
-                          ),
-                        ),
-                  child: const Text('الخصوصية والشروط وحذف الحساب'),
-                ),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  children: [
-                    if (mode != AuthMode.register)
-                      TextButton(
-                        key: const Key('auth-switch-register'),
-                        onPressed: busy
-                            ? null
-                            : () => switchMode(AuthMode.register),
-                        child: const Text('إنشاء حساب جديد'),
-                      ),
-                    if (mode != AuthMode.login)
-                      TextButton(
-                        key: const Key('auth-switch-login'),
-                        onPressed: busy
-                            ? null
-                            : () => switchMode(AuthMode.login),
-                        child: const Text('عندي حساب'),
-                      ),
-                    if (mode != AuthMode.recover)
-                      TextButton(
-                        key: const Key('auth-switch-recover'),
-                        onPressed: busy
-                            ? null
-                            : () => switchMode(AuthMode.recover),
-                        child: const Text('نسيت كلمة المرور؟'),
-                      ),
-                  ],
-                ),
-                if (mode == AuthMode.register)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 12),
-                    child: Text(
-                      'اسمك ويوزرك ونبذتك يظهرون للمستخدمين. بعد التسجيل نحفظ لك رمز استرجاع خاص.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: TomiColors.muted,
-                        fontSize: 12,
-                        height: 1.6,
+                  const SizedBox(height: 14),
+                  Center(
+                    child: TextButton.icon(
+                      key: const Key('auth-privacy'),
+                      onPressed: busy
+                          ? null
+                          : () => Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => PrivacyCenterPage(
+                                  accounts: widget.accounts,
+                                ),
+                              ),
+                            ),
+                      icon: const Icon(Icons.shield_outlined, size: 17),
+                      label: const Text('الخصوصية والشروط وحذف الحساب'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: TomiColors.muted,
                       ),
                     ),
                   ),
-              ],
+                  if (mode == AuthMode.register)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 6),
+                      child: Text(
+                        'اسمك ويوزرك ونبذتك يظهرون للمستخدمين. بعد التسجيل نحفظ لك رمز استرجاع خاص.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: TomiColors.muted,
+                          fontSize: 12,
+                          height: 1.6,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -469,51 +571,105 @@ class RecoveryCodeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('احفظ رمز الاسترجاع')),
-    body: ListView(
-      padding: const EdgeInsets.all(22),
-      children: [
-        const Icon(Icons.key_rounded, color: TomiColors.gold, size: 58),
-        const SizedBox(height: 20),
-        const Text(
-          'هذا مفتاح رجعتك للحساب',
-          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 12),
-        const Text(
-          'احفظه بمكان خاص وآمن. تحتاجه إذا نسيت كلمة المرور؛ كل استخدام يبدّله برمز جديد.',
-          style: TextStyle(height: 1.7),
-        ),
-        const SizedBox(height: 22),
-        TomiCard(
-          child: SelectableText(
-            code.split('-').join('\n'),
-            key: const Key('recovery-code'),
-            textDirection: TextDirection.ltr,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 18,
-              height: 1.6,
-              letterSpacing: 1,
-              color: TomiColors.accent,
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            TomiCard(
+              gradient: TomiGradients.subtleSurface,
+              borderColor: TomiColors.gold.withValues(alpha: .35),
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 68,
+                      height: 68,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: TomiColors.gold.withValues(alpha: .14),
+                        border: Border.all(
+                          color: TomiColors.gold.withValues(alpha: .42),
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.key_rounded,
+                        color: TomiColors.gold,
+                        size: 34,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const Text(
+                    'هذا مفتاح رجعتك للحساب',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: TomiColors.text,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'احفظه بمكان خاص وآمن. تحتاجه إذا نسيت كلمة المرور؛ كل استخدام يبدّله برمز جديد.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: TomiColors.muted,
+                      height: 1.65,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 18,
+                    ),
+                    decoration: BoxDecoration(
+                      color: TomiColors.background,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: TomiColors.accent.withValues(alpha: .35),
+                      ),
+                    ),
+                    child: SelectableText(
+                      code.split('-').join('\n'),
+                      key: const Key('recovery-code'),
+                      textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        height: 1.65,
+                        letterSpacing: 1.4,
+                        color: TomiColors.accent,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(text: code));
+                      if (context.mounted) showNote(context, 'نسخنا الرمز');
+                    },
+                    icon: const Icon(Icons.copy_rounded),
+                    label: const Text('نسخ الرمز'),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    key: const Key('recovery-saved'),
+                    onPressed: onSaved,
+                    child: const Text('حفظت الرمز، نكمل'),
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
         ),
-        const SizedBox(height: 20),
-        OutlinedButton.icon(
-          onPressed: () async {
-            await Clipboard.setData(ClipboardData(text: code));
-            if (context.mounted) showNote(context, 'نسخنا الرمز');
-          },
-          icon: const Icon(Icons.copy_rounded),
-          label: const Text('نسخ الرمز'),
-        ),
-        const SizedBox(height: 12),
-        FilledButton(
-          key: const Key('recovery-saved'),
-          onPressed: onSaved,
-          child: const Text('حفظت الرمز، نكمل'),
-        ),
-      ],
+      ),
     ),
   );
 }

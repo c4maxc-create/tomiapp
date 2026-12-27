@@ -61,16 +61,7 @@ class StoryAvatar extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: hasStory && unseen
-                      ? const SweepGradient(
-                          colors: [
-                            Color(0xFF77DECF),
-                            Color(0xFF63BBF1),
-                            Color(0xFFB197FF),
-                            Color(0xFFF6CD76),
-                            Color(0xFF77DECF),
-                          ],
-                          transform: GradientRotation(.8),
-                        )
+                      ? TomiGradients.storyRing
                       : null,
                   border: hasStory && !unseen
                       ? Border.all(color: const Color(0xFF697078), width: 2)
@@ -362,96 +353,124 @@ class StoriesStrip extends StatelessWidget {
     AccountUser u,
     String label, {
     bool own = false,
-  }) => Padding(
-    padding: const EdgeInsets.only(right: 10),
-    child: SizedBox(
-      width: 104,
-      child: Material(
-        color: TomiColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(TomiRadius.card),
-          side: BorderSide(
-            color: accounts.home.hasStory(u.id) && accounts.home.unseen(u.id)
-                ? TomiColors.accent
-                : TomiColors.border,
-            width: 1.4,
+  }) {
+    final activeUnseen =
+        accounts.home.hasStory(u.id) && accounts.home.unseen(u.id);
+    return Padding(
+      padding: const EdgeInsets.only(right: 10),
+      child: SizedBox(
+        width: 104,
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: activeUnseen
+                ? TomiGradients.hero
+                : TomiGradients.subtleSurface,
+            borderRadius: BorderRadius.circular(TomiRadius.card),
+            border: Border.all(
+              color: activeUnseen
+                  ? TomiColors.accent.withValues(alpha: .85)
+                  : TomiColors.border.withValues(alpha: .72),
+              width: activeUnseen ? 1.5 : 1,
+            ),
           ),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(TomiRadius.card),
-          onTap: () => own && !accounts.home.hasStory(u.id)
-              ? composeStory(c, accounts)
-              : openStoryAvatar(c, accounts, u),
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                SizedBox(
-                  height: 66,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Transform.rotate(
-                        angle: -.10,
-                        child: Container(
-                          width: 54,
-                          height: 59,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(16),
-                            gradient: LinearGradient(
-                              colors: [
-                                TomiColors.accent.withValues(alpha: .18),
-                                TomiColors.raised,
-                              ],
+          clipBehavior: Clip.antiAlias,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(TomiRadius.card),
+              onTap: () => own && !accounts.home.hasStory(u.id)
+                  ? composeStory(c, accounts)
+                  : openStoryAvatar(c, accounts, u),
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      height: 66,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Container(
+                            width: 56,
+                            height: 56,
+                            padding: const EdgeInsets.all(2.5),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: activeUnseen
+                                  ? TomiGradients.storyRing
+                                  : null,
+                              border: activeUnseen
+                                  ? null
+                                  : Border.all(
+                                      color: TomiColors.border.withValues(
+                                        alpha: .85,
+                                      ),
+                                      width: 1.5,
+                                    ),
                             ),
-                            border: Border.all(color: TomiColors.border),
+                            child: Container(
+                              decoration: const BoxDecoration(
+                                color: TomiColors.background,
+                                shape: BoxShape.circle,
+                              ),
+                              padding: const EdgeInsets.all(2),
+                              child: AccountAvatar(u, size: 46),
+                            ),
                           ),
-                        ),
-                      ),
-                      AccountAvatar(u, size: 43),
-                      Positioned(
-                        right: 1,
-                        bottom: 0,
-                        child: Material(
-                          color: TomiColors.raised,
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: own
-                                ? () => composeStory(c, accounts)
-                                : () => openStoryAvatar(c, accounts, u),
-                            child: Padding(
-                              padding: const EdgeInsets.all(4),
-                              child: Icon(
-                                own
-                                    ? Icons.add_rounded
-                                    : Icons.play_arrow_rounded,
-                                size: 15,
-                                color: TomiColors.accent,
+                          Positioned(
+                            right: 2,
+                            bottom: 0,
+                            child: Material(
+                              color: own
+                                  ? TomiColors.accent
+                                  : TomiColors.raised,
+                              shape: const CircleBorder(
+                                side: BorderSide(
+                                  color: TomiColors.surface,
+                                  width: 2,
+                                ),
+                              ),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: own
+                                    ? () => composeStory(c, accounts)
+                                    : () => openStoryAvatar(c, accounts, u),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(4),
+                                  child: Icon(
+                                    own
+                                        ? Icons.add_rounded
+                                        : Icons.play_arrow_rounded,
+                                    size: 14,
+                                    color: own
+                                        ? TomiColors.background
+                                        : TomiColors.accent,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      label,
+                      key: ValueKey('story-label-${u.id}'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: labelStyle,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  label,
-                  key: ValueKey('story-label-${u.id}'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: labelStyle,
-                ),
-              ],
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class StoryViewerPage extends StatefulWidget {

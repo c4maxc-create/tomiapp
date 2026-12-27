@@ -316,38 +316,50 @@ class _TomiAppState extends State<TomiApp> {
     if (controller == null) {
       return Scaffold(
         body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(24),
-            children: [
-              const SizedBox(height: 40),
-              const Text(
-                'TOMI',
-                textDirection: TextDirection.ltr,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 38,
-                  fontWeight: FontWeight.w900,
-                  color: TomiColors.accent,
-                ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: ListView(
+                padding: const EdgeInsets.all(24),
+                shrinkWrap: true,
+                children: [
+                  const Center(child: TomiBrandMark(fontSize: 38)),
+                  const SizedBox(height: 24),
+                  TomiCard(
+                    gradient: TomiGradients.subtleSurface,
+                    padding: const EdgeInsets.all(22),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text(
+                          'خدمة الحسابات قيد التجهيز',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'تگدر تتصفّح التصميم الآن، وتسجيل الحساب يتفعّل عند اتصال النسخة بالخدمة.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            height: 1.7,
+                            color: TomiColors.muted,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        FilledButton(
+                          onPressed: () =>
+                              setState(() => previewSelected = true),
+                          child: const Text('تجربة التصميم'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 28),
-              const Text(
-                'خدمة الحسابات قيد التجهيز',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'تگدر تتصفّح التصميم الآن، وتسجيل الحساب يتفعّل عند اتصال النسخة بالخدمة.',
-                textAlign: TextAlign.center,
-                style: TextStyle(height: 1.7, color: TomiColors.muted),
-              ),
-              const SizedBox(height: 24),
-              FilledButton(
-                onPressed: () => setState(() => previewSelected = true),
-                child: const Text('تجربة التصميم'),
-              ),
-            ],
+            ),
           ),
         ),
       );
@@ -358,19 +370,26 @@ class _TomiAppState extends State<TomiApp> {
         if (controller.phase == AccountPhase.restoring) {
           return const Scaffold(
             body: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 18),
-                  Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Text(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TomiBrandMark(fontSize: 34),
+                    SizedBox(height: 26),
+                    SizedBox(
+                      width: 28,
+                      height: 28,
+                      child: CircularProgressIndicator(strokeWidth: 2.6),
+                    ),
+                    SizedBox(height: 16),
+                    Text(
                       'نتحقق من جلسة حسابك…',
                       textAlign: TextAlign.center,
+                      style: TextStyle(color: TomiColors.muted, fontSize: 13.5),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           );
@@ -378,28 +397,57 @@ class _TomiAppState extends State<TomiApp> {
         if (controller.phase == AccountPhase.connectionError) {
           return Scaffold(
             body: SafeArea(
-              child: ListView(
-                padding: const EdgeInsets.all(24),
-                children: [
-                  const SizedBox(height: 40),
-                  const Icon(
-                    Icons.cloud_off_outlined,
-                    size: 58,
-                    color: TomiColors.accent,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: ListView(
+                    padding: const EdgeInsets.all(24),
+                    shrinkWrap: true,
+                    children: [
+                      TomiCard(
+                        gradient: TomiGradients.subtleSurface,
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Center(
+                              child: Container(
+                                width: 64,
+                                height: 64,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: TomiColors.accent.withValues(
+                                    alpha: .14,
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.cloud_off_rounded,
+                                  size: 32,
+                                  color: TomiColors.accent,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            Text(
+                              controller.error ?? 'تعذّر الاتصال حاليًا.',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                height: 1.7,
+                                fontSize: 15,
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            FilledButton(
+                              key: const Key('restore-retry'),
+                              onPressed: controller.restore,
+                              child: const Text('إعادة المحاولة'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 20),
-                  Text(
-                    controller.error ?? 'تعذّر الاتصال حاليًا.',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(height: 1.7),
-                  ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    key: const Key('restore-retry'),
-                    onPressed: controller.restore,
-                    child: const Text('إعادة المحاولة'),
-                  ),
-                ],
+                ),
               ),
             ),
           );
@@ -450,71 +498,109 @@ class _TomiAppState extends State<TomiApp> {
               left: 12,
               right: 12,
               bottom: MediaQuery.paddingOf(context).bottom + 116,
-              child: Material(
-                elevation: 12,
-                color: TomiColors.surface,
-                borderRadius: BorderRadius.circular(20),
-                child: Row(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(start: 10),
-                      child: ClipOval(
-                        child: c.active!.image?['url'] != null
-                            ? NetworkMediaImage(
-                                c.active!.image!['url'] as String,
-                                width: 30,
-                                height: 30,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) =>
-                                    const Icon(Icons.headphones),
-                              )
-                            : const SizedBox(
-                                width: 30,
-                                height: 30,
-                                child: Icon(
-                                  Icons.headphones,
-                                  color: TomiColors.accent,
-                                ),
-                              ),
-                      ),
-                    ),
-                    Expanded(
-                      child: InkWell(
-                        onTap: () {
-                          c.expand();
-                          navigator.currentState?.push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => VoiceRoomPage(controller: c),
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: TomiGradients.hero,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: TomiColors.accent.withValues(alpha: .42),
+                  ),
+                  boxShadow: TomiShadows.floating,
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: Row(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 10),
+                        child: Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: TomiColors.accent.withValues(alpha: .16),
+                            border: Border.all(
+                              color: TomiColors.accent.withValues(alpha: .5),
                             ),
-                          );
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
                           ),
-                          child: Text(
-                            c.active!.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          child: ClipOval(
+                            child: c.active!.image?['url'] != null
+                                ? NetworkMediaImage(
+                                    c.active!.image!['url'] as String,
+                                    width: 34,
+                                    height: 34,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => const Icon(
+                                      Icons.headphones_rounded,
+                                      size: 18,
+                                      color: TomiColors.accent,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.headphones_rounded,
+                                    size: 18,
+                                    color: TomiColors.accent,
+                                  ),
                           ),
                         ),
                       ),
-                    ),
-                    Semantics(
-                      label: 'مغادرة الغرفة نهائيًا',
-                      button: true,
-                      child: IconButton(
-                        key: const Key('mini-room-leave'),
-                        onPressed: () => c.leave(),
-                        icon: const Icon(
-                          Icons.close_rounded,
-                          color: Colors.redAccent,
+                      Expanded(
+                        child: InkWell(
+                          onTap: () {
+                            c.expand();
+                            navigator.currentState?.push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => VoiceRoomPage(controller: c),
+                              ),
+                            );
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: const BoxDecoration(
+                                    color: TomiColors.accent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    c.active!.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: TomiColors.text,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                      Semantics(
+                        label: 'مغادرة الغرفة نهائيًا',
+                        button: true,
+                        child: IconButton(
+                          key: const Key('mini-room-leave'),
+                          onPressed: () => c.leave(),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: TomiColors.pink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -660,22 +746,14 @@ class _TomiShellState extends State<TomiShell> {
                   selected == 5)
           ? null
           : AppBar(
-              titleSpacing: 18,
+              titleSpacing: 16,
               title: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerRight,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
-                      'TOMI',
-                      textDirection: TextDirection.ltr,
-                      style: TextStyle(
-                        fontSize: 23,
-                        letterSpacing: 2.8,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
+                    const TomiBrandMark(fontSize: 22, showEmblem: false),
                     const SizedBox(width: 9),
                     TinyLabel(widget.accounts == null ? 'تجريبي' : '1.7.0'),
                   ],
@@ -717,7 +795,7 @@ class _TomiShellState extends State<TomiShell> {
                     onPressed: widget.onExitPreview,
                     icon: const Icon(Icons.person_outline_rounded),
                   ),
-                const SizedBox(width: 7),
+                const SizedBox(width: 6),
               ],
             ),
       body: SafeArea(
@@ -762,79 +840,112 @@ class _TomiShellState extends State<TomiShell> {
           ],
         ),
       ),
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            height: 32,
-            child: Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TextButton.icon(
-                key: const Key('wallet-entry'),
-                onPressed: () => wallet.WalletPage.open(context),
-                icon: const Icon(
-                  Icons.account_balance_wallet_outlined,
-                  size: 17,
-                ),
-                label: const Text('المحفظة'),
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  visualDensity: VisualDensity.compact,
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          color: TomiColors.surface,
+          border: Border(
+            top: BorderSide(color: TomiColors.border.withValues(alpha: .65)),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: 32,
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 10, top: 2),
+                  child: TextButton.icon(
+                    key: const Key('wallet-entry'),
+                    onPressed: () => wallet.WalletPage.open(context),
+                    icon: const Icon(
+                      Icons.account_balance_wallet_rounded,
+                      size: 16,
+                      color: TomiColors.gold,
+                    ),
+                    label: const Text(
+                      'المحفظة',
+                      style: TextStyle(
+                        color: TomiColors.gold,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    style: TextButton.styleFrom(
+                      backgroundColor: TomiColors.gold.withValues(alpha: .1),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      visualDensity: VisualDensity.compact,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(TomiRadius.pill),
+                        side: BorderSide(
+                          color: TomiColors.gold.withValues(alpha: .28),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-          NavigationBar(
-            height: 76,
-            animationDuration: const Duration(milliseconds: 180),
-            backgroundColor: TomiColors.surface,
-            selectedIndex: selected,
-            onDestinationSelected: (value) => setState(() => selected = value),
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            destinations: [
-              NavigationDestination(
-                key: Key('nav-home'),
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home_rounded),
-                label: 'الرئيسية',
-              ),
-              NavigationDestination(
-                key: Key('nav-chats'),
-                icon: Badge(
-                  isLabelVisible: (widget.accounts?.chats.totalUnread ?? 0) > 0,
-                  label: Text('${widget.accounts?.chats.totalUnread ?? 0}'),
-                  child: const Icon(Icons.chat_bubble_outline_rounded),
-                ),
-                selectedIcon: Icon(Icons.chat_bubble_rounded),
-                label: 'المحادثات',
-              ),
-              NavigationDestination(
-                key: Key('nav-rooms'),
-                icon: Icon(Icons.mic_none_rounded),
-                selectedIcon: Icon(Icons.mic_rounded),
-                label: 'الغرف',
-              ),
-              NavigationDestination(
-                key: Key('nav-games'),
-                icon: Icon(Icons.sports_esports_outlined),
-                selectedIcon: Icon(Icons.sports_esports_rounded),
-                label: 'الألعاب',
-              ),
-              NavigationDestination(
-                key: Key('nav-profile'),
-                icon: Icon(Icons.person_outline_rounded),
-                selectedIcon: Icon(Icons.person_rounded),
-                label: 'حسابي',
-              ),
-              if (widget.accounts != null)
+            NavigationBar(
+              height: 74,
+              animationDuration: const Duration(milliseconds: 200),
+              backgroundColor: TomiColors.surface,
+              selectedIndex: selected,
+              onDestinationSelected: (value) =>
+                  setState(() => selected = value),
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+              destinations: [
                 const NavigationDestination(
-                  key: Key('nav-live'),
-                  icon: Icon(Icons.sensors),
-                  label: 'مباشر',
+                  key: Key('nav-home'),
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home_rounded),
+                  label: 'الرئيسية',
                 ),
-            ],
-          ),
-        ],
+                NavigationDestination(
+                  key: const Key('nav-chats'),
+                  icon: Badge(
+                    isLabelVisible:
+                        (widget.accounts?.chats.totalUnread ?? 0) > 0,
+                    backgroundColor: TomiColors.pink,
+                    label: Text('${widget.accounts?.chats.totalUnread ?? 0}'),
+                    child: const Icon(Icons.chat_bubble_outline_rounded),
+                  ),
+                  selectedIcon: const Icon(Icons.chat_bubble_rounded),
+                  label: 'المحادثات',
+                ),
+                const NavigationDestination(
+                  key: Key('nav-rooms'),
+                  icon: Icon(Icons.mic_none_rounded),
+                  selectedIcon: Icon(Icons.mic_rounded),
+                  label: 'الغرف',
+                ),
+                const NavigationDestination(
+                  key: Key('nav-games'),
+                  icon: Icon(Icons.sports_esports_outlined),
+                  selectedIcon: Icon(Icons.sports_esports_rounded),
+                  label: 'الألعاب',
+                ),
+                const NavigationDestination(
+                  key: Key('nav-profile'),
+                  icon: Icon(Icons.person_outline_rounded),
+                  selectedIcon: Icon(Icons.person_rounded),
+                  label: 'حسابي',
+                ),
+                if (widget.accounts != null)
+                  const NavigationDestination(
+                    key: Key('nav-live'),
+                    icon: Icon(Icons.sensors_rounded),
+                    selectedIcon: Icon(
+                      Icons.sensors_rounded,
+                      color: TomiColors.pink,
+                    ),
+                    label: 'مباشر',
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     ),
   );

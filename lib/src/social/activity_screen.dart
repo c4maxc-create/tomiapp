@@ -132,42 +132,69 @@ class _ActivityPageState extends State<ActivityPage> {
           onRefresh: h.loadActivity,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(bottom: 24),
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
             children: [
               for (final item in h.activity)
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  leading: StoryAvatar(
-                    user: item.actor,
-                    size: 48,
-                    hasStory: item.actor.hasStory,
-                    onTap: () =>
-                        openStoryAvatar(context, widget.accounts, item.actor),
-                  ),
-                  title: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: '${item.actor.username} ',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: TomiCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 4,
+                    ),
+                    borderColor: item.read
+                        ? null
+                        : TomiColors.accent.withValues(alpha: .42),
+                    child: ListTile(
+                      leading: StoryAvatar(
+                        user: item.actor,
+                        size: 46,
+                        hasStory: item.actor.hasStory,
+                        onTap: () => openStoryAvatar(
+                          context,
+                          widget.accounts,
+                          item.actor,
                         ),
-                        TextSpan(text: item.label),
-                      ],
+                      ),
+                      title: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: '${item.actor.username} ',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            TextSpan(text: item.label),
+                          ],
+                        ),
+                      ),
+                      subtitle: Text(relativeTime(item.createdAt)),
+                      trailing: Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: (item.kind == 'like'
+                                  ? TomiColors.pink
+                                  : TomiColors.accent)
+                              .withValues(alpha: .14),
+                        ),
+                        child: Icon(
+                          item.kind == 'follow'
+                              ? Icons.person_add_rounded
+                              : item.kind == 'like'
+                              ? Icons.favorite_rounded
+                              : Icons.mode_comment_rounded,
+                          size: 18,
+                          color: item.kind == 'like'
+                              ? TomiColors.pink
+                              : TomiColors.accent,
+                        ),
+                      ),
+                      onTap: () => open(item),
                     ),
                   ),
-                  subtitle: Text(relativeTime(item.createdAt)),
-                  trailing: Icon(
-                    item.kind == 'follow'
-                        ? Icons.person_add_outlined
-                        : item.kind == 'like'
-                        ? Icons.favorite_border
-                        : Icons.mode_comment_outlined,
-                    size: 21,
-                  ),
-                  onTap: () => open(item),
                 ),
               if (h.loadingActivity) const LinearProgressIndicator(),
               if (h.activityError != null) ...[
@@ -180,17 +207,43 @@ class _ActivityPageState extends State<ActivityPage> {
               if (h.activity.isEmpty &&
                   !h.loadingActivity &&
                   h.activityError == null)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 90, horizontal: 24),
-                  child: Column(
-                    children: [
-                      Icon(Icons.favorite_border_rounded, size: 48),
-                      SizedBox(height: 15),
-                      Text(
-                        'راح تظهر هنا المتابعات والإعجابات والتعليقات الجديدة.',
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 64,
+                    horizontal: 10,
+                  ),
+                  child: TomiCard(
+                    gradient: TomiGradients.subtleSurface,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 28,
+                      horizontal: 20,
+                    ),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: TomiColors.pink.withValues(alpha: .14),
+                          ),
+                          child: const Icon(
+                            Icons.favorite_border_rounded,
+                            size: 28,
+                            color: TomiColors.pink,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        const Text(
+                          'راح تظهر هنا المتابعات والإعجابات والتعليقات الجديدة.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: TomiColors.muted,
+                            height: 1.6,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               if (h.nextActivity != null)

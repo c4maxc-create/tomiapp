@@ -333,35 +333,64 @@ class _SocialFeedScreenState extends State<SocialFeedScreen> {
                   if (widget.userId == null) ...[
                     Directionality(
                       textDirection: TextDirection.ltr,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(5, 3, 7, 5),
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+                        decoration: BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(
+                              color: TomiColors.border.withValues(alpha: .45),
+                            ),
+                          ),
+                        ),
                         child: Row(
                           children: [
-                            IconButton(
-                              key: const Key('compose-post'),
-                              tooltip: 'إضافة',
-                              onPressed: () => compose(),
-                              icon: const Icon(
-                                Icons.add,
-                                size: 30,
-                                color: Colors.white,
+                            Container(
+                              decoration: BoxDecoration(
+                                color: TomiColors.accent.withValues(alpha: .14),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: TomiColors.accent.withValues(
+                                    alpha: .35,
+                                  ),
+                                ),
+                              ),
+                              child: IconButton(
+                                key: const Key('compose-post'),
+                                tooltip: 'إضافة',
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => compose(),
+                                icon: const Icon(
+                                  Icons.add_rounded,
+                                  size: 24,
+                                  color: TomiColors.accent,
+                                ),
                               ),
                             ),
                             const Expanded(
-                              child: Text(
-                                'TOMI',
-                                textDirection: TextDirection.ltr,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 27,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 4,
-                                  color: TomiColors.text,
+                              child: Center(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: TomiBrandMark(
+                                    fontSize: 25,
+                                    showEmblem: false,
+                                  ),
                                 ),
                               ),
                             ),
                             IconButton(
                               tooltip: 'البحث',
+                              visualDensity: VisualDensity.compact,
+                              style: IconButton.styleFrom(
+                                backgroundColor: TomiColors.surface,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  side: BorderSide(
+                                    color: TomiColors.border.withValues(
+                                      alpha: .65,
+                                    ),
+                                  ),
+                                ),
+                              ),
                               onPressed: () => Navigator.push(
                                 context,
                                 MaterialPageRoute<void>(
@@ -370,10 +399,27 @@ class _SocialFeedScreenState extends State<SocialFeedScreen> {
                                   ),
                                 ),
                               ),
-                              icon: const Icon(Icons.search_rounded),
+                              icon: const Icon(
+                                Icons.search_rounded,
+                                color: TomiColors.text,
+                                size: 22,
+                              ),
                             ),
+                            const SizedBox(width: 6),
                             IconButton(
                               tooltip: 'الإشعارات',
+                              visualDensity: VisualDensity.compact,
+                              style: IconButton.styleFrom(
+                                backgroundColor: TomiColors.surface,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  side: BorderSide(
+                                    color: TomiColors.border.withValues(
+                                      alpha: .65,
+                                    ),
+                                  ),
+                                ),
+                              ),
                               onPressed: () => Navigator.push(
                                 context,
                                 MaterialPageRoute<void>(
@@ -384,11 +430,12 @@ class _SocialFeedScreenState extends State<SocialFeedScreen> {
                               icon: Badge(
                                 isLabelVisible:
                                     widget.accounts.home.unreadCount > 0,
-                                smallSize: 7,
+                                backgroundColor: TomiColors.pink,
+                                smallSize: 8,
                                 child: const Icon(
                                   Icons.favorite_border_rounded,
-                                  size: 29,
-                                  color: Colors.white,
+                                  size: 22,
+                                  color: TomiColors.text,
                                 ),
                               ),
                             ),
@@ -404,60 +451,87 @@ class _SocialFeedScreenState extends State<SocialFeedScreen> {
                         widget.title ?? 'المنشورات',
                         style: const TextStyle(
                           fontSize: 20,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
                   if (widget.userId == null)
                     Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 8,
-                      ),
-                      child: SegmentedButton<String>(
-                        segments: const [
-                          ButtonSegment(
-                            value: 'following',
-                            label: Text('أتابعهم'),
-                          ),
-                          ButtonSegment(
-                            value: 'explore',
-                            label: Text('استكشاف'),
-                          ),
-                        ],
-                        selected: {
-                          feed.scope == 'following' ? 'following' : 'explore',
-                        },
-                        onSelectionChanged: (v) => feed.select(v.first),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<String>(
+                          segments: const [
+                            ButtonSegment(
+                              value: 'following',
+                              icon: Icon(Icons.people_outline_rounded, size: 18),
+                              label: Text('أتابعهم'),
+                            ),
+                            ButtonSegment(
+                              value: 'explore',
+                              icon: Icon(Icons.explore_outlined, size: 18),
+                              label: Text('استكشاف'),
+                            ),
+                          ],
+                          selected: {
+                            feed.scope == 'following' ? 'following' : 'explore',
+                          },
+                          onSelectionChanged: (v) => feed.select(v.first),
+                        ),
                       ),
                     ),
                   if (feed.loading && feed.posts.isEmpty)
-                    const TomiSkeleton(rows: 2),
-                  if (feed.posts.isEmpty && !feed.loading && feed.error == null)
                     const Padding(
-                      padding: EdgeInsets.symmetric(
-                        vertical: 60,
-                        horizontal: 24,
+                      padding: EdgeInsets.symmetric(horizontal: 14),
+                      child: TomiSkeleton(rows: 2),
+                    ),
+                  if (feed.posts.isEmpty && !feed.loading && feed.error == null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 40,
+                        horizontal: 20,
                       ),
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.photo_camera_outlined,
-                            size: 48,
-                            color: Colors.white70,
-                          ),
-                          SizedBox(height: 16),
-                          Text(
-                            'بعد ماكو منشورات هنا',
-                            style: TextStyle(fontSize: 17),
-                          ),
-                          SizedBox(height: 8),
-                          Text(
-                            'شارك لحظة أو تابع أصدقاءك حتى تظهر منشوراتهم.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.white60),
-                          ),
-                        ],
+                      child: TomiCard(
+                        gradient: TomiGradients.subtleSurface,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 28,
+                          horizontal: 20,
+                        ),
+                        child: Column(
+                          children: [
+                            Container(
+                              width: 58,
+                              height: 58,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: TomiColors.accent.withValues(alpha: .12),
+                              ),
+                              child: const Icon(
+                                Icons.auto_awesome_outlined,
+                                size: 30,
+                                color: TomiColors.accent,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            const Text(
+                              'بعد ماكو منشورات هنا',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: TomiColors.text,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'شارك لحظة أو تابع أصدقاءك حتى تظهر منشوراتهم.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: TomiColors.muted,
+                                height: 1.55,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                 ],
@@ -690,29 +764,30 @@ class RealPostCard extends StatelessWidget {
       showPostShareSheet(c, accounts, post.id);
   @override
   Widget build(BuildContext c) => Container(
-    margin: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+    margin: const EdgeInsets.fromLTRB(14, 0, 14, 16),
     decoration: BoxDecoration(
       color: TomiColors.surface,
       borderRadius: BorderRadius.circular(TomiRadius.card),
-      border: Border.all(color: TomiColors.border),
+      border: Border.all(color: TomiColors.border.withValues(alpha: .72)),
+      boxShadow: TomiShadows.card,
     ),
     clipBehavior: Clip.antiAlias,
     child: Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Directionality(
             textDirection: TextDirection.ltr,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+              padding: const EdgeInsets.fromLTRB(14, 12, 6, 10),
               child: Row(
                 children: [
                   AnimatedBuilder(
                     animation: accounts.home,
                     builder: (c, _) => StoryAvatar(
                       user: post.author.avatarUser,
-                      size: 38,
+                      size: 40,
                       hasStory:
                           post.author.hasStory ||
                           accounts.home.hasStory(post.author.id),
@@ -723,9 +798,10 @@ class RealPostCard extends StatelessWidget {
                           openStoryAvatar(c, accounts, post.author.avatarUser),
                     ),
                   ),
-                  const SizedBox(width: 9),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: InkWell(
+                      borderRadius: BorderRadius.circular(10),
                       onTap: () => openAuthor(c, accounts, post.author),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -735,8 +811,8 @@ class RealPostCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
+                              color: TomiColors.text,
+                              fontWeight: FontWeight.w800,
                               fontSize: 14,
                             ),
                           ),
@@ -745,10 +821,11 @@ class RealPostCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 11,
+                              color: TomiColors.muted,
+                              fontSize: 11.5,
                             ),
                           ),
+                          const SizedBox(height: 2),
                           CharismaBadge(post.author.identity),
                         ],
                       ),
@@ -756,7 +833,11 @@ class RealPostCard extends StatelessWidget {
                   ),
                   PopupMenuButton<String>(
                     tooltip: 'تخصيص الاستكشاف',
-                    icon: const Icon(Icons.tune),
+                    icon: const Icon(
+                      Icons.tune_rounded,
+                      color: TomiColors.muted,
+                      size: 20,
+                    ),
                     itemBuilder: (_) => const [
                       PopupMenuItem(
                         value: 'post',
@@ -806,7 +887,10 @@ class RealPostCard extends StatelessWidget {
                                   title:
                                       'الإبلاغ عن منشور ${post.author.displayName}',
                                 ),
-                    icon: const Icon(Icons.more_horiz, color: Colors.white),
+                    icon: const Icon(
+                      Icons.more_horiz_rounded,
+                      color: TomiColors.muted,
+                    ),
                   ),
                 ],
               ),
@@ -859,7 +943,7 @@ class RealPostCard extends StatelessWidget {
                     .toDouble(),
                 child: post.image!.url == null
                     ? const ColoredBox(
-                        color: socialSurface,
+                        color: TomiColors.raised,
                         child: Icon(Icons.image_not_supported_outlined),
                       )
                     : NetworkMediaImage(
@@ -869,7 +953,7 @@ class RealPostCard extends StatelessWidget {
                         loadingBuilder: (_, child, p) => p == null
                             ? child
                             : const ColoredBox(
-                                color: socialSurface,
+                                color: TomiColors.raised,
                                 child: Center(
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
@@ -877,7 +961,7 @@ class RealPostCard extends StatelessWidget {
                                 ),
                               ),
                         errorBuilder: (_, _, _) => const ColoredBox(
-                          color: socialSurface,
+                          color: TomiColors.raised,
                           child: Center(
                             child: Text('تعذّر تحميل الصورة؛ اسحب للتحديث.'),
                           ),
@@ -886,21 +970,29 @@ class RealPostCard extends StatelessWidget {
               ),
             ),
           if (post.image == null && post.video == null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+              decoration: BoxDecoration(
+                gradient: TomiGradients.subtleSurface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: TomiColors.border.withValues(alpha: .5),
+                ),
+              ),
               child: Text(
                 post.text,
                 style: const TextStyle(
-                  fontSize: 20,
-                  height: 1.65,
-                  color: Colors.white,
+                  fontSize: 18.5,
+                  height: 1.68,
+                  color: TomiColors.text,
                 ),
               ),
             ),
           Directionality(
             textDirection: TextDirection.ltr,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
+              padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
               child: Row(
                 children: [
                   IconButton(
@@ -911,10 +1003,8 @@ class RealPostCard extends StatelessWidget {
                       post.liked
                           ? Icons.favorite_rounded
                           : Icons.favorite_border_rounded,
-                      size: 27,
-                      color: post.liked
-                          ? const Color(0xFFFF345F)
-                          : Colors.white,
+                      size: 25,
+                      color: post.liked ? TomiColors.pink : TomiColors.text,
                     ),
                   ),
                   IconButton(
@@ -923,17 +1013,17 @@ class RealPostCard extends StatelessWidget {
                     onPressed: () => comments(c),
                     icon: const Icon(
                       Icons.mode_comment_outlined,
-                      size: 25,
-                      color: Colors.white,
+                      size: 23,
+                      color: TomiColors.text,
                     ),
                   ),
                   IconButton(
                     tooltip: 'مشاركة المنشور',
                     onPressed: () => share(c),
                     icon: const Icon(
-                      Icons.send_outlined,
-                      size: 26,
-                      color: Colors.white,
+                      Icons.send_rounded,
+                      size: 23,
+                      color: TomiColors.text,
                     ),
                   ),
                   const Spacer(),
@@ -942,12 +1032,20 @@ class RealPostCard extends StatelessWidget {
                       key: Key('edit-post-${post.id}'),
                       tooltip: 'تعديل المنشور',
                       onPressed: busy ? null : () => editPost(c),
-                      icon: const Icon(Icons.edit_outlined),
+                      icon: const Icon(
+                        Icons.edit_outlined,
+                        color: TomiColors.muted,
+                        size: 21,
+                      ),
                     ),
                   if (post.saved)
                     IconButton(
                       tooltip: 'أضف إلى مجموعة',
-                      icon: const Icon(Icons.create_new_folder_outlined),
+                      icon: const Icon(
+                        Icons.create_new_folder_outlined,
+                        color: TomiColors.accent,
+                        size: 22,
+                      ),
                       onPressed: () => Navigator.push(
                         c,
                         MaterialPageRoute<void>(
@@ -963,9 +1061,11 @@ class RealPostCard extends StatelessWidget {
                     tooltip: post.saved ? 'إلغاء الحفظ' : 'حفظ المنشور',
                     onPressed: busy ? null : () => save(c),
                     icon: Icon(
-                      post.saved ? Icons.bookmark : Icons.bookmark_border,
-                      size: 27,
-                      color: Colors.white,
+                      post.saved
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_border_rounded,
+                      size: 25,
+                      color: post.saved ? TomiColors.accent : TomiColors.text,
                     ),
                   ),
                 ],
@@ -973,15 +1073,15 @@ class RealPostCard extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   '${post.likesCount} إعجاب',
                   style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    color: TomiColors.text,
                     fontSize: 13,
                   ),
                 ),
@@ -994,15 +1094,15 @@ class RealPostCard extends StatelessWidget {
                         children: [
                           TextSpan(
                             text: '${post.author.username}  ',
-                            style: const TextStyle(fontWeight: FontWeight.w700),
+                            style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                           TextSpan(text: post.text),
                         ],
                       ),
                       style: const TextStyle(
-                        height: 1.5,
-                        color: Colors.white,
-                        fontSize: 13,
+                        height: 1.55,
+                        color: TomiColors.text,
+                        fontSize: 13.5,
                       ),
                     ),
                   ),
@@ -1011,17 +1111,17 @@ class RealPostCard extends StatelessWidget {
                     style: TextButton.styleFrom(
                       padding: EdgeInsets.zero,
                       minimumSize: const Size(0, 30),
-                      foregroundColor: Colors.white54,
+                      foregroundColor: TomiColors.muted,
                     ),
                     onPressed: () => comments(c),
                     child: Text(
                       'عرض التعليقات (${post.commentsCount})',
-                      style: const TextStyle(fontSize: 12),
+                      style: const TextStyle(fontSize: 12.5),
                     ),
                   ),
                 Text(
                   relativeTime(post.createdAt),
-                  style: const TextStyle(color: Colors.white54, fontSize: 10),
+                  style: const TextStyle(color: TomiColors.muted, fontSize: 11),
                 ),
               ],
             ),

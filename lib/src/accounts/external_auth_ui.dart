@@ -66,12 +66,38 @@ class IdentityButtons extends StatelessWidget {
           box.maxWidth < 300 || MediaQuery.textScalerOf(c).scale(14) > 20
           ? 1
           : 2;
+      final muted = Theme.of(c).colorScheme.onSurfaceVariant;
+      final line = Theme.of(c).colorScheme.outlineVariant;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: Text('أو اختَر طريقة الدخول', textAlign: TextAlign.center),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: box.maxWidth < 120
+                ? Text(
+                    'أو اختَر طريقة الدخول',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: muted, fontSize: 12.5),
+                  )
+                : Row(
+                    children: [
+                      Expanded(child: Divider(color: line)),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: (box.maxWidth - 52).clamp(60.0, 280.0),
+                          ),
+                          child: Text(
+                            'أو اختَر طريقة الدخول',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: muted, fontSize: 12.5),
+                          ),
+                        ),
+                      ),
+                      Expanded(child: Divider(color: line)),
+                    ],
+                  ),
           ),
           Wrap(
             spacing: 10,
@@ -88,31 +114,35 @@ class IdentityButtons extends StatelessWidget {
                         ? const Text(
                             'G',
                             style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
                             ),
                           )
                         : Icon(switch (p) {
-                            'phone' => Icons.phone_android,
-                            'facebook' => Icons.facebook,
-                            _ => Icons.apple,
-                          }),
-                    label: Text(switch (p) {
-                      'google' => 'Google',
-                      'phone' => 'رقم الهاتف',
-                      'facebook' => 'Facebook',
-                      _ => 'Apple',
-                    }),
+                            'phone' => Icons.phone_android_rounded,
+                            'facebook' => Icons.facebook_rounded,
+                            _ => Icons.apple_rounded,
+                          }, size: 20),
+                    label: Text(
+                      switch (p) {
+                        'google' => 'Google',
+                        'phone' => 'رقم الهاتف',
+                        'facebook' => 'Facebook',
+                        _ => 'Apple',
+                      },
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
             ],
           ),
           if (enabled.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 8),
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
               child: Text(
                 'طرق الدخول الخارجية تحتاج تفعيل الإدارة وإعداد Firebase.',
                 textAlign: TextAlign.center,
+                style: TextStyle(color: muted, fontSize: 12, height: 1.5),
               ),
             ),
         ],
@@ -234,58 +264,101 @@ class _PhoneIdentityPageState extends State<PhoneIdentityPage> {
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const Icon(Icons.sms_outlined, size: 48),
-        const SizedBox(height: 16),
-        const Text(
-          'نرسل رمز تحقق إلى رقمك عبر Firebase. بالمتابعة توافق على استخدام Google للرقم لأغراض التحقق ومنع الإساءة. قد تطبّق أجور رسائل حسب الخدمة.',
-        ),
-        TextField(
-          controller: phone,
-          textDirection: TextDirection.ltr,
-          keyboardType: TextInputType.phone,
-          enabled: !sending && !finishing && !widget.reauth,
-          decoration: const InputDecoration(
-            labelText: 'رقم الهاتف مع رمز البلد',
-          ),
-        ),
-        if (error != null)
-          Text(
-            error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        const SizedBox(height: 16),
-        OutlinedButton(
-          onPressed: sending || finishing || remaining > 0 ? null : send,
-          child: Text(
-            remaining > 0
-                ? 'إعادة الإرسال بعد $remaining ثانية'
-                : verification == null
-                ? 'إرسال رمز التحقق'
-                : 'إعادة إرسال الرمز',
-          ),
-        ),
-        if (verification != null) ...[
-          TextField(
-            controller: code,
-            textDirection: TextDirection.ltr,
-            keyboardType: TextInputType.number,
-            autofillHints: const [AutofillHints.oneTimeCode],
-            maxLength: 6,
-            decoration: const InputDecoration(labelText: 'رمز التحقق'),
-          ),
-          FilledButton(
-            onPressed: finishing
-                ? null
-                : () => complete(
-                    PhoneAuthProvider.credential(
-                      verificationId: verification!,
-                      smsCode: code.text.trim(),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: CircleAvatar(
+                    radius: 28,
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.primary.withValues(alpha: .14),
+                    child: Icon(
+                      Icons.sms_outlined,
+                      size: 28,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
-            child: const Text('تأكيد والدخول'),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'نرسل رمز تحقق إلى رقمك عبر Firebase. بالمتابعة توافق على استخدام Google للرقم لأغراض التحقق ومنع الإساءة. قد تطبّق أجور رسائل حسب الخدمة.',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    height: 1.6,
+                    fontSize: 13.5,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: phone,
+                  textDirection: TextDirection.ltr,
+                  keyboardType: TextInputType.phone,
+                  enabled: !sending && !finishing && !widget.reauth,
+                  decoration: const InputDecoration(
+                    labelText: 'رقم الهاتف مع رمز البلد',
+                    prefixIcon: Icon(Icons.phone_outlined),
+                  ),
+                ),
+                if (error != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                OutlinedButton(
+                  onPressed: sending || finishing || remaining > 0
+                      ? null
+                      : send,
+                  child: Text(
+                    remaining > 0
+                        ? 'إعادة الإرسال بعد $remaining ثانية'
+                        : verification == null
+                        ? 'إرسال رمز التحقق'
+                        : 'إعادة إرسال الرمز',
+                  ),
+                ),
+                if (verification != null) ...[
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: code,
+                    textDirection: TextDirection.ltr,
+                    keyboardType: TextInputType.number,
+                    autofillHints: const [AutofillHints.oneTimeCode],
+                    maxLength: 6,
+                    decoration: const InputDecoration(
+                      labelText: 'رمز التحقق',
+                      prefixIcon: Icon(Icons.pin_outlined),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  FilledButton(
+                    onPressed: finishing
+                        ? null
+                        : () => complete(
+                            PhoneAuthProvider.credential(
+                              verificationId: verification!,
+                              smsCode: code.text.trim(),
+                            ),
+                          ),
+                    child: const Text('تأكيد والدخول'),
+                  ),
+                ],
+                if (sending || finishing) ...[
+                  const SizedBox(height: 14),
+                  const LinearProgressIndicator(),
+                ],
+              ],
+            ),
           ),
-        ],
-        if (sending || finishing) const LinearProgressIndicator(),
+        ),
       ],
     ),
   );
@@ -396,26 +469,56 @@ class _AuthMethodsPageState extends State<AuthMethodsPage> {
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const Text(
-          'اربط طريقة أخرى لتدخل إلى نفس حسابك. لا ندمج الحسابات اعتماداً على البريد أو الاسم؛ إذا كانت الطريقة مرتبطة بحساب آخر نحافظ على الحسابين منفصلين.',
-        ),
-        if (methods?['hasPassword'] != false)
-          TextField(
-            controller: password,
-            obscureText: true,
-            enableSuggestions: false,
-            autocorrect: false,
-            decoration: const InputDecoration(
-              labelText: 'كلمة مرور حساب TOMI الحالية',
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'اربط طريقة أخرى لتدخل إلى نفس حسابك. لا ندمج الحسابات اعتماداً على البريد أو الاسم؛ إذا كانت الطريقة مرتبطة بحساب آخر نحافظ على الحسابين منفصلين.',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    height: 1.6,
+                    fontSize: 13.5,
+                  ),
+                ),
+                if (methods?['hasPassword'] != false) ...[
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: password,
+                    obscureText: true,
+                    enableSuggestions: false,
+                    autocorrect: false,
+                    decoration: const InputDecoration(
+                      labelText: 'كلمة مرور حساب TOMI الحالية',
+                      prefixIcon: Icon(Icons.lock_outline_rounded),
+                    ),
+                  ),
+                ],
+                if (error != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 6),
+                IdentityButtons(
+                  enabled: providers,
+                  onSelected: link,
+                  busy: busy,
+                ),
+                if (busy) ...[
+                  const SizedBox(height: 12),
+                  const LinearProgressIndicator(),
+                ],
+              ],
             ),
           ),
-        if (error != null)
-          Text(
-            error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        IdentityButtons(enabled: providers, onSelected: link, busy: busy),
-        if (busy) const LinearProgressIndicator(),
+        ),
       ],
     ),
   );

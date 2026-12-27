@@ -16,13 +16,16 @@ class TomiSkeleton extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: TomiColors.surface,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(TomiRadius.card),
+                border: Border.all(
+                  color: TomiColors.border.withValues(alpha: .55),
+                ),
               ),
               child: Row(
                 children: [
                   Container(
-                    width: 42,
-                    height: 42,
+                    width: 44,
+                    height: 44,
                     decoration: const BoxDecoration(
                       color: TomiColors.raised,
                       shape: BoxShape.circle,
@@ -36,10 +39,19 @@ class TomiSkeleton extends StatelessWidget {
                         Container(
                           height: 12,
                           width: 140,
-                          color: TomiColors.raised,
+                          decoration: BoxDecoration(
+                            color: TomiColors.raised,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                         ),
                         const SizedBox(height: 10),
-                        Container(height: 10, color: TomiColors.raised),
+                        Container(
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: TomiColors.raised,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -59,21 +71,38 @@ class TomiRetry extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.symmetric(vertical: 12),
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
       color: TomiColors.surface,
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: TomiColors.border),
+      borderRadius: BorderRadius.circular(TomiRadius.card),
+      border: Border.all(color: TomiColors.border.withValues(alpha: .72)),
     ),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.cloud_off_outlined, color: TomiColors.gold),
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: TomiColors.gold.withValues(alpha: .14),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.cloud_off_rounded,
+            color: TomiColors.gold,
+            size: 24,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: const TextStyle(height: 1.6, color: TomiColors.text),
+        ),
         const SizedBox(height: 8),
-        Text(message, textAlign: TextAlign.center),
         TextButton.icon(
           onPressed: retry,
-          icon: const Icon(Icons.refresh),
+          icon: const Icon(Icons.refresh_rounded),
           label: const Text('إعادة المحاولة'),
         ),
       ],

@@ -29,18 +29,18 @@ class HomeScreen extends StatelessWidget {
             name: name, text: 'لحظة حلوة، وأصدقاء أجمل 💜\nمعاينة ستوري TOMI',
           )))),
       ])),
-      Container(
+      TomiCard(
         padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(24),
-          gradient: const LinearGradient(colors: [Color(0xFF403162), Color(0xFF25233F)])),
+        gradient: TomiGradients.hero,
+        borderColor: TomiColors.accent.withValues(alpha: .28),
         child: const Row(children: [
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('كلّنا بمكان واحد', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             SizedBox(height: 6),
-            Text('لحظات، سوالف، ولعب يجمعنا.', style: TextStyle(color: Color(0xFFD6C9ED))),
+            Text('لحظات، سوالف، ولعب يجمعنا.', style: TextStyle(color: TomiColors.muted)),
           ])),
           SizedBox(width: 12),
-          Icon(Icons.auto_awesome_rounded, size: 38, color: TomiColors.gold),
+          Icon(Icons.auto_awesome_rounded, size: 36, color: TomiColors.gold),
         ]),
       ),
       const SizedBox(height: 22),

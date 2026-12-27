@@ -32,31 +32,37 @@ class WalletPage extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            Container(
+            TomiCard(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(22),
-                gradient: const LinearGradient(
-                  colors: [Color(0xff223f49), Color(0xff29233f)],
-                ),
-              ),
+              gradient: TomiGradients.hero,
+              borderColor: TomiColors.gold.withValues(alpha: .32),
               child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(
-                    Icons.account_balance_wallet_outlined,
-                    size: 32,
-                    color: TomiColors.accent,
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.account_balance_wallet_rounded,
+                        size: 30,
+                        color: TomiColors.gold,
+                      ),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'عروض الشحن',
+                          style: TextStyle(
+                            fontSize: 23,
+                            fontWeight: FontWeight.w800,
+                            color: TomiColors.text,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  SizedBox(height: 10),
-                  Text(
-                    'عروض الشحن',
-                    style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800),
-                  ),
-                  SizedBox(height: 6),
+                  SizedBox(height: 8),
                   Text(
                     'هذه العروض للعرض فقط حاليًا. الشراء راح يتوفر مستقبلًا.',
-                    style: TextStyle(color: Colors.white70),
+                    style: TextStyle(color: TomiColors.muted, height: 1.5),
                   ),
                 ],
               ),
@@ -81,10 +87,15 @@ class WalletPage extends StatelessWidget {
                         '${o.base} كوينز مع ${o.bonus} إضافة مقابل ${o.price} دولار، عرض فقط',
                     child: Material(
                       key: ValueKey('wallet-offer-$i'),
-                      color: const Color(0xff17313f),
-                      borderRadius: BorderRadius.circular(16),
+                      color: TomiColors.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        side: BorderSide(
+                          color: TomiColors.gold.withValues(alpha: .28),
+                        ),
+                      ),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(18),
                         onTap: () => showDialog<void>(
                           context: context,
                           builder: (d) => AlertDialog(
@@ -108,7 +119,7 @@ class WalletPage extends StatelessWidget {
                                 flex: 2,
                                 child: Icon(
                                   Icons.monetization_on_rounded,
-                                  color: Color(0xffffd46f),
+                                  color: TomiColors.gold,
                                   size: 24,
                                 ),
                               ),
@@ -119,7 +130,7 @@ class WalletPage extends StatelessWidget {
                                     style: const TextStyle(
                                       fontSize: 18,
                                       fontWeight: FontWeight.w800,
-                                      color: Colors.white,
+                                      color: TomiColors.text,
                                     ),
                                   ),
                                 ),
@@ -131,6 +142,7 @@ class WalletPage extends StatelessWidget {
                                     style: const TextStyle(
                                       fontSize: 12,
                                       color: TomiColors.accent,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ),
@@ -141,8 +153,8 @@ class WalletPage extends StatelessWidget {
                                     '\$${o.price}',
                                     textDirection: TextDirection.ltr,
                                     style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xffffd46f),
+                                      fontWeight: FontWeight.w800,
+                                      color: TomiColors.gold,
                                     ),
                                   ),
                                 ),

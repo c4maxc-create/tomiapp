@@ -28,19 +28,102 @@ class TomiCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
+    this.gradient,
+    this.borderColor,
   });
   final Widget child;
   final EdgeInsetsGeometry padding;
+  final Gradient? gradient;
+  final Color? borderColor;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: TomiColors.surface,
-    shape: RoundedRectangleBorder(
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: gradient == null ? TomiColors.surface : null,
+      gradient: gradient,
       borderRadius: BorderRadius.circular(TomiRadius.card),
-      side: BorderSide(color: TomiColors.border.withAlpha(140)),
+      border: Border.all(
+        color: borderColor ?? TomiColors.border.withValues(alpha: .72),
+      ),
+      boxShadow: TomiShadows.card,
     ),
     clipBehavior: Clip.antiAlias,
-    child: Padding(padding: padding, child: child),
+    child: Material(
+      type: MaterialType.transparency,
+      child: Padding(padding: padding, child: child),
+    ),
+  );
+}
+
+class TomiBrandMark extends StatelessWidget {
+  const TomiBrandMark({
+    super.key,
+    this.fontSize = 36,
+    this.showEmblem = true,
+    this.subtitle,
+  });
+  final double fontSize;
+  final bool showEmblem;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      if (showEmblem) ...[
+        Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            gradient: TomiGradients.brand,
+            boxShadow: TomiShadows.accentGlow,
+          ),
+          child: Center(
+            child: Container(
+              width: 54,
+              height: 54,
+              decoration: BoxDecoration(
+                color: TomiColors.background.withValues(alpha: .88),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: const Icon(
+                Icons.blur_on_rounded,
+                color: TomiColors.accent,
+                size: 32,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+      ],
+      ShaderMask(
+        shaderCallback: (bounds) => TomiGradients.brand.createShader(bounds),
+        blendMode: BlendMode.srcIn,
+        child: Text(
+          'TOMI',
+          textDirection: TextDirection.ltr,
+          style: TextStyle(
+            fontSize: fontSize,
+            fontWeight: FontWeight.w900,
+            letterSpacing: fontSize >= 32 ? 6 : 3.2,
+            color: Colors.white,
+          ),
+        ),
+      ),
+      if (subtitle != null) ...[
+        const SizedBox(height: 6),
+        Text(
+          subtitle!,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: TomiColors.muted,
+            fontSize: 13.5,
+            height: 1.5,
+          ),
+        ),
+      ],
+    ],
   );
 }
 
@@ -54,13 +137,15 @@ class Avatar extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: size,
     height: size,
-    padding: EdgeInsets.all(highlight ? 3 : 0),
+    padding: EdgeInsets.all(highlight ? 2.5 : 1.2),
     decoration: BoxDecoration(
       shape: BoxShape.circle,
       gradient: LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
         colors: highlight
-            ? const [TomiColors.accent, TomiColors.pink]
-            : const [Color(0xFF61519B), Color(0xFF353F68)],
+            ? const [TomiColors.accent, TomiColors.accentSoft, TomiColors.violet]
+            : const [Color(0xFF3A4B6C), Color(0xFF23304A)],
       ),
     ),
     child: Container(
@@ -73,7 +158,7 @@ class Avatar extends StatelessWidget {
         name.isEmpty ? 'T' : String.fromCharCode(name.runes.first),
         style: TextStyle(
           fontSize: size * .38,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w800,
           color: TomiColors.accent,
         ),
       ),
@@ -89,7 +174,7 @@ class SectionHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 6, bottom: 16),
+    padding: const EdgeInsets.only(top: 6, bottom: 14),
     child: Row(
       children: [
         Expanded(
@@ -99,15 +184,20 @@ class SectionHeading extends StatelessWidget {
               Text(
                 title,
                 style: const TextStyle(
-                  fontSize: 24,
+                  fontSize: 22,
                   fontWeight: FontWeight.w800,
+                  color: TomiColors.text,
                 ),
               ),
               if (subtitle != null) ...[
-                const SizedBox(height: 5),
+                const SizedBox(height: 4),
                 Text(
                   subtitle!,
-                  style: const TextStyle(color: TomiColors.muted, fontSize: 13),
+                  style: const TextStyle(
+                    color: TomiColors.muted,
+                    fontSize: 13,
+                    height: 1.45,
+                  ),
                 ),
               ],
             ],
@@ -126,14 +216,19 @@ class TinyLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(
-      color: color.withAlpha(24),
-      borderRadius: BorderRadius.circular(9),
+      color: color.withValues(alpha: .14),
+      borderRadius: BorderRadius.circular(TomiRadius.pill),
+      border: Border.all(color: color.withValues(alpha: .32)),
     ),
     child: Text(
       text,
-      style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600),
+      style: TextStyle(
+        color: color,
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+      ),
     ),
   );
 }

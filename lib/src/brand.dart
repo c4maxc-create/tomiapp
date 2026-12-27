@@ -11,11 +11,10 @@ class TomiSignature extends StatelessWidget {
     margin: const EdgeInsets.fromLTRB(14, 8, 14, 14),
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [Color(0xFF253E51), Color(0xFF252340), Color(0xFF36263E)],
-      ),
-      borderRadius: BorderRadius.circular(26),
-      border: Border.all(color: TomiColors.accent.withValues(alpha: .24)),
+      gradient: TomiGradients.hero,
+      borderRadius: BorderRadius.circular(TomiRadius.card),
+      border: Border.all(color: TomiColors.accent.withValues(alpha: .28)),
+      boxShadow: TomiShadows.card,
     ),
     child: Row(
       children: [
