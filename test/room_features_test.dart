@@ -541,4 +541,42 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+  testWidgets(
+    'Phase 2 royal layout: seats unlock cleanly across L1 (4), L3 (10), L6 (12), and L8 (18)',
+    (tester) async {
+      final (a, c, api, _) = await richRoom(owner: true);
+      addTearDown(a.dispose);
+      api.tierOverride = 'advanced';
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      for (final (lv, seats, companion) in [
+        (1, 4, false),
+        (3, 10, true),
+        (6, 12, true),
+        (8, 18, true),
+      ]) {
+        api.features['level'] = lv;
+        api.features['companionUnlocked'] = companion;
+        api.features['companionEnabled'] = companion;
+        api.seatCountOverride = seats;
+        api.version++;
+        await c.tick();
+
+        await tester.pumpWidget(roomApp(VoiceRoomPage(controller: c)));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('room-seat--1')), findsOneWidget);
+        expect(
+          find.byKey(const Key('room-seat--2')),
+          companion ? findsOneWidget : findsNothing,
+        );
+        expect(find.byKey(Key('room-seat-${seats - 1}')), findsOneWidget);
+        expect(find.byKey(Key('room-seat-$seats')), findsNothing);
+        expect(tester.takeException(), isNull);
+      }
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 }

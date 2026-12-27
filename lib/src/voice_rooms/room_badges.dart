@@ -636,9 +636,9 @@ class RoomSupporterOrbs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const rings = [
-      Color(0xFFFBBF24), // #1 Gold
-      Color(0xFFCBD5E1), // #2 Silver
-      Color(0xFFFB923C), // #3 Bronze
+      Color(0xFFF6D379), // #1 Royal Gold
+      Color(0xFFD5DFEC), // #2 Platinum Silver
+      Color(0xFFE09768), // #3 Warm Bronze
     ];
     return MediaQuery.withNoTextScaling(
       child: Semantics(
@@ -649,11 +649,13 @@ class RoomSupporterOrbs extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(TomiRadius.pill),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: .26),
+              color: Colors.black.withValues(alpha: .32),
               borderRadius: BorderRadius.circular(TomiRadius.pill),
-              border: Border.all(color: TomiColors.gold.withValues(alpha: .28)),
+              border: Border.all(
+                color: const Color(0xFFD9A74A).withValues(alpha: .42),
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -680,35 +682,70 @@ class RoomSupporterOrbs extends StatelessWidget {
     required Color ring,
     required RoomSupporter? supporter,
   }) => SizedBox(
-    width: 30,
-    height: 32,
+    width: 32,
+    height: 36,
     child: Stack(
       alignment: Alignment.center,
+      clipBehavior: Clip.none,
       children: [
-        Container(
-          width: 28,
-          height: 28,
-          padding: const EdgeInsets.all(1.8),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: ring, width: 1.7),
-            color: TomiColors.surface.withValues(alpha: .9),
+        if (rank == 1)
+          const Positioned(
+            top: -1,
+            child: Icon(
+              Icons.workspace_premium_rounded,
+              size: 11,
+              color: Color(0xFFFDE68A),
+            ),
           ),
-          child: supporter == null
-              ? Icon(
-                  Icons.workspace_premium_rounded,
-                  size: 13,
-                  color: ring.withValues(alpha: .65),
-                )
-              : ClipOval(child: AccountAvatar(supporter.user, size: 24)),
+        Positioned(
+          top: 5,
+          child: Container(
+            width: 27,
+            height: 27,
+            padding: const EdgeInsets.all(1.8),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  ring,
+                  ring.withValues(alpha: .55),
+                  ring,
+                ],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: ring.withValues(alpha: rank == 1 ? .45 : .22),
+                  blurRadius: rank == 1 ? 8 : 4,
+                ),
+              ],
+            ),
+            child: Container(
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: Color(0xFF141822),
+              ),
+              child: supporter == null
+                  ? Icon(
+                      Icons.person_rounded,
+                      size: 15,
+                      color: ring.withValues(alpha: .85),
+                    )
+                  : ClipOval(child: AccountAvatar(supporter.user, size: 23)),
+            ),
+          ),
         ),
         Positioned(
           bottom: 0,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: .5),
+            padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: .5),
             decoration: BoxDecoration(
-              color: ring,
+              gradient: LinearGradient(
+                colors: [ring, ring.withValues(alpha: .8)],
+              ),
               borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: const Color(0xFF0B111E), width: .8),
             ),
             child: Text(
               '$rank',

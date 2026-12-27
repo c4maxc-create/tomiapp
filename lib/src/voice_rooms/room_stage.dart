@@ -434,6 +434,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
     VoiceRoom r,
     int index, {
     bool special = false,
+    _SeatTier? tierOverride,
     double? avatarSize,
   }) {
     final m = r.seated(index),
@@ -441,15 +442,37 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
         person = m?.user ?? (owner ? r.owner : null),
         active = m != null && c.audio?.speakers.contains(m.identity) == true,
         locked = owner && m == null || r.seatLocked(index),
-        muted = r.seatMuted(index) || m != null && !m.micAllowed,
-        accent = _roomAccent(r);
-    final size = avatarSize ?? (special ? 68.0 : 48.0);
-    final compact = !special && size <= 40;
+        muted = r.seatMuted(index) || m != null && !m.micAllowed;
+    final tier =
+        tierOverride ??
+        (special
+            ? _SeatTier.royal
+            : index < 8
+            ? _SeatTier.vipGold
+            : _SeatTier.silverGold);
+    final frameSize =
+        avatarSize ??
+        switch (tier) {
+          _SeatTier.royal => 82.0,
+          _SeatTier.vipGold => 62.0,
+          _SeatTier.silverGold => 46.0,
+        };
+    final innerDiameter = switch (tier) {
+      _SeatTier.royal => frameSize * 0.68,
+      _SeatTier.vipGold => frameSize * 0.78,
+      _SeatTier.silverGold => frameSize * 0.80,
+    };
+    final compact = tier == _SeatTier.silverGold && frameSize <= 48;
     final roleColor = m?.role == 'deputy'
         ? TomiColors.violet
         : m?.role == 'moderator'
         ? _roomCyan
         : null;
+    final micIconColor = switch (tier) {
+      _SeatTier.royal => const Color(0xFFF6D98E),
+      _SeatTier.vipGold => const Color(0xFFF3D48B),
+      _SeatTier.silverGold => const Color(0xFFD6CEC0),
+    };
     return Semantics(
       label: owner
           ? 'مقعد المالك المحجوز'
@@ -457,75 +480,88 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
       child: InkWell(
         key: Key('room-seat-$index'),
         onTap: c.busy ? null : () => seatAction(r, index),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(frameSize / 2),
         child: Padding(
-          padding: EdgeInsets.symmetric(vertical: compact ? 3 : 4, horizontal: 2),
+          padding: EdgeInsets.symmetric(
+            vertical: compact ? 2 : 3,
+            horizontal: compact ? 1 : 2,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(
-                width: size + 12,
-                height: size + 12,
+                width: frameSize + 6,
+                height: frameSize + 6,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 220),
-                      width: size + 8,
-                      height: size + 8,
-                      padding: EdgeInsets.all(compact ? 2.5 : 3.5),
+                      width: frameSize,
+                      height: frameSize,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: active
-                            ? accent.withValues(alpha: .16)
-                            : Colors.black.withValues(
-                                alpha: person == null ? .22 : .12,
-                              ),
-                        border: Border.all(
-                          color: active
-                              ? _roomCyan
-                              : roleColor ??
-                                    accent.withValues(
-                                      alpha: person == null ? 0.45 : 0.9,
-                                    ),
-                          width: active ? 2.6 : 1.2,
-                        ),
-                        boxShadow: active
-                            ? [
-                                BoxShadow(
-                                  color: _roomCyan.withValues(alpha: .35),
-                                  blurRadius: 14,
-                                  spreadRadius: 2,
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: person == null
-                          ? Icon(
-                              locked
-                                  ? Icons.lock_outline_rounded
-                                  : Icons.add_rounded,
-                              color: accent.withValues(alpha: .72),
-                              size: special ? 28 : (compact ? 18 : 23),
+                        boxShadow: [
+                          if (active)
+                            BoxShadow(
+                              color: _roomCyan.withValues(alpha: .48),
+                              blurRadius: 16,
+                              spreadRadius: 2,
                             )
-                          : Opacity(
-                              opacity: m == null ? 0.5 : 1,
-                              child: MediaQuery.withNoTextScaling(
-                                child: AccountAvatar(person, size: size),
+                          else if (tier == _SeatTier.royal)
+                            BoxShadow(
+                              color: const Color(0xFFE5B35C).withValues(
+                                alpha: .36,
                               ),
+                              blurRadius: 18,
+                              spreadRadius: 1,
+                            )
+                          else if (tier == _SeatTier.vipGold)
+                            BoxShadow(
+                              color: const Color(0xFFE5B35C).withValues(
+                                alpha: .26,
+                              ),
+                              blurRadius: 12,
+                              spreadRadius: .5,
                             ),
-                    ),
-                    if (owner)
-                      Positioned(
-                        top: 0,
-                        right: 0,
-                        child: Icon(
-                          Icons.workspace_premium_rounded,
-                          size: 20,
-                          color: accent,
+                        ],
+                      ),
+                      child: CustomPaint(
+                        painter: _RoyalSeatFramePainter(
+                          tier: tier,
+                          speaking: active,
+                          roleColor: roleColor,
                         ),
-                      )
-                    else if (roleColor != null)
+                        child: Center(
+                          child: person == null
+                              ? Icon(
+                                  locked
+                                      ? Icons.lock_outline_rounded
+                                      : Icons.mic_rounded,
+                                  color: locked
+                                      ? _roomPink.withValues(alpha: .88)
+                                      : micIconColor,
+                                  size: switch (tier) {
+                                    _SeatTier.royal => frameSize * 0.36,
+                                    _SeatTier.vipGold => frameSize * 0.40,
+                                    _SeatTier.silverGold => frameSize * 0.42,
+                                  },
+                                )
+                              : Opacity(
+                                  opacity: m == null ? 0.52 : 1,
+                                  child: ClipOval(
+                                    child: MediaQuery.withNoTextScaling(
+                                      child: AccountAvatar(
+                                        person,
+                                        size: innerDiameter,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ),
+                    if (!owner && roleColor != null)
                       Positioned(
                         top: 0,
                         right: 0,
@@ -549,10 +585,21 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                       Positioned(
                         top: 0,
                         left: 0,
-                        child: Icon(
-                          locked ? Icons.lock : Icons.mic_off,
-                          color: _roomPink,
-                          size: compact ? 13 : 16,
+                        child: Container(
+                          padding: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF141822),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: _roomPink.withValues(alpha: .7),
+                              width: .8,
+                            ),
+                          ),
+                          child: Icon(
+                            locked ? Icons.lock : Icons.mic_off,
+                            color: _roomPink,
+                            size: compact ? 10 : 12,
+                          ),
                         ),
                       ),
                     if (m != null)
@@ -569,7 +616,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                             c.audio?.openMics.contains(m.identity) == true
                                 ? Icons.mic
                                 : Icons.mic_off,
-                            size: compact ? 10 : 12,
+                            size: compact ? 9.5 : 11.5,
                             color: m.micAllowed ? _roomCyan : _roomPink,
                           ),
                         ),
@@ -578,25 +625,29 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                       const Positioned(
                         bottom: 0,
                         left: 0,
-                        child: Icon(Icons.lock, size: 14, color: _roomGold),
+                        child: Icon(Icons.lock, size: 13, color: _roomGold),
                       ),
                   ],
                 ),
               ),
-              const SizedBox(height: 3),
-              Text(
-                person?.displayName ??
-                    (index == -2 ? 'جنب المالك' : '${index + 1}'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: special ? 12 : (compact ? 9.5 : 10.5),
-                  fontWeight: person == null ? FontWeight.w500 : FontWeight.w700,
-                  color: Colors.white.withValues(
-                    alpha: person == null ? 0.65 : 0.96,
+              if (person != null || special || locked || muted) ...[
+                const SizedBox(height: 2),
+                Text(
+                  person?.displayName ??
+                      (index == -2 ? 'مقعد المرافق' : '${index + 1}'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: special ? 11.5 : (compact ? 9 : 10),
+                    fontWeight: person == null
+                        ? FontWeight.w500
+                        : FontWeight.w700,
+                    color: Colors.white.withValues(
+                      alpha: person == null ? 0.68 : 0.96,
+                    ),
                   ),
                 ),
-              ),
+              ],
               if (person != null && !compact) CharismaBadge(person.identity),
               if (locked || muted)
                 Text(
@@ -612,7 +663,11 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                       : 'مقعد جنب المالك',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 9.5, color: accent),
+                  style: const TextStyle(
+                    fontSize: 9.5,
+                    color: Color(0xFFF3D48B),
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
             ],
           ),
@@ -621,190 +676,288 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
     );
   }
 
+  /// Builds a split 2 + aisle + 2 row of upper VIP gold seats matching the
+  /// reference royal layout.
+  Widget _vipSplitRow(
+    VoiceRoom r,
+    List<int> indices, {
+    required double seatSize,
+    required bool compact,
+  }) {
+    final left = indices.take(2).toList();
+    final right = indices.skip(2).take(2).toList();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var i = 0; i < left.length; i++) ...[
+            if (i > 0) SizedBox(width: compact ? 8 : 12),
+            Flexible(
+              child: seat(
+                r,
+                left[i],
+                tierOverride: _SeatTier.vipGold,
+                avatarSize: seatSize,
+              ),
+            ),
+          ],
+          if (right.isNotEmpty) SizedBox(width: compact ? 18 : 34),
+          for (var i = 0; i < right.length; i++) ...[
+            if (i > 0) SizedBox(width: compact ? 8 : 12),
+            Flexible(
+              child: seat(
+                r,
+                right[i],
+                tierOverride: _SeatTier.vipGold,
+                avatarSize: seatSize,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Builds a lower silver-champagne seat row grouped into pairs (2 + 2 + 2
+  /// for 6 seats, 2 + 2 for 4 seats, or 2 symmetrically spaced seats).
+  Widget _lowerClusteredRow(
+    VoiceRoom r,
+    List<int> indices, {
+    required double seatSize,
+    required bool compact,
+  }) {
+    if (indices.length == 2) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(
+              child: seat(
+                r,
+                indices[0],
+                tierOverride: _SeatTier.silverGold,
+                avatarSize: seatSize,
+              ),
+            ),
+            SizedBox(width: compact ? 28 : 64),
+            Flexible(
+              child: seat(
+                r,
+                indices[1],
+                tierOverride: _SeatTier.silverGold,
+                avatarSize: seatSize,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    final pairs = <List<int>>[];
+    for (var i = 0; i < indices.length; i += 2) {
+      pairs.add(indices.sublist(i, math.min(i + 2, indices.length)));
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var p = 0; p < pairs.length; p++) ...[
+            if (p > 0)
+              SizedBox(
+                width: pairs.length == 2
+                    ? (compact ? 24 : 44)
+                    : (compact ? 10 : 18),
+              ),
+            for (var j = 0; j < pairs[p].length; j++) ...[
+              if (j > 0) SizedBox(width: compact ? 4 : 7),
+              Flexible(
+                child: seat(
+                  r,
+                  pairs[p][j],
+                  tierOverride: _SeatTier.silverGold,
+                  avatarSize: seatSize,
+                ),
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget stage(VoiceRoom r, {double? maxGridHeight}) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 12),
+    padding: const EdgeInsets.symmetric(horizontal: 10),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         LayoutBuilder(
           builder: (context, box) {
-            final showCenter =
-                box.maxWidth >= 310 &&
-                MediaQuery.textScalerOf(context).scale(14) <= 20;
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  Flexible(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 126),
-                      child: seat(r, -1, special: true),
-                    ),
-                  ),
-                  if (showCenter)
-                    Expanded(
-                      child: Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 6),
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 10,
-                          horizontal: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(20),
-                          color: Colors.black.withValues(alpha: .18),
-                          border: Border.all(
-                            color: _roomAccent(r).withValues(alpha: .35),
-                          ),
-                        ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Column(
-                            children: [
-                              const Text(
-                                'TOMI',
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  letterSpacing: 4.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: _roomCyan,
-                                  shadows: [
-                                    Shadow(color: _roomCyan, blurRadius: 12),
-                                  ],
-                                ),
-                              ),
-                              Text(
-                                r.advanced
-                                    ? 'المستوى ${r.level ?? 1} • ${r.seatCount} مقعد'
-                                    : 'VOICE CLUB',
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  color: _roomGold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (r.companionEnabled)
-                    Flexible(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 112),
-                        child: seat(r, -2, special: true),
-                      ),
-                    ),
-                ],
-              ),
-            );
-          },
-        ),
-        LayoutBuilder(
-          builder: (context, box) {
             final enlarged = MediaQuery.textScalerOf(context).scale(14) > 20;
-            final count = r.seatCount;
-            final columns = enlarged
-                ? 2
-                : count >= 18
-                ? (box.maxWidth >= 370 ? 6 : 4)
-                : count == 10
-                ? (box.maxWidth >= 350 ? 5 : 4)
-                : 4;
-            final avatarSize = enlarged
-                ? 44.0
-                : columns >= 6
-                ? 34.0
-                : columns == 5
-                ? 40.0
-                : count <= 4
+            final compact = box.maxWidth < 340;
+            final royalSize = enlarged
+                ? 68.0
+                : compact
+                ? 72.0
+                : 84.0;
+            final vipSize = enlarged
                 ? 52.0
+                : compact
+                ? 54.0
+                : 62.0;
+            final lowerSize = enlarged
+                ? 42.0
+                : compact
+                ? 38.0
                 : 44.0;
-            final grid = Column(
+            final count = r.seatCount;
+            final upperCount = math.min(count, 8);
+            final lowerCount = math.max(0, count - 8);
+
+            // Partition lower seats into 6-seat rows (3 pairs) and a balanced
+            // final row (2 or 4 seats), matching the reference design.
+            final lowerRows = <List<int>>[];
+            var cursor = 8;
+            while (cursor < count) {
+              final remaining = count - cursor;
+              final take = enlarged
+                  ? math.min(2, remaining)
+                  : remaining >= 6
+                  ? 6
+                  : remaining;
+              lowerRows.add([for (var i = 0; i < take; i++) cursor + i]);
+              cursor += take;
+            }
+
+            final upperRows = <List<int>>[];
+            for (var start = 0; start < upperCount; start += enlarged ? 2 : 4) {
+              final end = math.min(start + (enlarged ? 2 : 4), upperCount);
+              upperRows.add([for (var i = start; i < end; i++) i]);
+            }
+
+            final stageContent = Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                for (var row = 0; row < (count / columns).ceil(); row++)
-                  Padding(
-                    padding: EdgeInsets.only(top: columns >= 6 ? 4 : 6),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        if (columns == 4 && count <= 12)
-                          Positioned(
-                            top: avatarSize * .55,
-                            left: 0,
-                            right: 0,
-                            child: CustomPaint(
-                              size: Size(box.maxWidth, 12),
-                              painter: _SeatWaves(
-                                color: _roomAccent(r).withValues(alpha: .3),
-                                active: r.members.any(
-                                  (m) =>
-                                      m.seat != null &&
-                                      m.seat! >= 0 &&
-                                      c.audio?.speakers.contains(m.identity) ==
-                                          true,
-                                ),
-                              ),
+                // Tier 1: Dual Ornate Royal Crowned VIP Seats (Owner & Companion)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 4),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Flexible(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: r.companionEnabled ? 132 : 160,
+                          ),
+                          child: seat(
+                            r,
+                            -1,
+                            special: true,
+                            tierOverride: _SeatTier.royal,
+                            avatarSize: royalSize,
+                          ),
+                        ),
+                      ),
+                      if (r.companionEnabled) ...[
+                        SizedBox(width: compact ? 14 : 24),
+                        Flexible(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 132),
+                            child: seat(
+                              r,
+                              -2,
+                              special: true,
+                              tierOverride: _SeatTier.royal,
+                              avatarSize: royalSize,
                             ),
                           ),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            for (var col = 0; col < columns; col++)
-                              Expanded(
-                                child: row * columns + col < count
-                                    ? seat(
-                                        r,
-                                        row * columns + col,
-                                        avatarSize: avatarSize,
-                                      )
-                                    : const SizedBox(),
-                              ),
-                          ],
                         ),
                       ],
-                    ),
+                    ],
+                  ),
+                ),
+                // Tier 2: Upper VIP Gold Seats (up to 8 seats in 2+2 split rows)
+                for (final rowIndices in upperRows)
+                  _vipSplitRow(
+                    r,
+                    rowIndices,
+                    seatSize: vipSize,
+                    compact: compact,
+                  ),
+                // Tier 3: Lower Silver-Champagne Seats (6 per row in 3 pairs)
+                if (lowerCount > 0) const SizedBox(height: 6),
+                for (final rowIndices in lowerRows)
+                  _lowerClusteredRow(
+                    r,
+                    rowIndices,
+                    seatSize: lowerSize,
+                    compact: compact,
                   ),
               ],
             );
-            if (maxGridHeight != null && count > 10) {
+
+            if (maxGridHeight != null && count > 8) {
               return ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: maxGridHeight),
-                child: SingleChildScrollView(child: grid),
+                child: SingleChildScrollView(child: stageContent),
               );
             }
-            return grid;
+            return stageContent;
           },
         ),
         if (r.announcement.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 6),
+            padding: const EdgeInsets.only(top: 8),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: .22),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: _roomGold.withValues(alpha: .22),
+                gradient: LinearGradient(
+                  colors: [
+                    const Color(0xFF1A1E2A).withValues(alpha: .88),
+                    const Color(0xFF111520).withValues(alpha: .92),
+                  ],
                 ),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: const Color(0xFFD9A74A).withValues(alpha: .55),
+                  width: 1,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFE5B35C).withValues(alpha: .12),
+                    blurRadius: 10,
+                  ),
+                ],
               ),
               child: Row(
                 children: [
                   const Icon(
-                    Icons.campaign_outlined,
-                    size: 16,
-                    color: _roomGold,
+                    Icons.campaign_rounded,
+                    size: 18,
+                    color: Color(0xFFF3D48B),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      r.announcement,
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          const TextSpan(
+                            text: 'إشعار عام: ',
+                            style: TextStyle(
+                              color: Color(0xFFF3D48B),
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          TextSpan(text: r.announcement),
+                        ],
+                      ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 11,
-                        color: Color(0xffe1ecff),
+                        fontSize: 11.5,
+                        color: Color(0xFFF8FAFC),
                       ),
                     ),
                   ),
@@ -842,22 +995,27 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                   Expanded(
                     child: InkWell(
                       onTap: info,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(22),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
+                          horizontal: 10,
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: .24),
-                          borderRadius: BorderRadius.circular(16),
+                          gradient: LinearGradient(
+                            colors: [
+                              const Color(0xFF1A1D29).withValues(alpha: .9),
+                              const Color(0xFF10131C).withValues(alpha: .92),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(22),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: .08),
+                            color: const Color(0xFFD9A74A).withValues(alpha: .55),
                           ),
                         ),
                         child: Row(
                           children: [
-                            _RoomPicture(r: r, size: 36),
+                            _RoomPicture(r: r, size: 34),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Column(
@@ -896,7 +1054,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                                         '${r.memberCount} حاضر${r.passwordRequired ? ' 🔒' : ''}',
                                         style: const TextStyle(
                                           fontSize: 10,
-                                          color: Color(0xffb8d0ef),
+                                          color: Color(0xFFF3D48B),
                                         ),
                                       ),
                                     ],
@@ -1275,11 +1433,44 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
               Row(
                 children: [
                   _roomTool(Icons.grid_view_rounded, 'وظائف الغرفة', tools),
-                  _roomTool(
-                    Icons.card_giftcard_rounded,
-                    'الهدايا',
-                    () => gifts(),
-                    color: _roomPink,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: Tooltip(
+                      message: 'الهدايا',
+                      child: InkWell(
+                        onTap: () => gifts(),
+                        customBorder: const CircleBorder(),
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [Color(0xFF2B2216), Color(0xFF141720)],
+                            ),
+                            border: Border.all(
+                              color: const Color(0xFFF3D48B),
+                              width: 1.4,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFE5B35C).withValues(
+                                  alpha: .36,
+                                ),
+                                blurRadius: 10,
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.card_giftcard_rounded,
+                            size: 20,
+                            color: Color(0xFFF6D98E),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                   if (!r.imagesDisabled)
                     _roomTool(
@@ -1304,14 +1495,14 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                         counterText: '',
                         hintText: r.chatDisabled && !c.manage
                             ? 'الدردشة مقفلة'
-                            : 'اكتب رسالة للغرفة…',
+                            : 'اكتب رسالة…',
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 10,
                         ),
                         filled: true,
-                        fillColor: TomiColors.raised.withValues(alpha: .85),
+                        fillColor: const Color(0xFF161A25).withValues(alpha: .92),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(22),
                           borderSide: BorderSide.none,
@@ -1319,7 +1510,13 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(22),
                           borderSide: BorderSide(
-                            color: TomiColors.border.withValues(alpha: .5),
+                            color: const Color(0xFFD9A74A).withValues(alpha: .42),
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(22),
+                          borderSide: const BorderSide(
+                            color: Color(0xFFF3D48B),
                           ),
                         ),
                         suffixIcon: IconButton(
@@ -1333,7 +1530,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                                 ? Icons.refresh_rounded
                                 : Icons.send_rounded,
                             size: 17,
-                            color: _roomCyan,
+                            color: const Color(0xFFF3D48B),
                           ),
                         ),
                       ),
@@ -1467,7 +1664,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                                       children: [
                                         stage(
                                           r,
-                                          maxGridHeight: box.maxHeight * .44,
+                                          maxGridHeight: box.maxHeight * .58,
                                         ),
                                         Expanded(child: events(r)),
                                       ],
@@ -1600,56 +1797,274 @@ class _RoomStars extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rng = math.Random(84),
-        p = Paint()..color = Colors.white.withValues(alpha: .12);
-    for (var i = 0; i < 55; i++)
+        p = Paint()..color = const Color(0xFFF6D98E).withValues(alpha: .14);
+    for (var i = 0; i < 42; i++)
       canvas.drawCircle(
         Offset(rng.nextDouble() * size.width, rng.nextDouble() * size.height),
-        rng.nextDouble() * 1.6 + .4,
+        rng.nextDouble() * 1.3 + .4,
         p,
       );
-    final path = Path()
-      ..moveTo(0, size.height * .78)
-      ..quadraticBezierTo(
-        size.width * .4,
-        size.height * .71,
-        size.width,
-        size.height * .88,
-      )
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(
-      path,
-      Paint()..color = const Color(0xff07144a).withValues(alpha: .27),
-    );
+    final glow = Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(0, -.75),
+        radius: .9,
+        colors: [
+          const Color(0xFFE5B35C).withValues(alpha: .12),
+          Colors.transparent,
+        ],
+      ).createShader(Offset.zero & size);
+    canvas.drawRect(Offset.zero & size, glow);
   }
 
   @override
   bool shouldRepaint(covariant _RoomStars oldDelegate) => false;
 }
 
-class _SeatWaves extends CustomPainter {
-  _SeatWaves({required this.color, required this.active});
-  final Color color;
-  final bool active;
+enum _SeatTier { royal, vipGold, silverGold }
+
+/// Paints the three luxury obsidian-and-metallic circular seat medallions:
+/// - [royal]: large ornate filigree gold ring with a 12-o'clock royal crown
+///   and 6-o'clock diamond flourish (Owner & Companion seats).
+/// - [vipGold]: luminous double-bevel warm gold medallion (upper 8 VIP seats).
+/// - [silverGold]: sleek metallic platinum-champagne medallion (lower seats).
+class _RoyalSeatFramePainter extends CustomPainter {
+  const _RoyalSeatFramePainter({
+    required this.tier,
+    required this.speaking,
+    this.roleColor,
+  });
+
+  final _SeatTier tier;
+  final bool speaking;
+  final Color? roleColor;
+
   @override
-  void paint(Canvas c, Size s) {
-    final p = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1;
-    for (final center in [s.width * .25, s.width * .75]) {
-      final path = Path()..moveTo(center - 13, 6);
-      for (var x = -13; x <= 13; x++)
-        path.lineTo(
-          center + x,
-          6 + (active ? math.sin(x * 1.1) * (13 - x.abs()) * .6 : 0),
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final r = math.min(size.width, size.height) / 2;
+    final rect = Rect.fromCircle(center: center, radius: r);
+
+    // 1. Dark glossy obsidian base fill.
+    final basePaint = Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(-.25, -.35),
+        radius: 1.05,
+        colors: switch (tier) {
+          _SeatTier.royal => const [
+            Color(0xFF2E2A22),
+            Color(0xFF151720),
+            Color(0xFF0A0C13),
+          ],
+          _SeatTier.vipGold => const [
+            Color(0xFF292620),
+            Color(0xFF141720),
+            Color(0xFF0B0E16),
+          ],
+          _SeatTier.silverGold => const [
+            Color(0xFF252831),
+            Color(0xFF141822),
+            Color(0xFF0B0E16),
+          ],
+        },
+      ).createShader(rect);
+    canvas.drawCircle(center, r * .97, basePaint);
+
+    // 2. Diagonal glass sheen highlight inside the inner circle.
+    final innerR = tier == _SeatTier.royal ? r * .72 : r * .82;
+    canvas.save();
+    canvas.clipPath(
+      Path()..addOval(Rect.fromCircle(center: center, radius: innerR)),
+    );
+    final sheen = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Colors.white.withValues(alpha: .16),
+          Colors.white.withValues(alpha: .03),
+          Colors.transparent,
+        ],
+      ).createShader(Rect.fromCircle(center: center, radius: innerR));
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(center.dx - innerR * .18, center.dy - innerR * .34),
+        width: innerR * 1.7,
+        height: innerR * 1.15,
+      ),
+      sheen,
+    );
+    canvas.restore();
+
+    final goldSweep = const SweepGradient(
+      colors: [
+        Color(0xFFFFF1BC),
+        Color(0xFFD4A24A),
+        Color(0xFF8C6324),
+        Color(0xFFFFE596),
+        Color(0xFFC6913B),
+        Color(0xFFFFF1BC),
+      ],
+    ).createShader(rect);
+
+    final silverSweep = const SweepGradient(
+      colors: [
+        Color(0xFFEDE6DA),
+        Color(0xFFA79D8E),
+        Color(0xFF5D564D),
+        Color(0xFFDFD5C5),
+        Color(0xFF8B8275),
+        Color(0xFFEDE6DA),
+      ],
+    ).createShader(rect);
+
+    final activeStroke = speaking
+        ? (Paint()
+            ..color = _roomCyan
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = r * .07)
+        : null;
+
+    if (tier == _SeatTier.royal) {
+      // Outer metallic gold ring.
+      canvas.drawCircle(
+        center,
+        r * .96,
+        Paint()
+          ..shader = goldSweep
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = r * .055,
+      );
+
+      // Filigree ornamental lattice band between outer & inner rings.
+      final bandR = r * .85;
+      final filigreePaint = Paint()
+        ..color = const Color(0xFFE7BD6C).withValues(alpha: .72)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(1.0, r * .026);
+      const segments = 20;
+      for (var i = 0; i < segments; i++) {
+        final a1 = (i * 2 * math.pi) / segments;
+        final aMid = ((i + .5) * 2 * math.pi) / segments;
+        final a2 = ((i + 1) * 2 * math.pi) / segments;
+        // Skip tiny top crown & bottom diamond notches so they stand out cleanly.
+        if ((aMid - 1.5 * math.pi).abs() < .24 ||
+            (aMid - 0.5 * math.pi).abs() < .20) {
+          continue;
+        }
+        final p1 = Offset(
+          center.dx + math.cos(a1) * (bandR - r * .055),
+          center.dy + math.sin(a1) * (bandR - r * .055),
         );
-      c.drawPath(path, p);
+        final pm = Offset(
+          center.dx + math.cos(aMid) * (bandR + r * .055),
+          center.dy + math.sin(aMid) * (bandR + r * .055),
+        );
+        final p2 = Offset(
+          center.dx + math.cos(a2) * (bandR - r * .055),
+          center.dy + math.sin(a2) * (bandR - r * .055),
+        );
+        final wave = Path()
+          ..moveTo(p1.dx, p1.dy)
+          ..quadraticBezierTo(pm.dx, pm.dy, p2.dx, p2.dy);
+        canvas.drawPath(wave, filigreePaint);
+      }
+
+      // Inner thick metallic gold bevel ring.
+      canvas.drawCircle(
+        center,
+        r * .74,
+        Paint()
+          ..shader = goldSweep
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = r * .06,
+      );
+
+      // Tiny 3-point royal crown engraved at 12 o'clock.
+      final crownY = center.dy - r * .83;
+      final cw = r * .24;
+      final ch = r * .13;
+      final crown = Path()
+        ..moveTo(center.dx - cw / 2, crownY + ch * .4)
+        ..lineTo(center.dx - cw * .42, crownY - ch * .5)
+        ..lineTo(center.dx - cw * .16, crownY + ch * .05)
+        ..lineTo(center.dx, crownY - ch * .7)
+        ..lineTo(center.dx + cw * .16, crownY + ch * .05)
+        ..lineTo(center.dx + cw * .42, crownY - ch * .5)
+        ..lineTo(center.dx + cw / 2, crownY + ch * .4)
+        ..close();
+      canvas.drawPath(
+        crown,
+        Paint()..color = const Color(0xFFFFEBA8),
+      );
+
+      // Tiny golden diamond ornament at 6 o'clock.
+      final dy = center.dy + r * .85;
+      final dr = r * .07;
+      final diamond = Path()
+        ..moveTo(center.dx, dy - dr)
+        ..lineTo(center.dx + dr * .85, dy)
+        ..lineTo(center.dx, dy + dr)
+        ..lineTo(center.dx - dr * .85, dy)
+        ..close();
+      canvas.drawPath(diamond, Paint()..color = const Color(0xFFFFEBA8));
+    } else if (tier == _SeatTier.vipGold) {
+      // Outer bright gold ring.
+      canvas.drawCircle(
+        center,
+        r * .95,
+        Paint()
+          ..shader = goldSweep
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = r * .065,
+      );
+      // Inner gleaming metallic gold bevel ring.
+      canvas.drawCircle(
+        center,
+        r * .81,
+        Paint()
+          ..shader = goldSweep
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = r * .045,
+      );
+    } else {
+      // Sleek silver-champagne outer ring.
+      canvas.drawCircle(
+        center,
+        r * .94,
+        Paint()
+          ..shader = silverSweep
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = r * .075,
+      );
+      // Subtle inner silver rim.
+      canvas.drawCircle(
+        center,
+        r * .80,
+        Paint()
+          ..color = const Color(0xFFD6CEC0).withValues(alpha: .42)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = r * .035,
+      );
+    }
+
+    if (roleColor != null && !speaking) {
+      canvas.drawCircle(
+        center,
+        r * .96,
+        Paint()
+          ..color = roleColor!.withValues(alpha: .72)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = r * .04,
+      );
+    }
+    if (activeStroke != null) {
+      canvas.drawCircle(center, r * .97, activeStroke);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _SeatWaves o) =>
-      o.active != active || o.color != color;
+  bool shouldRepaint(covariant _RoyalSeatFramePainter old) =>
+      old.tier != tier ||
+      old.speaking != speaking ||
+      old.roleColor != roleColor;
 }
