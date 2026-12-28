@@ -317,8 +317,8 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
         };
     final innerDiameter = switch (tier) {
       _SeatTier.royal => frameSize * 0.72,
-      _SeatTier.vipGold => frameSize * 0.78,
-      _SeatTier.silverGold => frameSize * 0.80,
+      _SeatTier.vipGold => frameSize * 0.80,
+      _SeatTier.silverGold => frameSize * 0.82,
     };
     final compact = tier == _SeatTier.silverGold && frameSize <= 48;
     final roleColor = m?.role == 'deputy'
@@ -351,7 +351,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
             mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(
-                width: frameSize + (active ? 18 : 8),
+                width: frameSize + 10,
                 height: frameSize + (special ? 12 : 6),
                 child: Stack(
                   alignment: Alignment.bottomCenter,
@@ -359,7 +359,12 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                   children: [
                     if (active)
                       Positioned.fill(
-                        child: CustomPaint(painter: _SpeakingWavesPainter()),
+                        child: IgnorePointer(
+                          child: _SpeakingMicBubbles(
+                            key: Key('seat-speaking-bubbles-$index'),
+                            tier: tier,
+                          ),
+                        ),
                       ),
                     if (special)
                       const Positioned(
@@ -513,25 +518,58 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                   ],
                 ),
               ),
-              const SizedBox(height: 2),
-              Text(
-                person?.displayName ?? emptyLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: special ? 11 : (compact ? 8.5 : 10),
-                  fontWeight: person == null
-                      ? FontWeight.w600
-                      : FontWeight.w700,
-                  color: special
-                      ? const Color(0xFFF3D48B)
-                      : Colors.white.withValues(
-                          alpha: person == null ? 0.62 : 0.96,
-                        ),
+              const SizedBox(height: 3),
+              if (person != null)
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: frameSize + (special ? 24 : 16),
+                  ),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: compact ? 5 : 7,
+                      vertical: 1.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0E121B).withValues(alpha: .88),
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(
+                        color: active
+                            ? _roomCyan.withValues(alpha: .72)
+                            : special
+                            ? const Color(0xFFD9A74A).withValues(alpha: .52)
+                            : Colors.white.withValues(alpha: .16),
+                        width: .8,
+                      ),
+                    ),
+                    child: Text(
+                      person.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: special ? 10.5 : (compact ? 8.5 : 9.5),
+                        fontWeight: FontWeight.w700,
+                        color: special
+                            ? const Color(0xFFFDE6A2)
+                            : Colors.white.withValues(alpha: .96),
+                        height: 1.15,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                Text(
+                  emptyLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: special ? 10.5 : (compact ? 8.5 : 9.5),
+                    fontWeight: FontWeight.w600,
+                    color: special
+                        ? const Color(0xFFF3D48B).withValues(alpha: .88)
+                        : Colors.white.withValues(alpha: .60),
+                  ),
                 ),
-              ),
-              if (person != null && !compact && !special)
-                CharismaBadge(person.identity),
               if (locked || muted)
                 Text(
                   locked ? 'مغلق' : 'مكتوم',
@@ -1967,26 +2005,111 @@ class _SeatReactionBubble extends StatelessWidget {
   );
 }
 
-class _SpeakingWavesPainter extends CustomPainter {
+class _SpeakingMicBubbles extends StatefulWidget {
+  const _SpeakingMicBubbles({super.key, required this.tier});
+  final _SeatTier tier;
+
+  @override
+  State<_SpeakingMicBubbles> createState() => _SpeakingMicBubblesState();
+}
+
+class _SpeakingMicBubblesState extends State<_SpeakingMicBubbles>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    builder: (context, _) => CustomPaint(
+      painter: _SpeakingBubblesPainter(
+        progress: _controller.value,
+        royal: widget.tier == _SeatTier.royal,
+      ),
+    ),
+  );
+}
+
+class _SpeakingBubblesPainter extends CustomPainter {
+  const _SpeakingBubblesPainter({
+    required this.progress,
+    required this.royal,
+  });
+
+  final double progress;
+  final bool royal;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final c = Offset(size.width / 2, size.height / 2 + 2);
-    final baseR = math.min(size.width, size.height) * .45;
-    for (final i in [0, 1]) {
-      final r = baseR + 4 + i * 5;
+    final frameRadius = (size.width - 10) / 2;
+    final center = Offset(size.width / 2, size.height - frameRadius);
+
+    // 1. Two pulsing concentric ripple rings expanding outward from the mic rim.
+    for (var i = 0; i < 2; i++) {
+      final t = (progress + i * 0.5) % 1.0;
+      final r = frameRadius + 1.5 + t * 14.5;
+      final alpha = (1.0 - t) * (i == 0 ? 0.68 : 0.52);
+      final ringColor = i == 0
+          ? const Color(0xFFF6D98E)
+          : const Color(0xFF38BDF8);
       final p = Paint()
-        ..color = const Color(0xFFF3C969).withValues(alpha: i == 0 ? .72 : .38)
+        ..color = ringColor.withValues(alpha: alpha)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6
-        ..strokeCap = StrokeCap.round;
-      final rect = Rect.fromCircle(center: c, radius: r);
-      canvas.drawArc(rect, -0.52, 1.04, false, p);
-      canvas.drawArc(rect, math.pi - 0.52, 1.04, false, p);
+        ..strokeWidth = 2.0 - t * 0.9;
+      canvas.drawCircle(center, r, p);
+    }
+
+    // 2. Eight floating luminous audio micro-bubbles orbiting & rising around the mic.
+    const bubbleCount = 8;
+    for (var i = 0; i < bubbleCount; i++) {
+      final phase = (progress + i / bubbleCount) % 1.0;
+      final baseAngle = (i * 2 * math.pi / bubbleCount) - math.pi / 2;
+      final driftAngle = baseAngle + math.sin(phase * 2 * math.pi + i) * 0.14;
+      final dist = frameRadius + 2.5 + phase * (royal ? 19.0 : 15.5);
+      final rise = math.pow(phase, 1.35).toDouble() * 4.5;
+      final pos = Offset(
+        center.dx + math.cos(driftAngle) * dist,
+        center.dy + math.sin(driftAngle) * dist - rise,
+      );
+      final bubbleRadius = (1.6 + (i % 3) * 0.75) * (1.0 - phase * 0.42);
+      final alpha = math.sin(phase * math.pi).clamp(0.0, 1.0) * 0.92;
+      final isGold = i.isEven;
+      final color = isGold
+          ? const Color(0xFFF6D98E)
+          : const Color(0xFF38BDF8);
+
+      // Soft outer halo
+      canvas.drawCircle(
+        pos,
+        bubbleRadius * 1.9,
+        Paint()..color = color.withValues(alpha: alpha * 0.24),
+      );
+      // Translucent bubble shell
+      canvas.drawCircle(
+        pos,
+        bubbleRadius,
+        Paint()..color = color.withValues(alpha: alpha * 0.68),
+      );
+      // Tiny specular highlight dot
+      canvas.drawCircle(
+        Offset(pos.dx - bubbleRadius * 0.3, pos.dy - bubbleRadius * 0.3),
+        math.max(0.55, bubbleRadius * 0.36),
+        Paint()..color = Colors.white.withValues(alpha: alpha * 0.9),
+      );
     }
   }
 
   @override
-  bool shouldRepaint(covariant _SpeakingWavesPainter old) => false;
+  bool shouldRepaint(covariant _SpeakingBubblesPainter old) =>
+      old.progress != progress || old.royal != royal;
 }
 
 class _RoomStars extends CustomPainter {

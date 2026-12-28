@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tomi_app/src/accounts/account_api.dart';
 import 'package:tomi_app/src/accounts/account_controller.dart';
+import 'package:tomi_app/src/accounts/account_widgets.dart';
 import 'package:tomi_app/src/voice_rooms/room_badges.dart';
 import 'package:tomi_app/src/voice_rooms/room_controller.dart';
 import 'package:tomi_app/src/voice_rooms/room_screens.dart';
@@ -264,6 +265,24 @@ class RichRoomApi extends RoomFakeApi {
               username: 'noorh',
             ),
           },
+          {
+            'rank': 3,
+            'points': 3200,
+            'user': accountJson(
+              id: 'sup-3',
+              name: 'سجاد البصراوي',
+              username: 'sajjad',
+            ),
+          },
+          {
+            'rank': 4,
+            'points': 1400,
+            'user': accountJson(
+              id: 'sup-4',
+              name: 'مريم ستار',
+              username: 'mariam',
+            ),
+          },
         ],
       };
     }
@@ -289,6 +308,9 @@ class RichRoomApi extends RoomFakeApi {
     }
     if (path.endsWith('/settings')) {
       features.addAll(body!);
+      if (body.containsKey('password')) {
+        features['passwordRequired'] = (body['password'] as String).isNotEmpty;
+      }
       version++;
       return {'room': copy()};
     }
@@ -908,6 +930,198 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
+    'Voice Rooms 2.2: header orbs cap to top 3 while supporters sheet lists all across daily/weekly/all',
+    (tester) async {
+      final (a, c, api, _) = await richRoom(owner: true);
+      addTearDown(a.dispose);
+      api.tierOverride = 'advanced';
+      api.topSupporters = [
+        {
+          'rank': 1,
+          'points': 15000,
+          'user': accountJson(
+            id: 'sup-1',
+            name: 'أبو علي الداعم',
+            username: 'abuali',
+          ),
+        },
+        {
+          'rank': 2,
+          'points': 6000,
+          'user': accountJson(
+            id: 'sup-2',
+            name: 'نور الهدى',
+            username: 'noorh',
+          ),
+        },
+        {
+          'rank': 3,
+          'points': 3200,
+          'user': accountJson(
+            id: 'sup-3',
+            name: 'سجاد البصراوي',
+            username: 'sajjad',
+          ),
+        },
+        {
+          'rank': 4,
+          'points': 1400,
+          'user': accountJson(
+            id: 'sup-4',
+            name: 'مريم ستار',
+            username: 'mariam',
+          ),
+        },
+      ];
+      api.version++;
+      await c.tick();
+
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(roomApp(VoiceRoomPage(controller: c)));
+      await tester.pumpAndSettle();
+
+      final orbsAvatars = find.descendant(
+        of: find.byKey(const Key('room-supporter-orbs')),
+        matching: find.byType(AccountAvatar),
+      );
+      expect(orbsAvatars, findsNWidgets(3));
+      expect(find.text('أبرز 3'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('room-supporter-orbs')));
+      await tester.pumpAndSettle();
+      expect(find.text('داعمو الغرفة'), findsOneWidget);
+      expect(find.text('جميع الداعمين (4)'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('مريم ستار'),
+        180,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('مريم ستار'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('supporters-tab-weekly')));
+      await tester.pumpAndSettle();
+      expect(find.text('هذا الأسبوع'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('supporters-tab-all')));
+      await tester.pumpAndSettle();
+      expect(find.text('كل الأوقات'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
+    'Voice Rooms 2.2: speaking bubbles appear around mic ONLY while speaking and disappear when silent',
+    (tester) async {
+      final (a, c, api, audio) = await richRoom(owner: true);
+      addTearDown(a.dispose);
+      api.tierOverride = 'advanced';
+      api.version++;
+      await c.tick();
+
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(roomApp(VoiceRoomPage(controller: c)));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('room-seat--1')),
+          matching: find.byType(AccountAvatar),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('seat-speaking-bubbles--1')), findsNothing);
+
+      // Start speaking -> bubbles appear and animate cleanly
+      audio.speakers = {'my-identity'};
+      c.notify();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byKey(const Key('seat-speaking-bubbles--1')), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(tester.takeException(), isNull);
+
+      // Stop speaking -> bubbles unmount immediately and pumpAndSettle completes
+      audio.speakers = {};
+      c.notify();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('seat-speaking-bubbles--1')), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
+    'Voice Rooms 2.2: redesigned RoomSettingsPage edits photo preset, name, description, password, and text chat without overflow',
+    (tester) async {
+      final (a, c, api, _) = await richRoom(owner: true);
+      addTearDown(a.dispose);
+      api.tierOverride = 'advanced';
+      api.version++;
+      await c.tick();
+
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(roomApp(RoomSettingsPage(controller: c)));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('room-settings-hero')), findsOneWidget);
+
+      // 1. Change room photo preset to crown
+      await tester.tap(find.text('صورة الغرفة'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('room-photo-preset-crown')));
+      await tester.pumpAndSettle();
+      expect(api.features['picture'], 'crown');
+
+      // 2. Edit room description / announcement
+      await tester.tap(find.text('وصف وإشعار الغرفة'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'أهلاً بكم بالروم الملكي');
+      await tester.tap(find.text('حفظ'));
+      await tester.pumpAndSettle();
+      expect(api.features['announcement'], 'أهلاً بكم بالروم الملكي');
+
+      // 3. Enable room password & confirm status updates
+      final passSwitch = find.widgetWithText(
+        SwitchListTile,
+        'كلمة مرور الغرفة',
+      );
+      await tester.scrollUntilVisible(passSwitch, 240);
+      await tester.ensureVisible(passSwitch);
+      await tester.pumpAndSettle();
+      await tester.tap(passSwitch);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '5566');
+      await tester.tap(find.text('حفظ'));
+      await tester.pumpAndSettle();
+      expect(api.features['passwordRequired'], true);
+      expect(find.text('تغيير كلمة المرور'), findsOneWidget);
+
+      // 4. Confirm zero overflow at compact 320x760 scale 2.0
+      tester.view.physicalSize = const Size(320, 760);
+      await tester.pumpWidget(
+        roomApp(
+          RoomSettingsPage(key: const ValueKey('settings-compact'), controller: c),
+          scale: 2,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('room-settings-hero')), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('تغيير كلمة المرور'),
+        220,
+      );
+      expect(find.text('تغيير كلمة المرور'), findsOneWidget);
+      expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     },
   );
