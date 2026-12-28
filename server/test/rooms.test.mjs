@@ -435,3 +435,59 @@ test('Voice Rooms 2.0: 16-gift luxury catalog, daily tasks & treasure chests, se
  assert.equal(dupPacket.data.alreadyClaimed,true);
  assert.equal(dupPacket.data.wallet.coins,peerAfterCoins);
 });
+
+test('Voice Rooms 2.1: daily room XP breakdown, red packet XP, levelRemaining, and hourly stay XP once per hour',async t=>{
+ const api=await fixture(t);
+ const owner=await api.register('xp21_owner'),peer=await api.register('xp21_peer');
+ const r=await api.create(owner);
+ await api.act(owner,r,'join');
+ const peerJoin=await api.act(peer,r,'join');
+ const peerId=peerJoin.data.connection.identity;
+ await api.db.query('UPDATE tomi_room_wallets SET coins=2000 WHERE user_id IN (?,?)',[owner.user.id,peer.user.id]);
+
+ // Gift (300 coins = 60 XP) + Red Packet (100 coins = 20 XP) = 80 XP total.
+ assert.equal((await api.act(peer,r,'gift',{requestId:randomUUID(),recipientId:owner.user.id,giftId:'bow',quantity:1})).status,200);
+ assert.equal((await api.act(peer,r,'red-packet',{requestId:randomUUID(),coins:100,slots:2})).status,200);
+ let snap=await api.get(peer,r);
+ assert.equal(snap.levelXp,80);
+ assert.equal(snap.levelRemaining,4920);
+ assert.equal(snap.features.todayGiftXp,80);
+ assert.equal(snap.features.myTodayGiftXp,80);
+ assert.equal(snap.features.todayStayXp,0);
+ assert.equal(snap.features.todayGiftMax,120000);
+ assert.equal(snap.features.todayStayMax,5000);
+ assert.equal(snap.features.todayMaxXp,125000);
+ assert.equal(snap.features.todayXp,80);
+ assert.equal(snap.features.level,undefined);
+ assert.equal(snap.features.xp,undefined);
+
+ // Simulate 5 minutes stay in the same Baghdad hour for regular member (grants 5 XP once).
+ const tenSecAgo=new Date(Date.now()-10000).toISOString();
+ await api.db.query('UPDATE tomi_room_stay_xp SET hour_seconds=295,last_tick_at=?,awarded_in_hour=0 WHERE room_id=? AND user_id=?',[tenSecAgo,r.id,peer.user.id]);
+ assert.equal((await api.act(peer,r,'heartbeat',{identity:peerId})).status,200);
+ snap=await api.get(peer,r);
+ assert.equal(snap.features.todayStayXp,5);
+ assert.equal(snap.features.myTodayStayXp,5);
+ assert.equal(snap.features.todayXp,85);
+ assert.equal(snap.levelXp,85);
+ assert.equal(snap.levelRemaining,4915);
+
+ // Second heartbeat inside the same hour must not double-grant stay XP.
+ await api.db.query('UPDATE tomi_room_stay_xp SET last_tick_at=? WHERE room_id=? AND user_id=?',[tenSecAgo,r.id,peer.user.id]);
+ assert.equal((await api.act(peer,r,'heartbeat',{identity:peerId})).status,200);
+ snap=await api.get(peer,r);
+ assert.equal(snap.features.todayStayXp,5);
+ assert.equal(snap.levelXp,85);
+
+ // VIP owner gets 10 XP for 5 minutes stay in the same hour.
+ const ownerSnap=await api.get(owner,r);
+ const ownerIdentity=ownerSnap.members.find(m=>m.user.id===owner.user.id).identity;
+ await api.db.query('UPDATE tomi_room_stay_xp SET hour_seconds=295,last_tick_at=?,awarded_in_hour=0 WHERE room_id=? AND user_id=?',[tenSecAgo,r.id,owner.user.id]);
+ assert.equal((await api.act(owner,r,'heartbeat',{identity:ownerIdentity})).status,200);
+ snap=await api.get(owner,r);
+ assert.equal(snap.features.todayStayXp,15);
+ assert.equal(snap.features.myTodayStayXp,10);
+ assert.equal(snap.features.todayXp,95);
+ assert.equal(snap.levelXp,95);
+});
+

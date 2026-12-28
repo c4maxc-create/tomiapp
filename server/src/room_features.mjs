@@ -7,6 +7,8 @@ import {uploadWithDigest} from './media_intents.mjs';
 import {advancedLevelSpecs,charismaRatio,giftCatalog,isRoomStaff,roleRank,roomBackgroundCatalog,welcomeCoins,dailyCoins} from './room_catalog.mjs';
 const now=(delta=0)=>new Date(Date.now()+delta).toISOString();
 const baghdadDay=(ms=Date.now())=>new Date(ms+3*3600000).toISOString().slice(0,10);
+const baghdadHour=(ms=Date.now())=>new Date(ms+3*3600000).toISOString().slice(0,13);
+const dailyStayXpCap=5000,dailyGiftXpCap=120000,dailyTotalXpCap=125000;
 const dailyChestSpecs=Object.freeze([
  {index:0,requiredSeconds:60,rewardCoins:15},
  {index:1,requiredSeconds:300,rewardCoins:25},
@@ -47,12 +49,35 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
   await db.query('INSERT INTO tomi_room_daily_tasks(user_id,day,last_tick_at) VALUES(?,?,?) ON CONFLICT(user_id,day) DO NOTHING',[userId,day,now()]);
   return (await db.query('SELECT * FROM tomi_room_daily_tasks WHERE user_id=? AND day=?',[userId,day])).rows[0];
  }
- async function tickStay(db,userId){
+ async function tickStay(db,userId,r=null){
   const day=baghdadDay(),currentIso=now(),currentMs=Date.parse(currentIso);
   const row=await ensureDailyRow(db,userId,day);
   const lastMs=row.last_tick_at?Date.parse(row.last_tick_at):currentMs;
   const delta=Number.isFinite(lastMs)?Math.max(0,Math.min(45,Math.floor((currentMs-lastMs)/1000))):0;
   await db.query('UPDATE tomi_room_daily_tasks SET stay_seconds=stay_seconds+?,last_tick_at=? WHERE user_id=? AND day=?',[delta,currentIso,userId,day]);
+  if(r&&r.tier==='advanced'){
+   const hourKey=baghdadHour(currentMs);
+   await db.query('INSERT INTO tomi_room_stay_xp(room_id,user_id,day,hour_key,last_tick_at) VALUES(?,?,?,?,?) ON CONFLICT(room_id,user_id,day) DO NOTHING',[r.id,userId,day,hourKey,currentIso]);
+   const sRow=(await db.query('SELECT * FROM tomi_room_stay_xp WHERE room_id=? AND user_id=? AND day=?',[r.id,userId,day])).rows[0];
+   const sameHour=sRow.hour_key===hourKey;
+   const baseSeconds=sameHour?Number(sRow.hour_seconds):0;
+   const alreadyAwarded=sameHour&&!!Number(sRow.awarded_in_hour);
+   const sLastMs=sRow.last_tick_at?Date.parse(sRow.last_tick_at):currentMs;
+   const sDelta=Number.isFinite(sLastMs)?Math.max(0,Math.min(45,Math.floor((currentMs-sLastMs)/1000))):0;
+   const newHourSeconds=baseSeconds+sDelta;
+   let nextAwarded=alreadyAwarded?1:0;
+   if(!alreadyAwarded&&newHourSeconds>=300){
+    nextAwarded=1;
+    const vip=await isVipUser(db,r,userId);
+    const wantXp=vip?10:5;
+    const usedStay=Number((await db.query("SELECT COALESCE(SUM(xp),0) n FROM tomi_room_xp_ledger WHERE room_id=? AND day=? AND kind='stay'",[r.id,day])).rows[0].n);
+    const grant=Math.min(wantXp,Math.max(0,dailyStayXpCap-usedStay));
+    if(grant>0){
+     await db.query("INSERT INTO tomi_room_xp_ledger(id,room_id,user_id,day,kind,xp,created_at) VALUES(?,?,?,?,'stay',?,?)",[randomUUID(),r.id,userId,day,grant,currentIso]);
+    }
+   }
+   await db.query('UPDATE tomi_room_stay_xp SET hour_key=?,hour_seconds=?,last_tick_at=?,awarded_in_hour=? WHERE room_id=? AND user_id=? AND day=?',[hourKey,newHourSeconds,currentIso,nextAwarded,r.id,userId,day]);
+  }
  }
  async function markTask(db,userId,column){
   if(!['followed_room','sent_gift','sent_message'].includes(column))return;
@@ -80,7 +105,7 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
   });
  }
  async function readDailyTasks(db,r,userId){
-  await tickStay(db,userId);
+  await tickStay(db,userId,r);
   const day=baghdadDay(),row=await ensureDailyRow(db,userId,day),isVip=await isVipUser(db,r,userId);
   const followed=!!Number(row.followed_room),sentGift=!!Number(row.sent_gift),sentMessage=!!Number(row.sent_message);
   const bonusSeconds=(Number(followed)+Number(sentGift)+Number(sentMessage))*60;
@@ -181,9 +206,24 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
    result.seats=(await db.query('SELECT seat,locked,muted FROM tomi_room_seats WHERE room_id=?',[r.id])).rows.map(v=>({seat:Number(v.seat),locked:!!v.locked,muted:!!v.muted}));
    result.topSupporters=await topSupporters(db,r,current.id);
    result.totalMembers=Number((await db.query("SELECT COUNT(*) n FROM tomi_voice_members WHERE room_id=? AND state<>'kicked'",[r.id])).rows[0].n);
-   const dayStart=new Date(baghdadDay()+'T00:00:00.000Z').getTime()-3*3600000;
-   const todayCoins=Number((await db.query('SELECT COALESCE(SUM(total),0) n FROM tomi_room_all_gifts WHERE room_id=? AND created_at>=?',[r.id,new Date(dayStart).toISOString()])).rows[0].n);
-   result.todayXp=Math.floor(todayCoins*charismaRatio);
+   const day=baghdadDay();
+   const dayStartIso=new Date(new Date(day+'T00:00:00.000Z').getTime()-3*3600000).toISOString();
+   const todayStayXp=Math.min(dailyStayXpCap,Number((await db.query("SELECT COALESCE(SUM(xp),0) n FROM tomi_room_xp_ledger WHERE room_id=? AND day=? AND kind='stay'",[r.id,day])).rows[0].n));
+   const myTodayStayXp=Number((await db.query("SELECT COALESCE(SUM(xp),0) n FROM tomi_room_xp_ledger WHERE room_id=? AND user_id=? AND day=? AND kind='stay'",[r.id,current.id,day])).rows[0].n);
+   const todayCoins=Number((await db.query('SELECT COALESCE(SUM(total),0) n FROM tomi_room_all_gifts WHERE room_id=? AND created_at>=?',[r.id,dayStartIso])).rows[0].n);
+   const myTodayCoins=Number((await db.query('SELECT COALESCE(SUM(total),0) n FROM tomi_room_all_gifts WHERE room_id=? AND sender_id=? AND created_at>=?',[r.id,current.id,dayStartIso])).rows[0].n);
+   const todayPacketXp=Number((await db.query("SELECT COALESCE(SUM(xp),0) n FROM tomi_room_xp_ledger WHERE room_id=? AND day=? AND kind='red_packet'",[r.id,day])).rows[0].n);
+   const myTodayPacketXp=Number((await db.query("SELECT COALESCE(SUM(xp),0) n FROM tomi_room_xp_ledger WHERE room_id=? AND user_id=? AND day=? AND kind='red_packet'",[r.id,current.id,day])).rows[0].n);
+   const todayGiftXp=Math.min(dailyGiftXpCap,Math.floor(todayCoins*charismaRatio)+todayPacketXp);
+   const myTodayGiftXp=Math.floor(myTodayCoins*charismaRatio)+myTodayPacketXp;
+   result.todayStayXp=todayStayXp;
+   result.todayStayMax=dailyStayXpCap;
+   result.myTodayStayXp=myTodayStayXp;
+   result.todayGiftXp=todayGiftXp;
+   result.todayGiftMax=dailyGiftXpCap;
+   result.myTodayGiftXp=myTodayGiftXp;
+   result.todayMaxXp=dailyTotalXpCap;
+   result.todayXp=Math.min(dailyTotalXpCap,todayStayXp+todayGiftXp);
    result.region='العراق';
    result.activeRedPacket=await activeRedPacket(db,r.id,current.id);
    if(me&&me.session_hash===current.tokenHash){
@@ -445,6 +485,18 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
    const pid=randomUUID();
    await db.query('INSERT INTO tomi_room_red_packets(id,room_id,sender_id,request_id,total_coins,remaining_coins,total_slots,remaining_slots,created_at,expires_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
     [pid,r.id,current.id,d.requestId,d.coins,d.coins,d.slots,d.slots,now(),now(900000)]);
+   if(r.tier==='advanced'){
+    const day=baghdadDay();
+    const dayStartIso=new Date(new Date(day+'T00:00:00.000Z').getTime()-3*3600000).toISOString();
+    const todayGiftCoins=Number((await db.query('SELECT COALESCE(SUM(total),0) n FROM tomi_room_all_gifts WHERE room_id=? AND created_at>=?',[r.id,dayStartIso])).rows[0].n);
+    const todayPacketXp=Number((await db.query("SELECT COALESCE(SUM(xp),0) n FROM tomi_room_xp_ledger WHERE room_id=? AND day=? AND kind='red_packet'",[r.id,day])).rows[0].n);
+    const usedGiftXp=Math.floor(todayGiftCoins*charismaRatio)+todayPacketXp;
+    const packetXp=Math.floor(d.coins*charismaRatio);
+    const grant=Math.min(packetXp,Math.max(0,dailyGiftXpCap-usedGiftXp));
+    if(grant>0){
+     await db.query("INSERT INTO tomi_room_xp_ledger(id,room_id,user_id,day,kind,xp,created_at) VALUES(?,?,?,?,'red_packet',?,?)",[randomUUID(),r.id,current.id,day,grant,now()]);
+    }
+   }
    await emit(db,r,current,'red_packet',`🧧\nأرسل مغلفًا أحمر بقيمة ${d.coins} كوينز لـ ${d.slots} أعضاء!`,{requestId:d.requestId});
    await bump(db,r);
    return {wallet:await wallet(db,current.id),packet:await activeRedPacket(db,r.id,current.id)};

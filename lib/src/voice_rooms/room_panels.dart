@@ -1243,7 +1243,7 @@ class _RoomInfo extends StatelessWidget {
                 if (staff.isNotEmpty) ...[
                   const SizedBox(height: 18),
                   SizedBox(
-                    height: 98,
+                    height: compact ? 136 : 102,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: staff.length,
@@ -1557,81 +1557,83 @@ class _RoomInfo extends StatelessWidget {
     int levelNum,
     int todayXp,
     double progress,
-  ) => InkWell(
-    onTap: r.advanced ? () => showRoomLevelsRoadmapSheet(context, r) : null,
-    borderRadius: BorderRadius.circular(12),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            const Text(
-              'خبرة اليوم',
-              style: TextStyle(
-                fontSize: 11.5,
-                color: Color(0xFFF3D48B),
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 4),
-            SizedBox(
-              width: 92,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: progress == 0 ? 0.08 : progress,
-                  minHeight: 5,
-                  color: const Color(0xFFF3C969),
-                  backgroundColor: Colors.white12,
-                ),
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              '${todayXp.clamp(0, 100)} / 100',
-              style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
+  ) {
+    final barValue = todayXp > 0 ? math.max(0.14, progress) : 0.08;
+    return InkWell(
+      key: const Key('room-info-daily-xp'),
+      onTap: r.advanced ? () => showRoomLevelsRoadmapSheet(context, r) : null,
+      borderRadius: BorderRadius.circular(28),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(8, 6, 14, 6),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFF28221A), Color(0xFF171513)],
+          ),
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(
+            color: const Color(0xFFD9A74A).withValues(alpha: .38),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFE5B35C).withValues(alpha: .14),
+              blurRadius: 12,
             ),
           ],
         ),
-        const SizedBox(width: 8),
-        Container(
-          width: 40,
-          height: 44,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFFFDE68A), Color(0xFFB47820)],
-            ),
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(8),
-              topRight: Radius.circular(8),
-              bottomLeft: Radius.circular(20),
-              bottomRight: Radius.circular(20),
-            ),
-            border: Border.all(color: const Color(0xFFFFF5CE), width: 1.3),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFFE5B35C).withValues(alpha: .35),
-                blurRadius: 8,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Text(
+                    'خبرة اليوم',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: Color(0xFFD6CEC0),
+                      fontWeight: FontWeight.w700,
+                      height: 1.1,
+                    ),
+                  ),
+                  Text(
+                    formatNumberWithCommas(todayXp),
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      color: Color(0xFFF5C451),
+                      fontWeight: FontWeight.w900,
+                      height: 1.15,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  SizedBox(
+                    width: 74,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: barValue,
+                        minHeight: 4.5,
+                        color: const Color(0xFFF3C969),
+                        backgroundColor: Colors.white12,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: Center(
-            child: Text(
-              '$levelNum',
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF2B1C04),
-              ),
             ),
-          ),
+            const SizedBox(width: 8),
+            RoomLevelMedallion(levelNum, size: 46),
+          ],
         ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 
   Widget _dualMetricCard({
     required String title,

@@ -117,7 +117,14 @@ class RichRoomApi extends RoomFakeApi {
     final d = super.snapshot;
     final f = Map<String, dynamic>.from(features);
     f['totalMembers'] = 42;
-    f['todayXp'] = 640;
+    f['todayXp'] = 2374;
+    f['todayStayXp'] = 15;
+    f['todayStayMax'] = 5000;
+    f['myTodayStayXp'] = 5;
+    f['todayGiftXp'] = 2359;
+    f['todayGiftMax'] = 120000;
+    f['myTodayGiftXp'] = 60;
+    f['todayMaxXp'] = 125000;
     f['region'] = 'العراق';
     if (topSupporters.isNotEmpty) f['topSupporters'] = topSupporters;
     d['features'] = f;
@@ -130,6 +137,8 @@ class RichRoomApi extends RoomFakeApi {
     if (tierOverride != null) d['tier'] = tierOverride;
     if (f['level'] != null) d['level'] = f['level'];
     if (f['xp'] != null) d['levelXp'] = f['xp'];
+    if (f['floor'] != null) d['levelStart'] = f['floor'];
+    if (f.containsKey('next')) d['levelNext'] = f['next'];
     if (seatCountOverride != null) d['seatCount'] = seatCountOverride;
     if (maxModeratorsOverride != null) {
       d['maxModerators'] = maxModeratorsOverride;
@@ -796,5 +805,112 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+  testWidgets(
+    'Voice Rooms 2.1: official 10-level medallions, مستوى الغرفة sheet with remaining XP and daily XP tasks, and خبرة اليوم capsule',
+    (tester) async {
+      // All 10 standalone medallions render without exception.
+      await tester.pumpWidget(
+        roomApp(
+          Scaffold(
+            body: SingleChildScrollView(
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (var lvl = 1; lvl <= 10; lvl++)
+                    RoomLevelMedallion(lvl, size: 46, heroGlow: lvl == 10),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(RoomLevelMedallion), findsNWidgets(10));
+      expect(tester.takeException(), isNull);
+
+      final (a, c, api, _) = await richRoom(owner: true);
+      addTearDown(a.dispose);
+      api.tierOverride = 'advanced';
+      api.features['level'] = 3;
+      api.features['xp'] = 35000;
+      api.features['floor'] = 25000;
+      api.features['next'] = 100000;
+      api.version++;
+      await c.tick();
+
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(roomApp(VoiceRoomPage(controller: c)));
+      await tester.pumpAndSettle();
+
+      // 1. Tap header room level pill -> opens مستوى الغرفة with remaining XP and daily tasks
+      await tester.tap(find.byKey(const ValueKey('room-level-badge-3')));
+      await tester.pumpAndSettle();
+      expect(find.text('مستوى الغرفة'), findsOneWidget);
+      expect(find.text('المستوى الحالي'), findsOneWidget);
+      expect(find.text('باقي 65,000 خبرة للترقية'), findsOneWidget);
+      expect(find.text('البقاء في الغرفة الصوتية'), findsOneWidget);
+      expect(find.text('إرسال الهدايا أو المغلفات الحمراء'), findsOneWidget);
+      expect(find.text('15 / 5,000'), findsOneWidget);
+      expect(find.text('2,359 / 120,000'), findsOneWidget);
+
+      // 2. Switch to شرح المستويات tab -> official gallery + perks
+      await tester.tap(find.byKey(const Key('room-level-tab-guide')));
+      await tester.pumpAndSettle();
+      expect(find.text('قالب شارات مستويات الغرف — tomi'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('متطلبات الترقية ومزايا كل مستوى (1 — 10)'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('متطلبات الترقية ومزايا كل مستوى (1 — 10)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byKey(const Key('close-room-level-sheet')));
+      await tester.pumpAndSettle();
+
+      // 3. Open Room Info -> verify new خبرة اليوم capsule opens مستوى الغرفة
+      await tester.tap(find.text(c.active!.title).first);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('room-info-daily-xp')), findsOneWidget);
+      expect(find.text('خبرة اليوم'), findsOneWidget);
+      expect(find.text('2,374'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('room-info-daily-xp')));
+      await tester.pumpAndSettle();
+      expect(find.text('مستوى الغرفة'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // 4. Verify compact 320px at 2.0x text scale has zero overflow
+      await tester.tap(find.byKey(const Key('close-room-level-sheet')));
+      await tester.pumpAndSettle();
+      Navigator.of(
+        tester.element(find.byKey(const Key('room-info-daily-xp'))),
+      ).pop();
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(320, 760);
+      await tester.pumpWidget(roomApp(VoiceRoomPage(controller: c), scale: 2));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('room-level-badge-3')));
+      await tester.pumpAndSettle();
+      expect(find.text('مستوى الغرفة'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('room-level-tab-guide')),
+        160,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.ensureVisible(find.byKey(const Key('room-level-tab-guide')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('room-level-tab-guide')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 }
+
 

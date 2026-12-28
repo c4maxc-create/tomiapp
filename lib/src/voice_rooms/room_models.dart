@@ -56,6 +56,9 @@ class VoiceRoom {
   int get levelCoins => (data['levelCoins'] as num?)?.toInt() ?? 0;
   int? get levelNext => (data['levelNext'] as num?)?.toInt();
   int get levelStart => (data['levelStart'] as num?)?.toInt() ?? 0;
+  int get levelRemaining =>
+      (data['levelRemaining'] as num?)?.toInt() ??
+      (levelNext == null ? 0 : (levelNext! - levelXp).clamp(0, levelNext!));
   String? get levelBadge => data['levelBadge'] as String?;
   String? get levelBadgeLabel => data['levelBadgeLabel'] as String?;
   int get maxModerators => (data['maxModerators'] as num?)?.toInt() ?? 2;
@@ -92,6 +95,13 @@ class VoiceRoom {
   String get picture => features['picture'] as String? ?? 'headphones';
   int get totalMembers => (features['totalMembers'] as num?)?.toInt() ?? memberCount;
   int get todayXp => (features['todayXp'] as num?)?.toInt() ?? 0;
+  int get todayStayXp => (features['todayStayXp'] as num?)?.toInt() ?? 0;
+  int get todayStayMax => (features['todayStayMax'] as num?)?.toInt() ?? 5000;
+  int get myTodayStayXp => (features['myTodayStayXp'] as num?)?.toInt() ?? 0;
+  int get todayGiftXp => (features['todayGiftXp'] as num?)?.toInt() ?? todayXp;
+  int get todayGiftMax => (features['todayGiftMax'] as num?)?.toInt() ?? 120000;
+  int get myTodayGiftXp => (features['myTodayGiftXp'] as num?)?.toInt() ?? 0;
+  int get todayMaxXp => (features['todayMaxXp'] as num?)?.toInt() ?? 125000;
   String get region => features['region'] as String? ?? 'العراق';
   Map<String, dynamic>? get activeRedPacket =>
       features['activeRedPacket'] as Map<String, dynamic>?;

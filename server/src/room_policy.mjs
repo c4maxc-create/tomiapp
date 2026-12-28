@@ -20,7 +20,8 @@ export async function createPolicy(db,r,tier){
 export async function policyFields(db,r){
  const p=await policy(db,r),advanced=p.tier==='advanced';
  const coins=advanced?Number((await db.query('SELECT COALESCE(SUM(total),0) xp FROM tomi_room_all_gifts WHERE room_id=?',[r.id])).rows[0].xp):0;
- const charisma=advanced?charismaFromCoins(coins):0;
+ const bonusXp=advanced?Number((await db.query('SELECT COALESCE(SUM(xp),0) xp FROM tomi_room_xp_ledger WHERE room_id=?',[r.id])).rows[0].xp):0;
+ const charisma=advanced?charismaFromCoins(coins)+bonusXp:0;
  const status=advanced?roomLevel(charisma):null;
  return {
   level:status?.level??null,
@@ -29,6 +30,7 @@ export async function policyFields(db,r){
   charismaRatio,
   levelStart:status?.floor??0,
   levelNext:status?.next??null,
+  levelRemaining:status?.remaining??0,
   levelBadge:status?.badge??null,
   levelBadgeLabel:status?.badgeLabel??null,
   unlockedSeats:advanced?status.seats:Number(r.seat_count),

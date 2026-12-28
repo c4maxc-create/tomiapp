@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -6,6 +7,7 @@ import '../accounts/account_controller.dart';
 import '../accounts/account_models.dart';
 import '../accounts/account_profile.dart';
 import '../accounts/account_widgets.dart';
+import '../design/tomi_theme.dart';
 import '../identity/ranking_controller.dart';
 import '../widgets.dart';
 import 'room_models.dart';
@@ -34,7 +36,7 @@ const roomLevelSpecs = <RoomLevelSpec>[
     companionSeat: false,
     maxModerators: 2,
     maxDeputies: 0,
-    badgeLabel: 'رمادي',
+    badgeLabel: 'وسام الحديد',
     perkSummary: '4 مقاعد مايك • 2 مشرفين',
   ),
   RoomLevelSpec(
@@ -44,7 +46,7 @@ const roomLevelSpecs = <RoomLevelSpec>[
     companionSeat: true,
     maxModerators: 3,
     maxDeputies: 0,
-    badgeLabel: 'أصفر',
+    badgeLabel: 'بوصلة الفولاذ',
     perkSummary: 'مقعد جنب المالك • خلفية شركة (شفق تومي) • 3 مشرفين',
   ),
   RoomLevelSpec(
@@ -54,7 +56,7 @@ const roomLevelSpecs = <RoomLevelSpec>[
     companionSeat: true,
     maxModerators: 4,
     maxDeputies: 0,
-    badgeLabel: 'برتقالي',
+    badgeLabel: 'نجمة الفضة',
     perkSummary: '10 مقاعد مايك • 4 مشرفين',
   ),
   RoomLevelSpec(
@@ -64,7 +66,7 @@ const roomLevelSpecs = <RoomLevelSpec>[
     companionSeat: true,
     maxModerators: 5,
     maxDeputies: 0,
-    badgeLabel: 'ماسة',
+    badgeLabel: 'نجمة البرونز',
     perkSummary: 'خلفية شركة (قصر الألماس) • 5 مشرفين',
   ),
   RoomLevelSpec(
@@ -74,7 +76,7 @@ const roomLevelSpecs = <RoomLevelSpec>[
     companionSeat: true,
     maxModerators: 6,
     maxDeputies: 1,
-    badgeLabel: 'درع بنفسجي',
+    badgeLabel: 'نجمة النحاس الوردي',
     perkSummary: 'نائب روم (1) • 6 مشرفين',
   ),
   RoomLevelSpec(
@@ -84,7 +86,7 @@ const roomLevelSpecs = <RoomLevelSpec>[
     companionSeat: true,
     maxModerators: 7,
     maxDeputies: 1,
-    badgeLabel: 'درع ذهبي',
+    badgeLabel: 'نجمة الشامبانيا',
     perkSummary: '12 مقعد مايك • خلفية شركة (العرش الذهبي) • 7 مشرفين',
   ),
   RoomLevelSpec(
@@ -94,7 +96,7 @@ const roomLevelSpecs = <RoomLevelSpec>[
     companionSeat: true,
     maxModerators: 8,
     maxDeputies: 2,
-    badgeLabel: 'ماسة بأجنحة نارية',
+    badgeLabel: 'النجمة الملكية',
     perkSummary: 'خلفية شركة (أجنحة اللهب) • 2 نواب • 8 مشرفين',
   ),
   RoomLevelSpec(
@@ -104,7 +106,7 @@ const roomLevelSpecs = <RoomLevelSpec>[
     companionSeat: true,
     maxModerators: 8,
     maxDeputies: 3,
-    badgeLabel: 'جمرة مشتعلة',
+    badgeLabel: 'نجمة الإمبراطور',
     perkSummary: '18 مقعد مايك • 3 نواب • 8 مشرفين',
   ),
   RoomLevelSpec(
@@ -114,7 +116,7 @@ const roomLevelSpecs = <RoomLevelSpec>[
     companionSeat: true,
     maxModerators: 9,
     maxDeputies: 4,
-    badgeLabel: 'جمرة بنار ذهبية',
+    badgeLabel: 'أجنحة التاج الذهبي',
     perkSummary: 'خلفية مخصصة من مالك الروم • 4 نواب • 9 مشرفين',
   ),
   RoomLevelSpec(
@@ -124,7 +126,7 @@ const roomLevelSpecs = <RoomLevelSpec>[
     companionSeat: true,
     maxModerators: 10,
     maxDeputies: 5,
-    badgeLabel: 'جمرة حمراء مطعمة بالذهبي',
+    badgeLabel: 'التاج الأسطوري المجنّح',
     perkSummary: '24 مقعد مايك • 5 نواب • 10 مشرفين',
   ),
 ];
@@ -225,10 +227,108 @@ String formatCompactCount(int value) {
   return '$value';
 }
 
-/// Iconic Room Level 1–10 badge matching every exact visual requested:
-/// L1 Gray, L2 Yellow, L3 Orange, L4 Diamond, L5 Purple Shield,
-/// L6 Gold Shield, L7 Diamond with Fiery Wings, L8 Burning Ember,
-/// L9 Golden-Fire Ember, L10 Crimson-and-Gold-Inlaid Flame Ember.
+String formatNumberWithCommas(int value) {
+  final negative = value < 0;
+  final digits = value.abs().toString();
+  final buf = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) buf.write(',');
+    buf.write(digits[i]);
+  }
+  return negative ? '-$buf' : buf.toString();
+}
+
+/// Official TOMI Room Level 1–10 Medallion (`قالب شارات مستويات الغرف — tomi`):
+/// L1 Iron diamond, L2 Steel double-ring compass, L3 Silver octagram,
+/// L4 Bronze octagram, L5 Rose-copper octagram, L6 Champagne octagram,
+/// L7 Royal gold crimson-core octagram, L8 Imperial gold octagram + 4 studs,
+/// L9 Golden winged crown diamond, L10 Supreme platinum-gold winged crown.
+class RoomLevelMedallion extends StatelessWidget {
+  const RoomLevelMedallion(
+    this.level, {
+    super.key,
+    this.size = 48,
+    this.showNumber = true,
+    this.heroGlow = false,
+  });
+
+  final int level;
+  final double size;
+  final bool showNumber;
+  final bool heroGlow;
+
+  @override
+  Widget build(BuildContext context) {
+    final clamped = level.clamp(1, 10);
+    final style = _levelStyle(clamped);
+    final hasWings = clamped >= 9;
+    final paintWidth = hasWings ? size * 1.24 : size;
+    final paintHeight = hasWings ? size * 1.08 : size;
+    final fontSize = clamped == 10 ? size * 0.29 : size * 0.36;
+
+    return MediaQuery.withNoTextScaling(
+      child: SizedBox(
+        width: paintWidth,
+        height: paintHeight,
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            if (heroGlow)
+              Container(
+                width: size * 1.15,
+                height: size * 1.15,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      style.glow.withValues(alpha: .42),
+                      style.glow.withValues(alpha: .10),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            Positioned.fill(
+              child: CustomPaint(painter: _TomiLevelMedallionPainter(clamped)),
+            ),
+            if (showNumber)
+              Padding(
+                padding: EdgeInsets.only(top: hasWings ? size * 0.14 : 0),
+                child: Text(
+                  '$clamped',
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(
+                    fontSize: fontSize,
+                    fontWeight: FontWeight.w900,
+                    height: 1.0,
+                    color: _medallionNumberColor(clamped),
+                    shadows: [
+                      Shadow(
+                        color: Colors.black.withValues(alpha: .88),
+                        blurRadius: math.max(2, size * 0.08),
+                        offset: const Offset(0, 1),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Color _medallionNumberColor(int level) => switch (level) {
+  1 || 2 || 3 => const Color(0xFFE6EDF5),
+  4 => const Color(0xFFF3C696),
+  5 => const Color(0xFFFFD8C2),
+  6 => const Color(0xFFFFF1D0),
+  7 || 8 => const Color(0xFFFFF6CC),
+  _ => const Color(0xFFFFFDF0),
+};
+
 class RoomLevelBadge extends StatelessWidget {
   const RoomLevelBadge(
     this.level, {
@@ -247,17 +347,24 @@ class RoomLevelBadge extends StatelessWidget {
     final clamped = level.clamp(1, 10);
     final spec = roomLevelSpecs[clamped - 1];
     final style = _levelStyle(clamped);
+    final medallionSize = compact ? 18.0 : 22.0;
+    final labelText = arabicTitle || !showLabel
+        ? 'مستوى $clamped'
+        : 'مستوى $clamped • ${spec.badgeLabel}';
+
     final badge = MediaQuery.withNoTextScaling(
       child: Container(
         key: ValueKey('room-level-badge-$clamped'),
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? 7 : 10,
-          vertical: compact ? 3 : 5,
+        padding: EdgeInsets.fromLTRB(
+          compact ? 8 : 10,
+          compact ? 2.5 : 4,
+          compact ? 5 : 6,
+          compact ? 2.5 : 4,
         ),
         decoration: BoxDecoration(
           gradient: arabicTitle
               ? const LinearGradient(
-                  colors: [Color(0xFF3E3119), Color(0xFF261E10)],
+                  colors: [Color(0xFF342A18), Color(0xFF1E1911)],
                 )
               : LinearGradient(
                   begin: Alignment.topRight,
@@ -267,17 +374,17 @@ class RoomLevelBadge extends StatelessWidget {
           borderRadius: BorderRadius.circular(TomiRadius.pill),
           border: Border.all(
             color: arabicTitle
-                ? const Color(0xFFD9A74A).withValues(alpha: .65)
+                ? style.border.withValues(alpha: .78)
                 : style.border,
-            width: clamped >= 7 || arabicTitle ? 1.2 : 1.0,
+            width: clamped >= 7 || arabicTitle ? 1.15 : 1.0,
           ),
-          boxShadow: clamped >= 4 && !arabicTitle
+          boxShadow: clamped >= 5 && !arabicTitle
               ? [
                   BoxShadow(
                     color: style.glow.withValues(
-                      alpha: clamped >= 8 ? .42 : .26,
+                      alpha: clamped >= 9 ? .42 : .24,
                     ),
-                    blurRadius: clamped >= 8 ? 12 : 8,
+                    blurRadius: clamped >= 9 ? 12 : 7,
                     offset: const Offset(0, 2),
                   ),
                 ]
@@ -289,53 +396,20 @@ class RoomLevelBadge extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (arabicTitle) ...[
-                const Icon(
-                  Icons.star_rounded,
-                  size: 13,
-                  color: Color(0xFFF6D379),
+              RoomLevelMedallion(
+                clamped,
+                size: medallionSize,
+                showNumber: !compact,
+              ),
+              SizedBox(width: compact ? 4 : 6),
+              Text(
+                labelText,
+                style: TextStyle(
+                  color: arabicTitle ? const Color(0xFFF6D379) : style.textColor,
+                  fontSize: compact ? 10.5 : 11.5,
+                  fontWeight: FontWeight.w800,
                 ),
-                const SizedBox(width: 3),
-                Text(
-                  'مستوى $clamped',
-                  style: const TextStyle(
-                    color: Color(0xFFF6D379),
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ] else ...[
-                if (clamped >= 4) ...[
-                  SizedBox(
-                    width: clamped == 7
-                        ? (compact ? 22 : 26)
-                        : (compact ? 15 : 18),
-                    height: compact ? 15 : 18,
-                    child: CustomPaint(painter: _LevelEmblemPainter(clamped)),
-                  ),
-                  SizedBox(width: compact ? 4 : 6),
-                ] else ...[
-                  Container(
-                    width: compact ? 7 : 8,
-                    height: compact ? 7 : 8,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: style.textColor.withValues(alpha: .85),
-                    ),
-                  ),
-                  SizedBox(width: compact ? 4 : 5),
-                ],
-                Text(
-                  showLabel ? 'Lv.$clamped • ${spec.badgeLabel}' : 'Lv.$clamped',
-                  textDirection: TextDirection.ltr,
-                  style: TextStyle(
-                    color: style.textColor,
-                    fontSize: compact ? 10.5 : 11.5,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: .3,
-                  ),
-                ),
-              ],
+              ),
             ],
           ),
         ),
@@ -363,286 +437,497 @@ class _LevelStyle {
 
 _LevelStyle _levelStyle(int level) => switch (level) {
   1 => const _LevelStyle(
-    gradient: [Color(0xFF64748B), Color(0xFF475569)],
-    border: Color(0xFF94A3B8),
+    gradient: [Color(0xFF3E444E), Color(0xFF232830)],
+    border: Color(0xFF8A94A3),
     glow: Color(0xFF64748B),
-    textColor: Color(0xFFF8FAFC),
+    textColor: Color(0xFFF1F5F9),
   ),
   2 => const _LevelStyle(
-    gradient: [Color(0xFFFDE047), Color(0xFFEAB308)],
-    border: Color(0xFFFEF08A),
-    glow: Color(0xFFFACC15),
-    textColor: Color(0xFF2B2103),
+    gradient: [Color(0xFF3B4A5B), Color(0xFF1E2631)],
+    border: Color(0xFF9FB4CB),
+    glow: Color(0xFF64748B),
+    textColor: Color(0xFFF1F5F9),
   ),
   3 => const _LevelStyle(
-    gradient: [Color(0xFFFB923C), Color(0xFFEA580C)],
-    border: Color(0xFFFED7AA),
-    glow: Color(0xFFF97316),
-    textColor: Colors.white,
+    gradient: [Color(0xFF4F5D6E), Color(0xFF28313D)],
+    border: Color(0xFFC4D1DF),
+    glow: Color(0xFF94A3B8),
+    textColor: Color(0xFFF8FAFC),
   ),
   4 => const _LevelStyle(
-    gradient: [Color(0xFF0EA5E9), Color(0xFF4F46E5)],
-    border: Color(0xFFBAE6FD),
-    glow: Color(0xFF38BDF8),
-    textColor: Colors.white,
+    gradient: [Color(0xFF6E4325), Color(0xFF351E10)],
+    border: Color(0xFFD59B66),
+    glow: Color(0xFFB46935),
+    textColor: Color(0xFFFFF1E2),
   ),
   5 => const _LevelStyle(
-    gradient: [Color(0xFF9333EA), Color(0xFF581C87)],
-    border: Color(0xFFD8B4FE),
-    glow: Color(0xFFA855F7),
-    textColor: Colors.white,
+    gradient: [Color(0xFF7B4837), Color(0xFF3B2018)],
+    border: Color(0xFFE7A98E),
+    glow: Color(0xFFD08568),
+    textColor: Color(0xFFFFF1EA),
   ),
   6 => const _LevelStyle(
-    gradient: [Color(0xFFF59E0B), Color(0xFF92400E)],
-    border: Color(0xFFFDE68A),
-    glow: Color(0xFFFBBF24),
-    textColor: Color(0xFFFFFBEB),
+    gradient: [Color(0xFF6C5939), Color(0xFF342A1B)],
+    border: Color(0xFFE4CFA2),
+    glow: Color(0xFFCBB07A),
+    textColor: Color(0xFFFFF9EB),
   ),
   7 => const _LevelStyle(
-    gradient: [Color(0xFF1E3A8A), Color(0xFF9A3412), Color(0xFF7C2D12)],
-    border: Color(0xFFFDBA74),
-    glow: Color(0xFFF97316),
-    textColor: Color(0xFFFFF7ED),
+    gradient: [Color(0xFF5A3E14), Color(0xFF2E1216)],
+    border: Color(0xFFF1C666),
+    glow: Color(0xFFE5AA3E),
+    textColor: Color(0xFFFFF4CC),
   ),
   8 => const _LevelStyle(
-    gradient: [Color(0xFFEA580C), Color(0xFF991B1B)],
-    border: Color(0xFFFDBA74),
-    glow: Color(0xFFEF4444),
-    textColor: Colors.white,
+    gradient: [Color(0xFF785216), Color(0xFF3B260A)],
+    border: Color(0xFFFAD774),
+    glow: Color(0xFFF5B83D),
+    textColor: Color(0xFFFFF9DC),
   ),
   9 => const _LevelStyle(
-    gradient: [Color(0xFFFACC15), Color(0xFFD97706), Color(0xFF78350F)],
-    border: Color(0xFFFEF08A),
-    glow: Color(0xFFFBBF24),
+    gradient: [Color(0xFF634817), Color(0xFF1F1D21)],
+    border: Color(0xFFFDE07A),
+    glow: Color(0xFFF4BF45),
     textColor: Color(0xFFFFFBEB),
   ),
   _ => const _LevelStyle(
-    gradient: [Color(0xFFDC2626), Color(0xFF7F1D1D), Color(0xFFB45309)],
-    border: Color(0xFFFDE047),
-    glow: Color(0xFFEF4444),
-    textColor: Color(0xFFFEF9C3),
+    gradient: [Color(0xFF6D5829), Color(0xFF20222A)],
+    border: Color(0xFFFFF1B8),
+    glow: Color(0xFFFDE68A),
+    textColor: Color(0xFFFFFEF2),
   ),
 };
 
-class _LevelEmblemPainter extends CustomPainter {
-  const _LevelEmblemPainter(this.level);
+class _TomiLevelMedallionPainter extends CustomPainter {
+  const _TomiLevelMedallionPainter(this.level);
   final int level;
+
+  Path _squarePath(Offset c, double half, {double angle = 0}) {
+    final p = Path();
+    for (var i = 0; i < 4; i++) {
+      final a = angle + math.pi / 4 + i * math.pi / 2;
+      final r = half * math.sqrt2;
+      final pt = Offset(c.dx + math.cos(a) * r, c.dy + math.sin(a) * r);
+      if (i == 0) {
+        p.moveTo(pt.dx, pt.dy);
+      } else {
+        p.lineTo(pt.dx, pt.dy);
+      }
+    }
+    return p..close();
+  }
+
+  void _drawSparkle(Canvas canvas, Offset center, double radius, Color color) {
+    final p = Path()
+      ..moveTo(center.dx, center.dy - radius)
+      ..quadraticBezierTo(center.dx, center.dy, center.dx + radius, center.dy)
+      ..quadraticBezierTo(center.dx, center.dy, center.dx, center.dy + radius)
+      ..quadraticBezierTo(center.dx, center.dy, center.dx - radius, center.dy)
+      ..quadraticBezierTo(center.dx, center.dy, center.dx, center.dy - radius)
+      ..close();
+    canvas.drawPath(p, Paint()..color = color);
+  }
+
+  void _drawOctagram(
+    Canvas canvas,
+    Offset c,
+    double r, {
+    required List<Color> metalColors,
+    required Color highlight,
+    required Color shadow,
+    required List<Color> coreColors,
+    bool doubleRim = false,
+  }) {
+    final rect = Rect.fromCircle(center: c, radius: r);
+    final metalShader = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: metalColors,
+    ).createShader(rect);
+
+    final sq = _squarePath(c, r * 0.60, angle: 0);
+    final dia = _squarePath(c, r * 0.60, angle: math.pi / 4);
+
+    canvas.drawPath(sq, Paint()..shader = metalShader);
+    canvas.drawPath(dia, Paint()..shader = metalShader);
+
+    final rimStroke = Paint()
+      ..color = highlight.withValues(alpha: .88)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(0.8, r * 0.045);
+    canvas.drawPath(sq, rimStroke);
+    canvas.drawPath(dia, rimStroke);
+
+    // Inner recessed bevel frame.
+    final innerSq = _squarePath(c, r * 0.46, angle: 0);
+    final innerDia = _squarePath(c, r * 0.46, angle: math.pi / 4);
+    final groovePaint = Paint()
+      ..color = shadow.withValues(alpha: .86)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(1.0, r * 0.075);
+    canvas.drawPath(innerSq, groovePaint);
+    canvas.drawPath(innerDia, groovePaint);
+
+    if (doubleRim) {
+      final glintPaint = Paint()
+        ..color = highlight.withValues(alpha: .72)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(0.6, r * 0.028);
+      canvas.drawPath(innerSq, glintPaint);
+      canvas.drawPath(innerDia, glintPaint);
+    }
+
+    // Core dark medallion.
+    final core = _squarePath(c, r * 0.40, angle: math.pi / 4);
+    canvas.drawPath(
+      core,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-0.2, -0.3),
+          colors: coreColors,
+        ).createShader(Rect.fromCircle(center: c, radius: r * 0.56)),
+    );
+    canvas.drawPath(
+      core,
+      Paint()
+        ..color = highlight.withValues(alpha: .55)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(0.7, r * 0.03),
+    );
+  }
+
+  void _drawWing(
+    Canvas canvas,
+    Offset c,
+    double r, {
+    required double dir,
+    required List<Color> colors,
+    required Color stroke,
+    required int feathers,
+  }) {
+    final shader = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: colors,
+    ).createShader(Rect.fromCircle(center: c, radius: r * 1.15));
+    final fill = Paint()..shader = shader;
+    final edge = Paint()
+      ..color = stroke
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(0.6, r * 0.025);
+
+    for (var i = 0; i < feathers; i++) {
+      final t = i / (feathers - 1);
+      final tipX = c.dx + dir * r * (1.16 - t * 0.16);
+      final tipY = c.dy - r * (0.34 - t * 0.42);
+      final baseX = c.dx + dir * r * 0.44;
+      final baseY = c.dy - r * (0.04 - t * 0.24);
+      final ctrlX = c.dx + dir * r * (0.86 - t * 0.10);
+      final ctrlY = tipY + r * 0.12;
+      final blade = Path()
+        ..moveTo(baseX, baseY - r * 0.08)
+        ..quadraticBezierTo(ctrlX, tipY - r * 0.08, tipX, tipY)
+        ..quadraticBezierTo(ctrlX, ctrlY + r * 0.08, baseX, baseY + r * 0.12)
+        ..close();
+      canvas.drawPath(blade, fill);
+      canvas.drawPath(blade, edge);
+    }
+  }
+
+  void _drawCrown(
+    Canvas canvas,
+    Offset c,
+    double r, {
+    required bool fivePoints,
+    required List<Color> colors,
+    required Color stroke,
+  }) {
+    final w = fivePoints ? r * 0.72 : r * 0.56;
+    final h = fivePoints ? r * 0.42 : r * 0.34;
+    final baseY = c.dy - r * 0.56;
+    final p = Path()..moveTo(c.dx - w / 2, baseY);
+    if (fivePoints) {
+      p
+        ..lineTo(c.dx - w * 0.56, baseY - h * 0.72)
+        ..lineTo(c.dx - w * 0.27, baseY - h * 0.32)
+        ..lineTo(c.dx - w * 0.18, baseY - h * 0.85)
+        ..lineTo(c.dx - w * 0.05, baseY - h * 0.40)
+        ..lineTo(c.dx, baseY - h * 1.12)
+        ..lineTo(c.dx + w * 0.05, baseY - h * 0.40)
+        ..lineTo(c.dx + w * 0.18, baseY - h * 0.85)
+        ..lineTo(c.dx + w * 0.27, baseY - h * 0.32)
+        ..lineTo(c.dx + w * 0.56, baseY - h * 0.72)
+        ..lineTo(c.dx + w / 2, baseY)
+        ..close();
+    } else {
+      p
+        ..lineTo(c.dx - w * 0.52, baseY - h * 0.72)
+        ..lineTo(c.dx - w * 0.18, baseY - h * 0.28)
+        ..lineTo(c.dx, baseY - h * 1.05)
+        ..lineTo(c.dx + w * 0.18, baseY - h * 0.28)
+        ..lineTo(c.dx + w * 0.52, baseY - h * 0.72)
+        ..lineTo(c.dx + w / 2, baseY)
+        ..close();
+    }
+    canvas.drawPath(
+      p,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: colors,
+        ).createShader(Rect.fromLTWH(c.dx - w / 2, baseY - h * 1.1, w, h * 1.2)),
+    );
+    canvas.drawPath(
+      p,
+      Paint()
+        ..color = stroke
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(0.7, r * 0.03),
+    );
+    canvas.drawCircle(
+      Offset(c.dx, baseY - h * 0.22),
+      math.max(1.2, r * 0.065),
+      Paint()..color = const Color(0xFF1F242D),
+    );
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height, cx = w / 2, cy = h / 2;
+    final c = Offset(
+      size.width / 2,
+      level >= 9 ? size.height * 0.58 : size.height / 2,
+    );
+    final r = math.min(size.width, size.height) * (level >= 9 ? 0.42 : 0.48);
+
     switch (level) {
-      case 4:
-        _drawDiamond(
+      case 1:
+        // Gunmetal iron diamond with small square corner spurs peeking behind.
+        final iron = Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF8C94A0), Color(0xFF474E59), Color(0xFF282C33)],
+          ).createShader(Rect.fromCircle(center: c, radius: r));
+        canvas.drawPath(_squarePath(c, r * 0.50, angle: 0), iron);
+        final outerDia = _squarePath(c, r * 0.64, angle: math.pi / 4);
+        canvas.drawPath(outerDia, iron);
+        canvas.drawPath(
+          outerDia,
+          Paint()
+            ..color = const Color(0xFFB3BCC8).withValues(alpha: .7)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = math.max(0.8, r * 0.045),
+        );
+        final core = _squarePath(c, r * 0.44, angle: math.pi / 4);
+        canvas.drawPath(
+          core,
+          Paint()
+            ..shader = const LinearGradient(
+              colors: [Color(0xFF3A404A), Color(0xFF1D2127)],
+            ).createShader(Rect.fromCircle(center: c, radius: r * 0.6)),
+        );
+        canvas.drawPath(
+          core,
+          Paint()
+            ..color = const Color(0xFF9AA3B2).withValues(alpha: .5)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = math.max(0.6, r * 0.025),
+        );
+        break;
+      case 2:
+        // Steel double-ring compass with 4 cardinal diamond studs.
+        final steelShader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFCAD6E2), Color(0xFF6B798B), Color(0xFF3A4452)],
+        ).createShader(Rect.fromCircle(center: c, radius: r));
+        canvas.drawCircle(
+          c,
+          r * 0.80,
+          Paint()
+            ..shader = steelShader
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = r * 0.14,
+        );
+        canvas.drawCircle(
+          c,
+          r * 0.62,
+          Paint()
+            ..color = const Color(0xFF1B212B)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = r * 0.06,
+        );
+        canvas.drawCircle(
+          c,
+          r * 0.56,
+          Paint()
+            ..color = const Color(0xFF94A5B8).withValues(alpha: .7)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = r * 0.045,
+        );
+        canvas.drawPath(
+          _squarePath(c, r * 0.40, angle: math.pi / 4),
+          Paint()..color = const Color(0xFF212834),
+        );
+        for (var i = 0; i < 4; i++) {
+          final a = i * math.pi / 2;
+          final studC = Offset(
+            c.dx + math.cos(a) * r * 0.78,
+            c.dy + math.sin(a) * r * 0.78,
+          );
+          final stud = _squarePath(studC, r * 0.12, angle: math.pi / 4);
+          canvas.drawPath(stud, Paint()..shader = steelShader);
+          canvas.drawPath(
+            stud,
+            Paint()
+              ..color = const Color(0xFFE2EBF4).withValues(alpha: .8)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = math.max(0.6, r * 0.025),
+          );
+        }
+        break;
+      case 3:
+        _drawOctagram(
           canvas,
-          Rect.fromLTWH(w * .08, h * .08, w * .84, h * .84),
-          const [Color(0xFFE0F2FE), Color(0xFF38BDF8), Color(0xFF1D4ED8)],
-          const Color(0xFFFFFFFF),
+          c,
+          r,
+          metalColors: const [Color(0xFFEDF3F8), Color(0xFF8C9BAE), Color(0xFF3E4856)],
+          highlight: const Color(0xFFF1F5F9),
+          shadow: const Color(0xFF1B212B),
+          coreColors: const [Color(0xFF475364), Color(0xFF1F252F)],
+        );
+        break;
+      case 4:
+        _drawOctagram(
+          canvas,
+          c,
+          r,
+          metalColors: const [Color(0xFFEBB47E), Color(0xFF995B2E), Color(0xFF4E2A12)],
+          highlight: const Color(0xFFFFD8B0),
+          shadow: const Color(0xFF261206),
+          coreColors: const [Color(0xFF6B3E1F), Color(0xFF2B170B)],
+          doubleRim: true,
         );
         break;
       case 5:
-        _drawShield(
+        _drawOctagram(
           canvas,
-          size,
-          const [Color(0xFFD8B4FE), Color(0xFF9333EA), Color(0xFF4C1D95)],
-          const Color(0xFFF3E8FF),
+          c,
+          r,
+          metalColors: const [Color(0xFFFCD8C0), Color(0xFFCC7F5E), Color(0xFF6A3623)],
+          highlight: const Color(0xFFFFEBDD),
+          shadow: const Color(0xFF30150B),
+          coreColors: const [Color(0xFF8A4F38), Color(0xFF321A12)],
+          doubleRim: true,
         );
         break;
       case 6:
-        _drawShield(
+        _drawOctagram(
           canvas,
-          size,
-          const [Color(0xFFFEF08A), Color(0xFFF59E0B), Color(0xFF92400E)],
-          const Color(0xFFFFFBEB),
+          c,
+          r,
+          metalColors: const [Color(0xFFFCF0CE), Color(0xFFC5A46D), Color(0xFF69522F)],
+          highlight: const Color(0xFFFFF8E2),
+          shadow: const Color(0xFF2A2112),
+          coreColors: const [Color(0xFF7B6442), Color(0xFF2A2218)],
+          doubleRim: true,
         );
         break;
       case 7:
-        // Fiery wings on both sides + central glowing diamond.
-        final wingPaint = Paint()
-          ..shader = const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFFDE047), Color(0xFFF97316), Color(0xFFDC2626)],
-          ).createShader(Offset.zero & size);
-        for (final dir in [-1.0, 1.0]) {
-          final wing = Path()
-            ..moveTo(cx + dir * w * .12, cy + h * .14)
-            ..quadraticBezierTo(
-              cx + dir * w * .38,
-              h * .02,
-              cx + dir * w * .49,
-              h * .16,
-            )
-            ..quadraticBezierTo(
-              cx + dir * w * .38,
-              cy + h * .05,
-              cx + dir * w * .43,
-              h * .52,
-            )
-            ..quadraticBezierTo(
-              cx + dir * w * .31,
-              h * .66,
-              cx + dir * w * .12,
-              h * .76,
-            )
-            ..close();
-          canvas.drawPath(wing, wingPaint);
-        }
-        _drawDiamond(
+        _drawOctagram(
           canvas,
-          Rect.fromCenter(center: Offset(cx, cy), width: w * .44, height: h * .78),
-          const [Color(0xFFE0F2FE), Color(0xFF38BDF8), Color(0xFF2563EB)],
-          Colors.white,
+          c,
+          r,
+          metalColors: const [Color(0xFFFFF0A8), Color(0xFFD69E39), Color(0xFF785112)],
+          highlight: const Color(0xFFFFF6C9),
+          shadow: const Color(0xFF3A1214),
+          coreColors: const [Color(0xFF47151A), Color(0xFF14131A)],
+          doubleRim: true,
         );
+        _drawSparkle(canvas, Offset(c.dx + r * 0.68, c.dy - r * 0.64), r * 0.14, const Color(0xFFFFF3B8));
+        _drawSparkle(canvas, Offset(c.dx - r * 0.72, c.dy + r * 0.56), r * 0.10, const Color(0xFFFFE590));
         break;
       case 8:
-        _drawEmber(
+        _drawOctagram(
           canvas,
-          size,
-          outer: const [Color(0xFFFDE047), Color(0xFFF97316), Color(0xFFDC2626)],
-          core: const Color(0xFFFFEDD5),
-          goldInlay: false,
+          c,
+          r * 0.94,
+          metalColors: const [Color(0xFFFFF5B8), Color(0xFFE6AC3A), Color(0xFF8A5912)],
+          highlight: const Color(0xFFFFF9CE),
+          shadow: const Color(0xFF3E2607),
+          coreColors: const [Color(0xFF664413), Color(0xFF23190B)],
+          doubleRim: true,
         );
+        for (var i = 0; i < 4; i++) {
+          final a = math.pi / 4 + i * math.pi / 2;
+          final sc = Offset(
+            c.dx + math.cos(a) * r * 0.84,
+            c.dy + math.sin(a) * r * 0.84,
+          );
+          final stud = _squarePath(sc, r * 0.11, angle: math.pi / 4);
+          canvas.drawPath(stud, Paint()..color = const Color(0xFFFDE07A));
+        }
+        _drawSparkle(canvas, Offset(c.dx - r * 0.86, c.dy - r * 0.25), r * 0.13, const Color(0xFFFFF6C2));
+        _drawSparkle(canvas, Offset(c.dx + r * 0.88, c.dy + r * 0.22), r * 0.11, const Color(0xFFFFEA99));
         break;
       case 9:
-        _drawEmber(
+        const goldWing = [Color(0xFFFFF4BC), Color(0xFFDDA135), Color(0xFF7D5410)];
+        _drawWing(canvas, c, r, dir: -1, colors: goldWing, stroke: const Color(0xFF5A3B08), feathers: 3);
+        _drawWing(canvas, c, r, dir: 1, colors: goldWing, stroke: const Color(0xFF5A3B08), feathers: 3);
+        _drawOctagram(
           canvas,
-          size,
-          outer: const [Color(0xFFFEF9C3), Color(0xFFFACC15), Color(0xFFD97706)],
-          core: Colors.white,
-          goldInlay: false,
+          c,
+          r * 0.86,
+          metalColors: const [Color(0xFFFFF3B5), Color(0xFFE0A639), Color(0xFF754E10)],
+          highlight: const Color(0xFFFFF9CF),
+          shadow: const Color(0xFF281C08),
+          coreColors: const [Color(0xFF1F2636), Color(0xFF0C1018)],
+          doubleRim: true,
         );
+        _drawCrown(
+          canvas,
+          c,
+          r,
+          fivePoints: false,
+          colors: const [Color(0xFFFFF6BE), Color(0xFFE0A739), Color(0xFF8A5D12)],
+          stroke: const Color(0xFF563806),
+        );
+        _drawSparkle(canvas, Offset(c.dx + r * 0.84, c.dy - r * 0.56), r * 0.14, const Color(0xFFFFF8CC));
+        _drawSparkle(canvas, Offset(c.dx - r * 0.84, c.dy + r * 0.50), r * 0.11, const Color(0xFFFFEB9E));
         break;
       default:
-        _drawEmber(
+        const platWing = [Color(0xFFFFFFFF), Color(0xFFF6E3AB), Color(0xFFC8963A)];
+        _drawWing(canvas, c, r, dir: -1, colors: platWing, stroke: const Color(0xFF8A6520), feathers: 4);
+        _drawWing(canvas, c, r, dir: 1, colors: platWing, stroke: const Color(0xFF8A6520), feathers: 4);
+        _drawOctagram(
           canvas,
-          size,
-          outer: const [Color(0xFFF87171), Color(0xFFDC2626), Color(0xFF7F1D1D)],
-          core: const Color(0xFFFDE047),
-          goldInlay: true,
+          c,
+          r * 0.88,
+          metalColors: const [Color(0xFFFFFFFF), Color(0xFFF7E2A5), Color(0xFFC59337)],
+          highlight: Colors.white,
+          shadow: const Color(0xFF3E2B0D),
+          coreColors: const [Color(0xFF222938), Color(0xFF0B0E16)],
+          doubleRim: true,
         );
-    }
-  }
-
-  void _drawDiamond(
-    Canvas canvas,
-    Rect r,
-    List<Color> colors,
-    Color highlight,
-  ) {
-    final p = Path()
-      ..moveTo(r.center.dx, r.top)
-      ..lineTo(r.right, r.top + r.height * .36)
-      ..lineTo(r.center.dx, r.bottom)
-      ..lineTo(r.left, r.top + r.height * .36)
-      ..close();
-    canvas.drawPath(
-      p,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: colors,
-        ).createShader(r),
-    );
-    canvas.drawPath(
-      p,
-      Paint()
-        ..color = highlight.withValues(alpha: .75)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0,
-    );
-    canvas.drawLine(
-      Offset(r.left + 1, r.top + r.height * .36),
-      Offset(r.right - 1, r.top + r.height * .36),
-      Paint()
-        ..color = highlight.withValues(alpha: .6)
-        ..strokeWidth = .9,
-    );
-  }
-
-  void _drawShield(
-    Canvas canvas,
-    Size size,
-    List<Color> colors,
-    Color border,
-  ) {
-    final w = size.width, h = size.height;
-    final p = Path()
-      ..moveTo(w * .5, h * .05)
-      ..lineTo(w * .9, h * .22)
-      ..quadraticBezierTo(w * .88, h * .68, w * .5, h * .95)
-      ..quadraticBezierTo(w * .12, h * .68, w * .1, h * .22)
-      ..close();
-    canvas.drawPath(
-      p,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: colors,
-        ).createShader(Offset.zero & size),
-    );
-    canvas.drawPath(
-      p,
-      Paint()
-        ..color = border.withValues(alpha: .85)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
-  }
-
-  void _drawEmber(
-    Canvas canvas,
-    Size size, {
-    required List<Color> outer,
-    required Color core,
-    required bool goldInlay,
-  }) {
-    final w = size.width, h = size.height;
-    final flame = Path()
-      ..moveTo(w * .5, h * .04)
-      ..quadraticBezierTo(w * .78, h * .26, w * .85, h * .56)
-      ..quadraticBezierTo(w * .88, h * .92, w * .5, h * .96)
-      ..quadraticBezierTo(w * .12, h * .92, w * .15, h * .56)
-      ..quadraticBezierTo(w * .22, h * .26, w * .5, h * .04)
-      ..close();
-    canvas.drawPath(
-      flame,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: outer,
-        ).createShader(Offset.zero & size),
-    );
-    final inner = Path()
-      ..moveTo(w * .5, h * .34)
-      ..quadraticBezierTo(w * .68, h * .52, w * .64, h * .74)
-      ..quadraticBezierTo(w * .5, h * .88, w * .36, h * .74)
-      ..quadraticBezierTo(w * .32, h * .52, w * .5, h * .34)
-      ..close();
-    canvas.drawPath(inner, Paint()..color = core.withValues(alpha: .92));
-    if (goldInlay) {
-      canvas.drawPath(
-        flame,
-        Paint()
-          ..color = const Color(0xFFFDE047)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.35,
-      );
-      canvas.drawLine(
-        Offset(w * .5, h * .14),
-        Offset(w * .5, h * .84),
-        Paint()
-          ..color = const Color(0xFFFEF08A)
-          ..strokeWidth = 1.1,
-      );
+        _drawCrown(
+          canvas,
+          c,
+          r * 1.02,
+          fivePoints: true,
+          colors: const [Color(0xFFFFFFFF), Color(0xFFFBE18C), Color(0xFFB88022)],
+          stroke: const Color(0xFF6B480C),
+        );
+        _drawSparkle(canvas, Offset(c.dx - r * 0.92, c.dy - r * 0.62), r * 0.16, Colors.white);
+        _drawSparkle(canvas, Offset(c.dx + r * 0.96, c.dy - r * 0.52), r * 0.14, const Color(0xFFFFF6C7));
+        _drawSparkle(canvas, Offset(c.dx + r * 0.72, c.dy + r * 0.68), r * 0.12, const Color(0xFFFFF2B8));
+        _drawSparkle(canvas, Offset(c.dx - r * 0.78, c.dy + r * 0.64), r * 0.10, Colors.white);
+        break;
     }
   }
 
   @override
-  bool shouldRepaint(covariant _LevelEmblemPainter oldDelegate) =>
+  bool shouldRepaint(covariant _TomiLevelMedallionPainter oldDelegate) =>
       oldDelegate.level != level;
 }
 
@@ -1185,124 +1470,673 @@ Future<void> showRoomLevelsRoadmapSheet(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  showDragHandle: true,
-  backgroundColor: TomiColors.surface,
-  builder: (_) {
-    final current = room.level ?? 1;
-    final progress = room.levelNext == null
+  backgroundColor: const Color(0xFF0D1017),
+  shape: const RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+  ),
+  builder: (_) => Theme(
+    data: TomiTheme.dark(),
+    child: _RoomLevelSheet(room: room),
+  ),
+);
+
+class _RoomLevelSheet extends StatefulWidget {
+  const _RoomLevelSheet({required this.room});
+  final VoiceRoom room;
+
+  @override
+  State<_RoomLevelSheet> createState() => _RoomLevelSheetState();
+}
+
+class _RoomLevelSheetState extends State<_RoomLevelSheet> {
+  int _tab = 0; // 0 = مهام اليوم, 1 = شرح المستويات
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.room;
+    final current = (r.level ?? 1).clamp(1, 10);
+    final nextLevel = r.levelNext == null ? null : (current + 1).clamp(1, 10);
+    final denom = r.levelNext == null
+        ? 1
+        : math.max(1, r.levelNext! - r.levelStart);
+    final progress = r.levelNext == null
         ? 1.0
-        : ((room.levelXp - room.levelStart) /
-                  (room.levelNext! - room.levelStart))
-              .clamp(0.0, 1.0);
+        : ((r.levelXp - r.levelStart) / denom).clamp(0.0, 1.0);
+    final remaining = r.levelNext == null
+        ? 0
+        : math.max(0, r.levelRemaining);
+
     return SizedBox(
-      height: MediaQuery.sizeOf(context).height * .84,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 4, 18, 28),
+      height: MediaQuery.sizeOf(context).height * .88,
+      child: Column(
         children: [
-          TomiCard(
-            gradient: TomiGradients.hero,
-            borderColor: TomiColors.gold.withValues(alpha: .3),
-            child: Column(
+          const SizedBox(height: 10),
+          Container(
+            width: 38,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.white24,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            child: Row(
               children: [
-                RoomLevelBadge(current, showLabel: true),
-                const SizedBox(height: 12),
-                Text(
-                  room.levelNext == null
-                      ? 'وصلت الغرفة إلى المستوى الأقصى (10)'
-                      : 'كارزما الغرفة: ${formatCompactCount(room.levelXp)} / ${formatCompactCount(room.levelNext!)}',
-                  style: const TextStyle(
-                    color: TomiColors.text,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
+                IconButton(
+                  key: const Key('close-room-level-sheet'),
+                  tooltip: 'إغلاق',
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(
+                    Icons.chevron_right_rounded,
+                    color: Color(0xFFD6CEC0),
+                    size: 26,
                   ),
                 ),
-                const SizedBox(height: 4),
-                const Text(
-                  'كل هدية تُرسل داخل الغرفة المتقدمة تمنح 20% من قيمتها كارزما لرفع مستوى الغرفة.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: TomiColors.muted,
-                    fontSize: 12,
-                    height: 1.5,
+                const Expanded(
+                  child: Text(
+                    'مستوى الغرفة',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(TomiRadius.pill),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 8,
-                    color: TomiColors.accent,
-                    backgroundColor: TomiColors.background.withValues(
-                      alpha: .65,
+                const SizedBox(width: 48),
+              ],
+            ),
+          ),
+          Container(
+            height: 1,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Colors.transparent,
+                  const Color(0xFFD9A74A).withValues(alpha: .42),
+                  Colors.transparent,
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+              children: [
+                // Hero Current Level & Remaining XP Card
+                Container(
+                  key: const Key('room-level-hero-card'),
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFF1D1A15), Color(0xFF10131C)],
+                    ),
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: const Color(0xFFD9A74A).withValues(alpha: .38),
+                      width: 1.15,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFE5B35C).withValues(alpha: .10),
+                        blurRadius: 22,
+                        spreadRadius: 1,
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      RoomLevelMedallion(
+                        current,
+                        size: 98,
+                        heroGlow: true,
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'المستوى الحالي',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFFD8C292),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Text(
+                            'Lv $current',
+                            textDirection: TextDirection.ltr,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFFF6D379),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _goldProgressBar(
+                              progress == 0 ? 0.04 : progress,
+                              height: 9,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            nextLevel == null ? 'MAX' : 'Lv $nextLevel',
+                            textDirection: TextDirection.ltr,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF94A3B8),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 4,
+                        children: r.levelNext == null
+                            ? [
+                                Text(
+                                  '${formatNumberWithCommas(r.levelXp)} خبرة • الحد الأقصى',
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFFF6D379),
+                                  ),
+                                ),
+                              ]
+                            : [
+                                Text(
+                                  formatNumberWithCommas(r.levelXp),
+                                  textDirection: TextDirection.ltr,
+                                  style: const TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w900,
+                                    color: Color(0xFFF6D379),
+                                  ),
+                                ),
+                                Text(
+                                  ' / ${formatNumberWithCommas(r.levelNext!)} خبرة',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFFB5BDCB),
+                                  ),
+                                ),
+                              ],
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        key: const Key('room-level-remaining-pill'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF261F14),
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                            color: const Color(0xFFD9A74A).withValues(alpha: .52),
+                          ),
+                        ),
+                        child: Text(
+                          r.levelNext == null
+                              ? 'وصلت الغرفة إلى المستوى الأقصى (10) 👑'
+                              : 'باقي ${formatNumberWithCommas(remaining)} خبرة للترقية',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFFF3D48B),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                // Two-Tab Switcher: مهام اليوم | شرح المستويات
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF141822),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Colors.white12),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _tabButton(
+                          key: const Key('room-level-tab-daily'),
+                          label: 'مهام اليوم',
+                          active: _tab == 0,
+                          onTap: () => setState(() => _tab = 0),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: _tabButton(
+                          key: const Key('room-level-tab-guide'),
+                          label: 'شرح المستويات',
+                          active: _tab == 1,
+                          onTap: () => setState(() => _tab = 1),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                if (_tab == 0) ..._buildDailyTab(r) else ..._buildGuideTab(r, current),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tabButton({
+    required Key key,
+    required String label,
+    required bool active,
+    required VoidCallback onTap,
+  }) => InkWell(
+    key: key,
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(14),
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+      decoration: BoxDecoration(
+        gradient: active
+            ? const LinearGradient(
+                colors: [Color(0xFFE7BC64), Color(0xFFC28E33)],
+              )
+            : null,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: active
+            ? [
+                BoxShadow(
+                  color: const Color(0xFFE5B35C).withValues(alpha: .32),
+                  blurRadius: 10,
+                ),
+              ]
+            : null,
+      ),
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 13.5,
+          fontWeight: FontWeight.w900,
+          color: active ? const Color(0xFF231804) : const Color(0xFFB5BDCB),
+        ),
+      ),
+    ),
+  );
+
+  Widget _goldProgressBar(double value, {double height = 7}) => LayoutBuilder(
+    builder: (context, box) {
+      final clamped = value.clamp(0.0, 1.0);
+      return Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .10),
+          borderRadius: BorderRadius.circular(height),
+        ),
+        alignment: AlignmentDirectional.centerStart,
+        child: FractionallySizedBox(
+          widthFactor: clamped,
+          child: Container(
+            height: height,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFC99235), Color(0xFFF6D984), Color(0xFFFFF4C8)],
+              ),
+              borderRadius: BorderRadius.circular(height),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFF5C451).withValues(alpha: .42),
+                  blurRadius: 6,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
+  List<Widget> _buildDailyTab(VoiceRoom r) {
+    final stayRatio = r.todayStayMax > 0
+        ? (r.todayStayXp / r.todayStayMax).clamp(0.0, 1.0)
+        : 0.0;
+    final giftRatio = r.todayGiftMax > 0
+        ? (r.todayGiftXp / r.todayGiftMax).clamp(0.0, 1.0)
+        : 0.0;
+    return [
+      _dailyXpCard(
+        key: const Key('room-daily-xp-stay-card'),
+        icon: Icons.mic_rounded,
+        title: 'البقاء في الغرفة الصوتية',
+        subtitle: '5 دقائق / 5 خبرة (خبرة مضاعفة لـ VIP)',
+        myContribution: r.myTodayStayXp,
+        current: r.todayStayXp,
+        max: r.todayStayMax,
+        progress: stayRatio == 0 && r.todayStayXp == 0 ? 0.0 : math.max(0.03, stayRatio),
+      ),
+      const SizedBox(height: 12),
+      _dailyXpCard(
+        key: const Key('room-daily-xp-gift-card'),
+        icon: Icons.card_giftcard_rounded,
+        title: 'إرسال الهدايا أو المغلفات الحمراء',
+        subtitle: '5 عملات ذهبية / 1 خبرة',
+        myContribution: r.myTodayGiftXp,
+        current: r.todayGiftXp,
+        max: r.todayGiftMax,
+        progress: giftRatio == 0 && r.todayGiftXp == 0 ? 0.0 : math.max(0.03, giftRatio),
+      ),
+      const SizedBox(height: 16),
+      const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '1. خبرة البقاء تُحتسب مرة كل ساعة لكل عضو.',
+              style: TextStyle(
+                fontSize: 12,
+                color: Color(0xFFB5BDCB),
+                height: 1.7,
+              ),
+            ),
+            Text(
+              '2. الحد الأقصى اليومي للغرفة 125K خبرة.',
+              style: TextStyle(
+                fontSize: 12,
+                color: Color(0xFFB5BDCB),
+                height: 1.7,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  Widget _dailyXpCard({
+    required Key key,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required int myContribution,
+    required int current,
+    required int max,
+    required double progress,
+  }) => Container(
+    key: key,
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [Color(0xFF1A1E29), Color(0xFF12151E)],
+      ),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(
+        color: const Color(0xFFD9A74A).withValues(alpha: .32),
+      ),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.start,
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD9A74A).withValues(alpha: .14),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: const Color(0xFFD9A74A).withValues(alpha: .40),
+                    ),
+                  ),
+                  child: Icon(icon, size: 19, color: const Color(0xFFF6D379)),
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
                     ),
                   ),
                 ),
               ],
             ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: .06),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                'مساهماتي: ${formatNumberWithCommas(myContribution)}',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFFB5BDCB),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          subtitle,
+          style: const TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFFD9B871),
           ),
-          const SizedBox(height: 14),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(child: _goldProgressBar(progress, height: 6.5)),
+            const SizedBox(width: 10),
+            Text(
+              '${formatNumberWithCommas(current)} / ${formatNumberWithCommas(max)}',
+              textDirection: TextDirection.ltr,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFFF6D379),
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  List<Widget> _buildGuideTab(VoiceRoom r, int current) => [
+    // Official Tomi 10-Badge Gallery Showcase
+    Container(
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF171822), Color(0xFF10131C)],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: const Color(0xFFD9A74A).withValues(alpha: .36),
+        ),
+      ),
+      child: Column(
+        children: [
           const Text(
-            'مزايا مستويات الغرفة المتقدمة (1 — 10)',
+            'قالب شارات مستويات الغرف — tomi',
+            textAlign: TextAlign.center,
             style: TextStyle(
-              color: TomiColors.text,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
+              fontSize: 14,
+              fontWeight: FontWeight.w900,
+              color: Color(0xFFF6D379),
             ),
           ),
-          const SizedBox(height: 10),
-          for (final spec in roomLevelSpecs)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: TomiCard(
-                padding: const EdgeInsets.all(14),
-                borderColor: spec.level == current
-                    ? TomiColors.accent.withValues(alpha: .7)
-                    : spec.level < current
-                    ? TomiColors.gold.withValues(alpha: .28)
-                    : null,
+          const SizedBox(height: 12),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 12,
+            runSpacing: 14,
+            children: [
+              for (var lvl = 1; lvl <= 10; lvl++)
+                SizedBox(
+                  width: 60,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      RoomLevelMedallion(
+                        lvl,
+                        size: 46,
+                        heroGlow: lvl == current,
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        'مستوى $lvl',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: lvl == current
+                              ? FontWeight.w900
+                              : FontWeight.w600,
+                          color: lvl == current
+                              ? const Color(0xFFF6D379)
+                              : const Color(0xFFD6CEC0),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    ),
+    const SizedBox(height: 14),
+    const Text(
+      'متطلبات الترقية ومزايا كل مستوى (1 — 10)',
+      style: TextStyle(
+        color: Colors.white,
+        fontSize: 14.5,
+        fontWeight: FontWeight.w900,
+      ),
+    ),
+    const SizedBox(height: 10),
+    for (final spec in roomLevelSpecs)
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: const Color(0xFF141822),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: spec.level == current
+                  ? const Color(0xFFF6D379).withValues(alpha: .82)
+                  : spec.level < current
+                  ? const Color(0xFFD9A74A).withValues(alpha: .28)
+                  : Colors.white12,
+              width: spec.level == current ? 1.4 : 1.0,
+            ),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              RoomLevelMedallion(spec.level, size: 42),
+              const SizedBox(width: 12),
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: [
-                          RoomLevelBadge(spec.level, showLabel: true),
-                          Text(
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          'مستوى ${spec.level} • ${spec.badgeLabel}',
+                          style: TextStyle(
+                            color: spec.level == current
+                                ? const Color(0xFFF6D379)
+                                : Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: spec.level <= current
+                                ? const Color(0xFF2DD4BF).withValues(alpha: .14)
+                                : const Color(0xFFD9A74A).withValues(alpha: .14),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
                             spec.charisma == 0
                                 ? 'البداية'
-                                : '${formatCompactCount(spec.charisma)} كارزما',
+                                : spec.level <= current
+                                ? '${formatNumberWithCommas(spec.charisma)} خبرة ✓'
+                                : 'باقي ${formatNumberWithCommas((spec.charisma - r.levelXp).clamp(0, spec.charisma))} خبرة',
                             style: TextStyle(
-                              color: spec.level <= current
-                                  ? TomiColors.accent
-                                  : TomiColors.muted,
+                              fontSize: 10,
                               fontWeight: FontWeight.w700,
-                              fontSize: 12,
+                              color: spec.level <= current
+                                  ? const Color(0xFF5EEAD4)
+                                  : const Color(0xFFF3D48B),
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 5),
                     Text(
                       spec.perkSummary,
                       style: const TextStyle(
-                        color: TomiColors.text,
-                        fontSize: 12.5,
-                        height: 1.5,
+                        color: Color(0xFFB5BDCB),
+                        fontSize: 12,
+                        height: 1.45,
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
-        ],
+            ],
+          ),
+        ),
       ),
-    );
-  },
-);
+  ];
+}

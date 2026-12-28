@@ -937,5 +937,26 @@ CREATE TABLE IF NOT EXISTS tomi_room_red_packet_claims (
  PRIMARY KEY(packet_id,user_id)
 );
 
+-- Voice Rooms 2.1: daily room XP tasks (hourly stay XP + red packet XP) and room XP ledger.
+CREATE TABLE IF NOT EXISTS tomi_room_stay_xp (
+ room_id TEXT NOT NULL REFERENCES tomi_voice_rooms(id) ON DELETE CASCADE,
+ user_id TEXT NOT NULL REFERENCES tomi_users(id) ON DELETE CASCADE,
+ day TEXT NOT NULL,
+ hour_key TEXT NOT NULL DEFAULT '',
+ hour_seconds INTEGER NOT NULL DEFAULT 0,
+ last_tick_at TEXT,
+ awarded_in_hour INTEGER NOT NULL DEFAULT 0,
+ PRIMARY KEY(room_id,user_id,day)
+);
+CREATE TABLE IF NOT EXISTS tomi_room_xp_ledger (
+ id TEXT PRIMARY KEY,
+ room_id TEXT NOT NULL REFERENCES tomi_voice_rooms(id) ON DELETE CASCADE,
+ user_id TEXT NOT NULL REFERENCES tomi_users(id) ON DELETE CASCADE,
+ day TEXT NOT NULL,
+ kind TEXT NOT NULL CHECK(kind IN ('stay','red_packet')),
+ xp INTEGER NOT NULL CHECK(xp>0),
+ created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS tomi_room_xp_ledger_room_day ON tomi_room_xp_ledger(room_id,day,kind);
 
 

@@ -294,7 +294,7 @@ export function createVoiceRooms({database,provider,readJson,respond,limit,users
           await db.query('UPDATE tomi_voice_rooms SET empty_since=NULL WHERE id=?',[r.id]);await features.entry(db,r,current);await bump(db,r);
         }else await db.query('UPDATE tomi_voice_members SET last_seen=? WHERE room_id=? AND user_id=?',[stamp(),r.id,current.id]);
         if(r.owner_id===current.id)await db.query('UPDATE tomi_room_policy SET last_owner_visit=? WHERE room_id=?',[stamp(),r.id]);
-        await features.tickStay(db,current.id);
+        await features.tickStay(db,current.id,r);
         connection={...await provider.grant(r,m),highQuality:Number((await features.options(db,r)).high_quality)===1};
         return lock(db,r.id);
       }
@@ -303,7 +303,7 @@ export function createVoiceRooms({database,provider,readJson,respond,limit,users
         if(r.owner_id===current.id)await db.query('UPDATE tomi_room_policy SET last_owner_visit=? WHERE room_id=?',[stamp(),r.id]);
         fields(d,['identity']);if(d.identity!==me.identity)fail(409,'ROOM_CONNECTION_CHANGED','تغيّر اتصال الغرفة.');
         await db.query('UPDATE tomi_voice_members SET last_seen=? WHERE room_id=? AND user_id=?',[stamp(),r.id,current.id]);
-        await features.tickStay(db,current.id);
+        await features.tickStay(db,current.id,r);
       }else if(action==='request-mic'||action==='cancel-request'){
         fields(d,[]);if(me.seat!==null)fail(409,'ROOM_ALREADY_SEATED','أنت على مقعد مايك.');
         await db.query('UPDATE tomi_voice_members SET requested_at=? WHERE room_id=? AND user_id=?',[action==='request-mic'?(me.requested_at??stamp()):null,r.id,current.id]);await bump(db,r);
