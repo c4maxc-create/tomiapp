@@ -3,11 +3,6 @@ part of 'room_screens.dart';
 const _roomGold = TomiColors.gold,
     _roomPink = TomiColors.pink,
     _roomCyan = TomiColors.accent;
-Color _roomAccent(VoiceRoom r) => switch (r.theme) {
-  'rose' => _roomPink,
-  'ice' => _roomCyan,
-  _ => _roomGold,
-};
 List<Color> _roomSky(VoiceRoom r) => roomBackgroundSpec(r.background).colors;
 
 class VoiceRoomPage extends StatefulWidget {
@@ -120,155 +115,17 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
   Future<void> tools() {
     FocusScope.of(context).unfocus();
     final room = c.active;
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      backgroundColor: TomiColors.surface,
-      constraints: const BoxConstraints(maxWidth: 560),
-      builder: (sheet) => RoomToolsSheet(
-        accent: _roomCyan,
-        actions: <(IconData, String, VoidCallback)>[
-          if (c.isOwner)
-            (
-              Icons.person_add_alt_1,
-              'دعوة صديق',
-              () {
-                Navigator.pop(sheet);
-                if (room != null)
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => SendInvitationPage(
-                        accounts: c.accounts,
-                        kind: 'room',
-                        targetId: room.id,
-                      ),
-                    ),
-                  );
-              },
-            ),
-          (
-            Icons.qr_code_2,
-            'مشاركة الغرفة',
-            () {
-              Navigator.pop(sheet);
-              Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => ShareCodePage(
-                    url: 'tomi://room/${c.active!.id}',
-                    title: 'مشاركة الغرفة',
-                  ),
-                ),
-              );
-            },
-          ),
-          if (room?.advanced == true)
-            (
-              Icons.military_tech_rounded,
-              'مستويات الغرفة',
-              () {
-                Navigator.pop(sheet);
-                showRoomLevelsRoadmapSheet(context, room!);
-              },
-            ),
-          (
-            Icons.emoji_events_outlined,
-            'داعمو الغرفة',
-            () {
-              Navigator.pop(sheet);
-              if (room != null) supporters(room);
-            },
-          ),
-          (
-            Icons.poll_outlined,
-            'تصويت الغرفة',
-            () {
-              Navigator.pop(sheet);
-              Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => CommunityPage(
-                    accounts: c.accounts,
-                    kind: 'polls',
-                    title: 'تصويت الغرفة',
-                    roomId: c.active!.id,
-                    canCreate: c.isOwner,
-                  ),
-                ),
-              );
-            },
-          ),
-          (
-            Icons.casino_outlined,
-            'مدار الحظ',
-            () {
-              Navigator.pop(sheet);
-              showLiveRoulette(context, c.accounts, c.active!.id);
-            },
-          ),
-          (
-            Icons.info_outline,
-            'معلومات الغرفة',
-            () {
-              Navigator.pop(sheet);
-              info();
-            },
-          ),
-          (
-            Icons.people_outline,
-            'الأعضاء',
-            () {
-              Navigator.pop(sheet);
-              members();
-            },
-          ),
-          (
-            Icons.redeem_rounded,
-            'الهدايا',
-            () {
-              Navigator.pop(sheet);
-              gifts();
-            },
-          ),
-          (
-            Icons.auto_awesome,
-            'متجر الغرفة',
-            () {
-              Navigator.pop(sheet);
-              _showRoomShop(context, c);
-            },
-          ),
-          if (c.manage)
-            (
-              Icons.pan_tool_outlined,
-              'طلبات المايك',
-              () {
-                Navigator.pop(sheet);
-                members(requests: true);
-              },
-            ),
-          if (c.canEditRoomBasic)
-            (
-              Icons.settings_outlined,
-              'إعدادات الغرفة',
-              () {
-                Navigator.pop(sheet);
-                settings();
-              },
-            ),
-          (
-            Icons.logout_rounded,
-            'خروج',
-            () {
-              Navigator.pop(sheet);
-              leave();
-            },
-          ),
-        ],
-      ),
+    if (room == null) return Future.value();
+    return _showRoomGridToolsSheet(
+      context,
+      c,
+      onGifts: () => gifts(),
+      onInfo: info,
+      onMembers: ({bool requests = false}) => members(requests: requests),
+      onSupporters: () => supporters(room),
+      onSettings: settings,
+      onLeave: leave,
+      onPicture: picture,
     );
   }
 
@@ -450,15 +307,16 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
             : index < 8
             ? _SeatTier.vipGold
             : _SeatTier.silverGold);
+    final activeReaction = person == null ? null : c.activeReactionFor(person.id);
     final frameSize =
         avatarSize ??
         switch (tier) {
-          _SeatTier.royal => 82.0,
-          _SeatTier.vipGold => 62.0,
-          _SeatTier.silverGold => 46.0,
+          _SeatTier.royal => 72.0,
+          _SeatTier.vipGold => 56.0,
+          _SeatTier.silverGold => 42.0,
         };
     final innerDiameter = switch (tier) {
-      _SeatTier.royal => frameSize * 0.68,
+      _SeatTier.royal => frameSize * 0.72,
       _SeatTier.vipGold => frameSize * 0.78,
       _SeatTier.silverGold => frameSize * 0.80,
     };
@@ -473,6 +331,9 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
       _SeatTier.vipGold => const Color(0xFFF3D48B),
       _SeatTier.silverGold => const Color(0xFFD6CEC0),
     };
+    final emptyLabel = special
+        ? (owner ? 'المضيف 1' : 'المضيف 2')
+        : (index < 8 ? '${index + 1}' : 'ميك ${index + 1}');
     return Semantics(
       label: owner
           ? 'مقعد المالك المحجوز'
@@ -490,11 +351,25 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
             mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(
-                width: frameSize + 6,
-                height: frameSize + 6,
+                width: frameSize + (active ? 18 : 8),
+                height: frameSize + (special ? 12 : 6),
                 child: Stack(
-                  alignment: Alignment.center,
+                  alignment: Alignment.bottomCenter,
+                  clipBehavior: Clip.none,
                   children: [
+                    if (active)
+                      Positioned.fill(
+                        child: CustomPaint(painter: _SpeakingWavesPainter()),
+                      ),
+                    if (special)
+                      const Positioned(
+                        top: -3,
+                        child: Icon(
+                          Icons.workspace_premium_rounded,
+                          size: 16,
+                          color: Color(0xFFFDE047),
+                        ),
+                      ),
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 220),
                       width: frameSize,
@@ -504,14 +379,16 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                         boxShadow: [
                           if (active)
                             BoxShadow(
-                              color: _roomCyan.withValues(alpha: .48),
+                              color: const Color(0xFFF5C96B).withValues(
+                                alpha: .52,
+                              ),
                               blurRadius: 16,
-                              spreadRadius: 2,
+                              spreadRadius: 1.5,
                             )
                           else if (tier == _SeatTier.royal)
                             BoxShadow(
                               color: const Color(0xFFE5B35C).withValues(
-                                alpha: .36,
+                                alpha: .38,
                               ),
                               blurRadius: 18,
                               spreadRadius: 1,
@@ -519,9 +396,9 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                           else if (tier == _SeatTier.vipGold)
                             BoxShadow(
                               color: const Color(0xFFE5B35C).withValues(
-                                alpha: .26,
+                                alpha: .24,
                               ),
-                              blurRadius: 12,
+                              blurRadius: 10,
                               spreadRadius: .5,
                             ),
                         ],
@@ -548,7 +425,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                                   },
                                 )
                               : Opacity(
-                                  opacity: m == null ? 0.52 : 1,
+                                  opacity: m == null ? 0.56 : 1,
                                   child: ClipOval(
                                     child: MediaQuery.withNoTextScaling(
                                       child: AccountAvatar(
@@ -561,12 +438,18 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                         ),
                       ),
                     ),
+                    if (activeReaction != null)
+                      Positioned(
+                        top: special ? -10 : -8,
+                        right: -4,
+                        child: _SeatReactionBubble(badge: activeReaction),
+                      ),
                     if (!owner && roleColor != null)
                       Positioned(
-                        top: 0,
+                        top: special ? 8 : 0,
                         right: 0,
                         child: Container(
-                          padding: const EdgeInsets.all(2.5),
+                          padding: const EdgeInsets.all(2.2),
                           decoration: BoxDecoration(
                             color: TomiColors.background,
                             shape: BoxShape.circle,
@@ -576,14 +459,14 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                             m!.role == 'deputy'
                                 ? Icons.star_rounded
                                 : Icons.shield_rounded,
-                            size: 10,
+                            size: 9.5,
                             color: roleColor,
                           ),
                         ),
                       ),
                     if (locked || muted)
                       Positioned(
-                        top: 0,
+                        top: special ? 8 : 0,
                         left: 0,
                         child: Container(
                           padding: const EdgeInsets.all(2),
@@ -605,9 +488,9 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                     if (m != null)
                       Positioned(
                         bottom: 0,
-                        left: 0,
+                        left: 2,
                         child: Container(
-                          padding: const EdgeInsets.all(2.5),
+                          padding: const EdgeInsets.all(2.2),
                           decoration: const BoxDecoration(
                             color: Color(0xff08182e),
                             shape: BoxShape.circle,
@@ -616,7 +499,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                             c.audio?.openMics.contains(m.identity) == true
                                 ? Icons.mic
                                 : Icons.mic_off,
-                            size: compact ? 9.5 : 11.5,
+                            size: compact ? 9 : 11,
                             color: m.micAllowed ? _roomCyan : _roomPink,
                           ),
                         ),
@@ -624,31 +507,31 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                     if (owner && m == null)
                       const Positioned(
                         bottom: 0,
-                        left: 0,
-                        child: Icon(Icons.lock, size: 13, color: _roomGold),
+                        left: 2,
+                        child: Icon(Icons.lock, size: 12, color: _roomGold),
                       ),
                   ],
                 ),
               ),
-              if (person != null || special || locked || muted) ...[
-                const SizedBox(height: 2),
-                Text(
-                  person?.displayName ??
-                      (index == -2 ? 'مقعد المرافق' : '${index + 1}'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: special ? 11.5 : (compact ? 9 : 10),
-                    fontWeight: person == null
-                        ? FontWeight.w500
-                        : FontWeight.w700,
-                    color: Colors.white.withValues(
-                      alpha: person == null ? 0.68 : 0.96,
-                    ),
-                  ),
+              const SizedBox(height: 2),
+              Text(
+                person?.displayName ?? emptyLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: special ? 11 : (compact ? 8.5 : 10),
+                  fontWeight: person == null
+                      ? FontWeight.w600
+                      : FontWeight.w700,
+                  color: special
+                      ? const Color(0xFFF3D48B)
+                      : Colors.white.withValues(
+                          alpha: person == null ? 0.62 : 0.96,
+                        ),
                 ),
-              ],
-              if (person != null && !compact) CharismaBadge(person.identity),
+              ),
+              if (person != null && !compact && !special)
+                CharismaBadge(person.identity),
               if (locked || muted)
                 Text(
                   locked ? 'مغلق' : 'مكتوم',
@@ -659,13 +542,13 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                   owner
                       ? (r.advanced
                             ? 'المالك • محجوز دائمًا'
-                            : 'مدير الغرفة الحالي')
-                      : 'مقعد جنب المالك',
+                            : 'المضيف 1')
+                      : 'المضيف 2',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 9.5,
-                    color: Color(0xFFF3D48B),
+                  style: TextStyle(
+                    fontSize: owner && r.advanced ? 8.5 : 9.5,
+                    color: const Color(0xFFF3D48B).withValues(alpha: .9),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -836,12 +719,57 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
               upperRows.add([for (var i = start; i < end; i++) i]);
             }
 
-            final stageContent = Column(
-              mainAxisSize: MainAxisSize.min,
+            final stageContent = Stack(
+              alignment: Alignment.topCenter,
               children: [
-                // Tier 1: Dual Ornate Royal Crowned VIP Seats (Owner & Companion)
+                Container(
+                  margin: EdgeInsets.only(top: royalSize * 0.56),
+                  padding: EdgeInsets.fromLTRB(
+                    compact ? 6 : 10,
+                    royalSize * 0.56 + 18,
+                    compact ? 6 : 10,
+                    12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF10131D).withValues(alpha: .72),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: const Color(0xFFD9A74A).withValues(alpha: .34),
+                      width: 1,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: .35),
+                        blurRadius: 16,
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Tier 2: Upper VIP Gold Seats (up to 8 seats in 2+2 split rows)
+                      for (final rowIndices in upperRows)
+                        _vipSplitRow(
+                          r,
+                          rowIndices,
+                          seatSize: vipSize,
+                          compact: compact,
+                        ),
+                      // Tier 3: Lower Silver-Champagne Seats (6 per row in 3 pairs)
+                      if (lowerCount > 0) const SizedBox(height: 6),
+                      for (final rowIndices in lowerRows)
+                        _lowerClusteredRow(
+                          r,
+                          rowIndices,
+                          seatSize: lowerSize,
+                          compact: compact,
+                        ),
+                    ],
+                  ),
+                ),
+                // Tier 1: Dual Ornate Royal Crowned Host Seats straddling the top edge
                 Padding(
-                  padding: const EdgeInsets.only(top: 4, bottom: 4),
+                  padding: const EdgeInsets.only(top: 2),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -849,7 +777,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                       Flexible(
                         child: ConstrainedBox(
                           constraints: BoxConstraints(
-                            maxWidth: r.companionEnabled ? 132 : 160,
+                            maxWidth: r.companionEnabled ? 128 : 164,
                           ),
                           child: seat(
                             r,
@@ -861,10 +789,10 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                         ),
                       ),
                       if (r.companionEnabled) ...[
-                        SizedBox(width: compact ? 14 : 24),
+                        SizedBox(width: compact ? 14 : 26),
                         Flexible(
                           child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 132),
+                            constraints: const BoxConstraints(maxWidth: 128),
                             child: seat(
                               r,
                               -2,
@@ -878,23 +806,6 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                     ],
                   ),
                 ),
-                // Tier 2: Upper VIP Gold Seats (up to 8 seats in 2+2 split rows)
-                for (final rowIndices in upperRows)
-                  _vipSplitRow(
-                    r,
-                    rowIndices,
-                    seatSize: vipSize,
-                    compact: compact,
-                  ),
-                // Tier 3: Lower Silver-Champagne Seats (6 per row in 3 pairs)
-                if (lowerCount > 0) const SizedBox(height: 6),
-                for (final rowIndices in lowerRows)
-                  _lowerClusteredRow(
-                    r,
-                    rowIndices,
-                    seatSize: lowerSize,
-                    compact: compact,
-                  ),
               ],
             );
 
@@ -910,58 +821,71 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
         if (r.announcement.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    const Color(0xFF1A1E2A).withValues(alpha: .88),
-                    const Color(0xFF111520).withValues(alpha: .92),
+            child: InkWell(
+              onTap: info,
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      const Color(0xFF1A1E2A).withValues(alpha: .90),
+                      const Color(0xFF111520).withValues(alpha: .94),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: const Color(0xFFD9A74A).withValues(alpha: .55),
+                    width: 1,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFE5B35C).withValues(alpha: .12),
+                      blurRadius: 10,
+                    ),
                   ],
                 ),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: const Color(0xFFD9A74A).withValues(alpha: .55),
-                  width: 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFFE5B35C).withValues(alpha: .12),
-                    blurRadius: 10,
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.campaign_rounded,
-                    size: 18,
-                    color: Color(0xFFF3D48B),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          const TextSpan(
-                            text: 'إشعار عام: ',
-                            style: TextStyle(
-                              color: Color(0xFFF3D48B),
-                              fontWeight: FontWeight.w800,
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.campaign_rounded,
+                      size: 18,
+                      color: Color(0xFFF3D48B),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            const TextSpan(
+                              text: 'إشعار عام: ',
+                              style: TextStyle(
+                                color: Color(0xFFF3D48B),
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
-                          ),
-                          TextSpan(text: r.announcement),
-                        ],
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: Color(0xFFF8FAFC),
+                            TextSpan(text: r.announcement),
+                          ],
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: Color(0xFFF8FAFC),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 4),
+                    const Icon(
+                      Icons.chevron_left_rounded,
+                      size: 18,
+                      color: Color(0xFFF3D48B),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -976,11 +900,13 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
       builder: (context, box) {
         final compactHeader =
             box.maxWidth < 360 || MediaQuery.textScalerOf(context).scale(14) > 20;
+        final followBusy = c.preferenceBusy.contains(r.id);
         return Padding(
-          padding: const EdgeInsets.fromLTRB(6, 4, 10, 4),
+          padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
           child: Column(
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   IconButton(
                     key: const Key('leave-voice-room'),
@@ -990,80 +916,172 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                     icon: const Icon(
                       Icons.chevron_right_rounded,
                       textDirection: TextDirection.ltr,
+                      size: 24,
                     ),
                   ),
                   Expanded(
                     child: InkWell(
                       onTap: info,
-                      borderRadius: BorderRadius.circular(22),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              const Color(0xFF1A1D29).withValues(alpha: .9),
-                              const Color(0xFF10131C).withValues(alpha: .92),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(22),
-                          border: Border.all(
-                            color: const Color(0xFFD9A74A).withValues(alpha: .55),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            _RoomPicture(r: r, size: 34),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    r.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: TomiColors.text,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Wrap(
-                                    spacing: 5,
-                                    runSpacing: 2,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    children: [
-                                      if (r.advanced)
-                                        RoomLevelBadge(
-                                          r.level ?? 1,
-                                          compact: true,
-                                          onTap: () =>
-                                              showRoomLevelsRoadmapSheet(
-                                                context,
-                                                r,
-                                              ),
-                                        )
-                                      else
-                                        const _RoomTierBadge(false),
-                                      Text(
-                                        '${r.memberCount} حاضر${r.passwordRequired ? ' 🔒' : ''}',
+                      borderRadius: BorderRadius.circular(16),
+                      child: Row(
+                        children: [
+                          _RoomPicture(r: r, size: compactHeader ? 40 : 46),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        r.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
-                                          fontSize: 10,
-                                          color: Color(0xFFF3D48B),
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w800,
+                                          color: TomiColors.text,
                                         ),
                                       ),
-                                    ],
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Tooltip(
+                                      message: r.following
+                                          ? 'إلغاء متابعة الغرفة'
+                                          : 'متابعة الغرفة',
+                                      child: InkWell(
+                                        key: const Key('room-follow-heart'),
+                                        onTap: followBusy
+                                            ? null
+                                            : () => c.setPreference(
+                                                r,
+                                                following: !r.following,
+                                              ),
+                                        customBorder: const CircleBorder(),
+                                        child: AnimatedContainer(
+                                          duration: const Duration(
+                                            milliseconds: 200,
+                                          ),
+                                          width: 26,
+                                          height: 26,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: r.following
+                                                ? const Color(0xFF4C1D95)
+                                                : const Color(0xFF23183A),
+                                            border: Border.all(
+                                              color: const Color(0xFFA855F7)
+                                                  .withValues(
+                                                    alpha: r.following
+                                                        ? .95
+                                                        : .72,
+                                                  ),
+                                              width: 1.3,
+                                            ),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: const Color(0xFFA855F7)
+                                                    .withValues(
+                                                      alpha: r.following
+                                                          ? .62
+                                                          : .38,
+                                                    ),
+                                                blurRadius: 10,
+                                                spreadRadius: .5,
+                                              ),
+                                            ],
+                                          ),
+                                          child: Icon(
+                                            r.following
+                                                ? Icons.favorite_rounded
+                                                : Icons.favorite_rounded,
+                                            size: 15,
+                                            color: r.following
+                                                ? const Color(0xFFE9D5FF)
+                                                : const Color(0xFFA855F7),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 1),
+                                Text(
+                                  'ID: ${r.publicId ?? r.id.substring(0, 6)}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    color: TomiColors.muted,
+                                    fontWeight: FontWeight.w600,
                                   ),
-                                ],
-                              ),
+                                ),
+                                const SizedBox(height: 3),
+                                Wrap(
+                                  spacing: 5,
+                                  runSpacing: 3,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    if (r.advanced)
+                                      RoomLevelBadge(
+                                        r.level ?? 1,
+                                        compact: true,
+                                        arabicTitle: true,
+                                        onTap: () => showRoomLevelsRoadmapSheet(
+                                          context,
+                                          r,
+                                        ),
+                                      )
+                                    else
+                                      const _RoomTierBadge(false),
+                                    InkWell(
+                                      onTap: () => members(),
+                                      borderRadius: BorderRadius.circular(10),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 2.5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF141824)
+                                              .withValues(alpha: .82),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          border: Border.all(
+                                            color: Colors.white24,
+                                            width: .7,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(
+                                              Icons.people_alt_rounded,
+                                              size: 11,
+                                              color: Color(0xFFD6CEC0),
+                                            ),
+                                            const SizedBox(width: 3),
+                                            Text(
+                                              formatCompactCount(r.memberCount),
+                                              style: const TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w700,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -1074,122 +1092,58 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                       onTap: () => supporters(r),
                     ),
                   ],
-                  IconButton(
-                    tooltip: 'وظائف الغرفة',
-                    visualDensity: VisualDensity.compact,
-                    onPressed: tools,
-                    icon: const Icon(Icons.more_horiz),
-                  ),
                 ],
               ),
-              const SizedBox(height: 4),
-              Wrap(
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  if (compactHeader)
-                    RoomSupporterOrbs(
-                      supporters: r.topSupporters,
-                      onTap: () => supporters(r),
-                    ),
-                  if (r.advanced)
-                    InkWell(
-                      onTap: () => showRoomLevelsRoadmapSheet(context, r),
-                      borderRadius: BorderRadius.circular(10),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
+              if (compactHeader ||
+                  c.reconnecting ||
+                  (c.manage && pendingRequests > 0))
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      if (compactHeader)
+                        RoomSupporterOrbs(
+                          supporters: r.topSupporters,
+                          onTap: () => supporters(r),
                         ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: .22),
+                      if (c.reconnecting)
+                        const Text(
+                          'جارٍ استعادة الاتصال…',
+                          style: TextStyle(fontSize: 10, color: _roomCyan),
+                        ),
+                      if (c.manage && pendingRequests > 0)
+                        InkWell(
+                          onTap: () => members(requests: true),
                           borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          'ID: ${r.publicId ?? '-'} • ${formatCompactCount(r.levelXp)}${r.levelNext == null ? '' : '/${formatCompactCount(r.levelNext!)}'} كارزما',
-                          style: const TextStyle(
-                            fontSize: 10,
-                            color: _roomGold,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    )
-                  else
-                    const Text(
-                      'غرفة مجانية • دخول مفتوح للجميع',
-                      style: TextStyle(fontSize: 10, color: _roomGold),
-                    ),
-                  InkWell(
-                    onTap: () => members(),
-                    borderRadius: BorderRadius.circular(10),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            WidgetSpan(
-                              alignment: PlaceholderAlignment.middle,
-                              child: Padding(
-                                padding: const EdgeInsetsDirectional.only(
-                                  end: 4,
-                                ),
-                                child: Icon(
-                                  c.reconnecting
-                                      ? Icons.sync
-                                      : Icons.people_outline_rounded,
-                                  size: 14,
-                                  color: _roomCyan,
-                                ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _roomPink.withValues(alpha: .22),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: _roomPink.withValues(alpha: .5),
                               ),
                             ),
-                            TextSpan(
-                              text: c.reconnecting
-                                  ? 'جارٍ استعادة الاتصال…'
-                                  : '${r.members.where((m) => m.seat == null).length} مشاهد • ${r.mode}',
+                            child: Text(
+                              'طلبات $pendingRequests',
                               style: const TextStyle(
-                                fontSize: 10,
-                                color: Color(0xffbad1ef),
+                                fontSize: 10.5,
+                                color: _roomPink,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
+                    ],
                   ),
-                  if (c.manage && pendingRequests > 0)
-                    InkWell(
-                      onTap: () => members(requests: true),
-                      borderRadius: BorderRadius.circular(10),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _roomPink.withValues(alpha: .22),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: _roomPink.withValues(alpha: .5),
-                          ),
-                        ),
-                        child: Text(
-                          'طلبات $pendingRequests',
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            color: _roomPink,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+                ),
             ],
           ),
         );
@@ -1199,67 +1153,128 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
 
   Widget chatEvent(RoomEvent e) {
     final gifted = e.kind == 'gift';
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 3.5),
-      padding: const EdgeInsets.all(9),
-      decoration: BoxDecoration(
-        color: (gifted ? _roomPink : Colors.black).withValues(
-          alpha: gifted ? 0.14 : 0.22,
-        ),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: (gifted ? _roomPink : Colors.white).withValues(
-            alpha: gifted ? 0.28 : 0.06,
+    final isSys = e.kind == 'system';
+    final isPacket = e.isRedPacket;
+    final packet = c.active?.activeRedPacket;
+    if (isPacket) {
+      return Container(
+        margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF5A161F), Color(0xFF331018)],
           ),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFF3D48B).withValues(alpha: .65)),
         ),
-      ),
+        child: Row(
+          children: [
+            const Text('🧧', style: TextStyle(fontSize: 22)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                '${e.actor.displayName}: ${e.displayBody}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Color(0xFFFFFBEB),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            if (packet != null && packet['claimedByMe'] != true)
+              TextButton(
+                style: TextButton.styleFrom(
+                  backgroundColor: const Color(0xFFF3D48B),
+                  foregroundColor: const Color(0xFF2B1C06),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: c.busy
+                    ? null
+                    : () async {
+                        final won = await c.claimRedPacket(packet['id'] as String);
+                        if (won != null && mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('مبروك! حصلت على $won كوينز من المغلف الأحمر 🧧'),
+                            ),
+                          );
+                        }
+                      },
+                child: const Text(
+                  'افتح',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2.5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              if (e.kind != 'system')
-                MediaQuery.withNoTextScaling(
-                  child: AccountAvatar(e.actor, size: 23),
-                ),
-              const SizedBox(width: 7),
               Expanded(
                 child: Text.rich(
                   TextSpan(
                     children: [
-                      if (e.kind != 'system')
+                      if (isSys)
+                        const TextSpan(
+                          text: 'نظام: ',
+                          style: TextStyle(
+                            color: Color(0xFFF3D48B),
+                            fontWeight: FontWeight.w800,
+                          ),
+                        )
+                      else
                         TextSpan(
-                          text: '${e.actor.displayName}  ',
-                          style: const TextStyle(
-                            color: _roomGold,
-                            fontWeight: FontWeight.bold,
+                          text: '${e.actor.displayName}: ',
+                          style: TextStyle(
+                            color: gifted
+                                ? const Color(0xFFF9A8D4)
+                                : const Color(0xFFF8FAFC),
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       TextSpan(
                         text: gifted
                             ? 'أرسل ${e.text} ×${e.gift!['quantity']} إلى ${e.recipient?.displayName ?? 'عضو'}'
+                            : e.isReaction
+                            ? '${e.reactionBadge} ${e.displayBody}'
                             : e.text,
+                        style: TextStyle(
+                          color: isSys
+                              ? const Color(0xFFE5B35C)
+                              : gifted
+                              ? const Color(0xFFFDE68A)
+                              : e.isReaction
+                              ? const Color(0xFFE9D5FF)
+                              : Colors.white.withValues(alpha: .92),
+                          fontWeight: gifted || e.isReaction
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.5,
-                    color: e.kind == 'system' ? _roomGold : Colors.white,
-                  ),
+                  style: const TextStyle(fontSize: 12.5, height: 1.45),
                 ),
               ),
               if (gifted)
                 Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: _GiftArt(icon: e.gift!['giftId'] as String, size: 35),
+                  padding: const EdgeInsets.only(right: 6),
+                  child: _GiftArt(icon: e.gift!['giftId'] as String, size: 28),
                 ),
             ],
           ),
           if (e.image?['url'] != null)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: 6),
               child: InkWell(
                 onTap: () => showDialog<void>(
                   context: context,
@@ -1279,8 +1294,8 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                   borderRadius: BorderRadius.circular(10),
                   child: NetworkMediaImage(
                     e.image!['url'] as String,
-                    width: 160,
-                    height: 120,
+                    width: 150,
+                    height: 110,
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => const Text('تعذّر عرض الصورة.'),
                   ),
@@ -1430,133 +1445,240 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                     style: const TextStyle(color: _roomCyan, fontSize: 12),
                   ),
                 ),
-              Row(
-                children: [
-                  _roomTool(Icons.grid_view_rounded, 'وظائف الغرفة', tools),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: Tooltip(
-                      message: 'الهدايا',
-                      child: InkWell(
-                        onTap: () => gifts(),
-                        customBorder: const CircleBorder(),
-                        child: Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: const LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [Color(0xFF2B2216), Color(0xFF141720)],
+              LayoutBuilder(
+                builder: (context, rowBox) {
+                  final tight =
+                      rowBox.maxWidth < 350 ||
+                      MediaQuery.textScalerOf(context).scale(14) > 20;
+                  final btnSize = tight ? 32.0 : 37.0;
+                  final gap = tight ? 3.0 : 5.0;
+                  Widget circleBtn({
+                    required Key? key,
+                    required String tooltip,
+                    required VoidCallback? onTap,
+                    required Widget child,
+                    Gradient? gradient,
+                    Color? borderColor,
+                    List<BoxShadow>? shadows,
+                  }) => Tooltip(
+                    message: tooltip,
+                    child: InkWell(
+                      key: key,
+                      onTap: onTap,
+                      customBorder: const CircleBorder(),
+                      child: Container(
+                        width: btnSize,
+                        height: btnSize,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: gradient,
+                          color: gradient == null
+                              ? const Color(0xFF1A1E2A).withValues(alpha: .92)
+                              : null,
+                          border: Border.all(
+                            color: borderColor ??
+                                Colors.white.withValues(alpha: .16),
+                            width: borderColor != null ? 1.3 : .9,
+                          ),
+                          boxShadow: shadows,
+                        ),
+                        child: Center(child: child),
+                      ),
+                    ),
+                  );
+                  return Row(
+                    children: [
+                      // 1. Speaker
+                      circleBtn(
+                        key: const Key('room-speaker-button'),
+                        tooltip: 'مخرج الصوت',
+                        onTap: c.toggleSpeaker,
+                        child: Icon(
+                          c.speakerOn
+                              ? Icons.volume_up_rounded
+                              : Icons.hearing_outlined,
+                          size: tight ? 17 : 19,
+                          color: Colors.white,
+                        ),
+                      ),
+                      SizedBox(width: gap),
+                      // 2. Mic / Request Mic
+                      circleBtn(
+                        key: request
+                            ? const Key('room-request-mic')
+                            : const Key('room-microphone'),
+                        tooltip: request
+                            ? (requested ? 'إلغاء طلب المايك' : 'طلب المايك')
+                            : (c.microphoneOn ? 'كتم المايك' : 'فتح المايك'),
+                        onTap: c.busy || c.micBusy ? null : microphone,
+                        borderColor: c.microphoneOn
+                            ? _roomCyan
+                            : (requested ? _roomGold : null),
+                        child: Icon(
+                          request
+                              ? (requested
+                                    ? Icons.pan_tool_rounded
+                                    : Icons.mic_rounded)
+                              : (c.microphoneOn
+                                    ? Icons.mic_rounded
+                                    : Icons.mic_off_rounded),
+                          size: tight ? 17 : 19,
+                          color: c.microphoneOn
+                              ? _roomCyan
+                              : (requested ? _roomGold : Colors.white),
+                        ),
+                      ),
+                      SizedBox(width: gap),
+                      // 3. Message Pill Input
+                      Expanded(
+                        child: TextField(
+                          key: const Key('room-chat-input'),
+                          controller: message,
+                          onChanged: c.setRoomDraft,
+                          enabled:
+                              c.pendingMessage == null &&
+                              !c.busy &&
+                              (!r.chatDisabled || c.manage),
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) => send(),
+                          style: const TextStyle(fontSize: 12),
+                          maxLength: 500,
+                          decoration: InputDecoration(
+                            counterText: '',
+                            hintText: r.chatDisabled && !c.manage
+                                ? 'مقفلة'
+                                : 'اكتب رسالة…',
+                            isDense: true,
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: tight ? 8 : 11,
+                              vertical: tight ? 7 : 9,
                             ),
-                            border: Border.all(
-                              color: const Color(0xFFF3D48B),
-                              width: 1.4,
+                            filled: true,
+                            fillColor: const Color(0xFF161A25).withValues(
+                              alpha: .92,
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFFE5B35C).withValues(
-                                  alpha: .36,
-                                ),
-                                blurRadius: 10,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(22),
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(22),
+                              borderSide: BorderSide(
+                                color: Colors.white.withValues(alpha: .16),
                               ),
-                            ],
-                          ),
-                          child: const Icon(
-                            Icons.card_giftcard_rounded,
-                            size: 20,
-                            color: Color(0xFFF6D98E),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (!r.imagesDisabled)
-                    _roomTool(
-                      Icons.add_photo_alternate_outlined,
-                      'إرسال صورة',
-                      sendingImage || c.busy ? null : picture,
-                    ),
-                  Expanded(
-                    child: TextField(
-                      key: const Key('room-chat-input'),
-                      controller: message,
-                      onChanged: c.setRoomDraft,
-                      enabled:
-                          c.pendingMessage == null &&
-                          !c.busy &&
-                          (!r.chatDisabled || c.manage),
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => send(),
-                      style: const TextStyle(fontSize: 12.5),
-                      maxLength: 500,
-                      decoration: InputDecoration(
-                        counterText: '',
-                        hintText: r.chatDisabled && !c.manage
-                            ? 'الدردشة مقفلة'
-                            : 'اكتب رسالة…',
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        filled: true,
-                        fillColor: const Color(0xFF161A25).withValues(alpha: .92),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(22),
-                          borderSide: BorderSide.none,
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(22),
-                          borderSide: BorderSide(
-                            color: const Color(0xFFD9A74A).withValues(alpha: .42),
-                          ),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(22),
-                          borderSide: const BorderSide(
-                            color: Color(0xFFF3D48B),
-                          ),
-                        ),
-                        suffixIcon: IconButton(
-                          tooltip: c.pendingMessage != null
-                              ? 'إعادة إرسال الرسالة'
-                              : 'إرسال',
-                          onPressed: c.busy ? null : send,
-                          visualDensity: VisualDensity.compact,
-                          icon: Icon(
-                            c.pendingMessage != null
-                                ? Icons.refresh_rounded
-                                : Icons.send_rounded,
-                            size: 17,
-                            color: const Color(0xFFF3D48B),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(22),
+                              borderSide: const BorderSide(
+                                color: Color(0xFFF3D48B),
+                              ),
+                            ),
+                            suffixIconConstraints: BoxConstraints(
+                              minWidth: tight ? 28 : 34,
+                              minHeight: tight ? 28 : 34,
+                            ),
+                            suffixIcon: IconButton(
+                              tooltip: c.pendingMessage != null
+                                  ? 'إعادة إرسال الرسالة'
+                                  : 'إرسال',
+                              onPressed: c.busy ? null : send,
+                              padding: EdgeInsets.zero,
+                              visualDensity: VisualDensity.compact,
+                              icon: Icon(
+                                c.pendingMessage != null
+                                    ? Icons.refresh_rounded
+                                    : Icons.send_rounded,
+                                size: tight ? 15 : 17,
+                                color: const Color(0xFFF3D48B),
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                  _roomTool(
-                    request
-                        ? (requested ? Icons.pan_tool : Icons.pan_tool_outlined)
-                        : (c.microphoneOn ? Icons.mic : Icons.mic_off),
-                    request
-                        ? (requested ? 'إلغاء طلب المايك' : 'طلب المايك')
-                        : (c.microphoneOn ? 'كتم المايك' : 'فتح المايك'),
-                    c.busy || c.micBusy ? null : microphone,
-                    color: c.microphoneOn ? _roomCyan : Colors.white,
-                    buttonKey: request
-                        ? const Key('room-request-mic')
-                        : const Key('room-microphone'),
-                  ),
-                  _roomTool(
-                    c.speakerOn
-                        ? Icons.volume_up_outlined
-                        : Icons.hearing_outlined,
-                    'مخرج الصوت',
-                    c.toggleSpeaker,
-                  ),
-                ],
+                      SizedBox(width: gap),
+                      // 4. Emoji & Mini-Games
+                      circleBtn(
+                        key: const Key('room-emoji-button'),
+                        tooltip: 'التفاعلات والإيموجي',
+                        onTap: () => _showRoomEmojiSheet(context, c),
+                        child: Icon(
+                          Icons.sentiment_satisfied_alt_rounded,
+                          size: tight ? 18 : 20,
+                          color: const Color(0xFFE2E8F0),
+                        ),
+                      ),
+                      SizedBox(width: gap),
+                      // 5. Glowing Golden Gift
+                      circleBtn(
+                        key: const Key('room-gift-button'),
+                        tooltip: 'الهدايا',
+                        onTap: () => gifts(),
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFFF8D67C), Color(0xFFC58C2C)],
+                        ),
+                        borderColor: const Color(0xFFFFF3BE),
+                        shadows: [
+                          BoxShadow(
+                            color: const Color(0xFFE5B35C).withValues(
+                              alpha: .46,
+                            ),
+                            blurRadius: 10,
+                          ),
+                        ],
+                        child: Icon(
+                          Icons.card_giftcard_rounded,
+                          size: tight ? 18 : 20,
+                          color: const Color(0xFF281A04),
+                        ),
+                      ),
+                      SizedBox(width: gap),
+                      // 6. Glowing Bronze-Gold Treasure Chest (Daily Tasks)
+                      circleBtn(
+                        key: const Key('room-chest-button'),
+                        tooltip: 'المهام اليومية',
+                        onTap: () => _showRoomDailyTasksSheet(
+                          context,
+                          c,
+                          onOpenGifts: () => gifts(),
+                          onFocusChat: () => FocusScope.of(context).requestFocus(),
+                        ),
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF3E2914), Color(0xFF1A1410)],
+                        ),
+                        borderColor: const Color(0xFFD99A4E),
+                        shadows: [
+                          BoxShadow(
+                            color: const Color(0xFFD99A4E).withValues(
+                              alpha: .35,
+                            ),
+                            blurRadius: 8,
+                          ),
+                        ],
+                        child: Icon(
+                          Icons.inventory_2_rounded,
+                          size: tight ? 17 : 19,
+                          color: const Color(0xFFF5B864),
+                        ),
+                      ),
+                      SizedBox(width: gap),
+                      // 7. 4-Squares Grid Tools
+                      circleBtn(
+                        key: const Key('room-grid-tools-button'),
+                        tooltip: 'وظائف الغرفة',
+                        onTap: tools,
+                        child: Icon(
+                          Icons.grid_view_rounded,
+                          size: tight ? 17 : 19,
+                          color: const Color(0xFFE2E8F0),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ],
           ),
@@ -1695,23 +1817,6 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
   );
 }
 
-Widget _roomTool(
-  IconData icon,
-  String label,
-  VoidCallback? tap, {
-  Color color = Colors.white,
-  Key? buttonKey,
-}) => SizedBox(
-  width: 39,
-  child: IconButton(
-    key: buttonKey,
-    tooltip: label,
-    onPressed: tap,
-    padding: EdgeInsets.zero,
-    icon: Icon(icon, size: 22, color: tap == null ? Colors.white30 : color),
-  ),
-);
-
 class _RoomTierBadge extends StatelessWidget {
   const _RoomTierBadge(this.advanced);
   final bool advanced;
@@ -1774,23 +1879,114 @@ class _RoomPicture extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(size * .28),
-      gradient: LinearGradient(
-        colors: [_roomAccent(r), const Color(0xff5772c6)],
+      borderRadius: BorderRadius.circular(size * .26),
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF1D202A), Color(0xFF0E1118)],
+      ),
+      border: Border.all(
+        color: const Color(0xFFD9A74A).withValues(alpha: .55),
+        width: 1.1,
       ),
     ),
-    child: Icon(
-      switch (r.picture) {
-        'moon' => Icons.nightlight_round,
-        'crown' => Icons.workspace_premium_rounded,
-        'game' => Icons.sports_esports_rounded,
-        'music' => Icons.music_note_rounded,
-        _ => Icons.headphones_rounded,
-      },
-      size: size * .55,
-      color: Colors.white,
+    child: switch (r.picture) {
+      'moon' => Icon(Icons.nightlight_round, size: size * .52, color: const Color(0xFFF3D48B)),
+      'crown' => Icon(Icons.workspace_premium_rounded, size: size * .54, color: const Color(0xFFF3D48B)),
+      'game' => Icon(Icons.sports_esports_rounded, size: size * .52, color: const Color(0xFFF3D48B)),
+      'music' => Icon(Icons.music_note_rounded, size: size * .52, color: const Color(0xFFF3D48B)),
+      _ => CustomPaint(painter: _GeometricRoomEmblemPainter()),
+    },
+  );
+}
+
+class _GeometricRoomEmblemPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final r = math.min(size.width, size.height) * .33;
+    final p = Paint()
+      ..color = const Color(0xFFF3D48B)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(1.5, size.width * .055)
+      ..strokeJoin = StrokeJoin.round;
+    void diamond(double scale) {
+      final s = r * scale;
+      final path = Path()
+        ..moveTo(c.dx, c.dy - s)
+        ..lineTo(c.dx + s, c.dy)
+        ..lineTo(c.dx, c.dy + s)
+        ..lineTo(c.dx - s, c.dy)
+        ..close();
+      canvas.drawPath(path, p);
+    }
+    diamond(1.0);
+    diamond(0.62);
+    canvas.drawCircle(c, r * .18, Paint()..color = const Color(0xFFF6D379));
+  }
+
+  @override
+  bool shouldRepaint(covariant _GeometricRoomEmblemPainter old) => false;
+}
+
+class _SeatReactionBubble extends StatelessWidget {
+  const _SeatReactionBubble({required this.badge});
+  final String badge;
+  @override
+  Widget build(BuildContext context) => MediaQuery.withNoTextScaling(
+    child: Container(
+      key: const Key('seat-reaction-bubble'),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF6F2EB),
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(11),
+          topRight: Radius.circular(11),
+          bottomRight: Radius.circular(11),
+          bottomLeft: Radius.circular(3),
+        ),
+        border: Border.all(color: const Color(0xFFE5B35C), width: 1.1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: .35),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Text(
+        badge,
+        style: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w900,
+          color: Color(0xFF1A1E2A),
+          height: 1.0,
+        ),
+      ),
     ),
   );
+}
+
+class _SpeakingWavesPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2 + 2);
+    final baseR = math.min(size.width, size.height) * .45;
+    for (final i in [0, 1]) {
+      final r = baseR + 4 + i * 5;
+      final p = Paint()
+        ..color = const Color(0xFFF3C969).withValues(alpha: i == 0 ? .72 : .38)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..strokeCap = StrokeCap.round;
+      final rect = Rect.fromCircle(center: c, radius: r);
+      canvas.drawArc(rect, -0.52, 1.04, false, p);
+      canvas.drawArc(rect, math.pi - 0.52, 1.04, false, p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SpeakingWavesPainter old) => false;
 }
 
 class _RoomStars extends CustomPainter {

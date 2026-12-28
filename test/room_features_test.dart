@@ -38,12 +38,95 @@ class RichRoomApi extends RoomFakeApi {
   List<Map<String, dynamic>> topSupporters = const [];
   Completer<void>? giftGate, giftLoadGate;
   int coins = 1000;
+  bool followingState = false;
+  int prefRevision = 0;
+  final interactions = <String>[];
+  int claimedChestsCount = 0;
+
+  Map<String, dynamic> _dailyTasksPayload() => {
+    'isVip': role == 'owner' || role == 'deputy',
+    'chests': [
+      {
+        'index': 0,
+        'requiredSeconds': 60,
+        'rewardCoins': 15,
+        'status': claimedChestsCount > 0 ? 'claimed' : 'claimable',
+        'remainingSeconds': 0,
+      },
+      {
+        'index': 1,
+        'requiredSeconds': 300,
+        'rewardCoins': 25,
+        'status': 'countdown',
+        'remainingSeconds': 240,
+      },
+      {
+        'index': 2,
+        'requiredSeconds': 600,
+        'rewardCoins': 40,
+        'status': 'queued',
+        'remainingSeconds': 600,
+      },
+      {
+        'index': 3,
+        'requiredSeconds': 900,
+        'rewardCoins': 60,
+        'status': 'queued',
+        'remainingSeconds': 900,
+      },
+      {
+        'index': 4,
+        'requiredSeconds': 1500,
+        'rewardCoins': 90,
+        'status': 'queued',
+        'remainingSeconds': 1500,
+      },
+      {
+        'index': 5,
+        'requiredSeconds': 2400,
+        'rewardCoins': 130,
+        'status': 'queued',
+        'remainingSeconds': 2400,
+      },
+    ],
+    'vipChests': [
+      {
+        'index': 0,
+        'requiredSeconds': 300,
+        'rewardCoins': 100,
+        'status': 'locked',
+        'remainingSeconds': 300,
+      },
+      {
+        'index': 1,
+        'requiredSeconds': 1200,
+        'rewardCoins': 220,
+        'status': 'locked',
+        'remainingSeconds': 1200,
+      },
+    ],
+    'tasks': [
+      {'id': 'follow', 'title': 'متابعة غرفة', 'done': followingState},
+      {'id': 'gift', 'title': 'إرسال هدية واحدة في الغرفة', 'done': false},
+      {'id': 'message', 'title': 'إرسال رسالة واحدة في الغرفة', 'done': false},
+    ],
+  };
+
   @override
   Map<String, dynamic> get snapshot {
     final d = super.snapshot;
     final f = Map<String, dynamic>.from(features);
+    f['totalMembers'] = 42;
+    f['todayXp'] = 640;
+    f['region'] = 'العراق';
     if (topSupporters.isNotEmpty) f['topSupporters'] = topSupporters;
     d['features'] = f;
+    d['preferences'] = {
+      'favorite': false,
+      'following': followingState,
+      'revision': prefRevision,
+      'followers': followingState ? 1 : 0,
+    };
     if (tierOverride != null) d['tier'] = tierOverride;
     if (f['level'] != null) d['level'] = f['level'];
     if (f['xp'] != null) d['levelXp'] = f['xp'];
@@ -91,8 +174,62 @@ class RichRoomApi extends RoomFakeApi {
             'category': 'مميزة',
             'price': 100,
           },
+          {
+            'id': 'bow',
+            'name': 'قوس ملكي',
+            'icon': 'bow',
+            'category': 'فاخرة',
+            'price': 300,
+          },
         ],
         'thresholds': [0, 100, 300, 700, 1500, 3000, 6000, 10000, 16000, 25000],
+      };
+    }
+    if (path.endsWith('/preferences')) {
+      followingState = body?['following'] == true;
+      prefRevision++;
+      version++;
+      return {
+        'roomId': roomId,
+        'preferences': {
+          'favorite': false,
+          'following': followingState,
+          'revision': prefRevision,
+          'followers': followingState ? 1 : 0,
+        },
+      };
+    }
+    if (path.endsWith('/daily-tasks')) {
+      return _dailyTasksPayload();
+    }
+    if (path.endsWith('/daily-tasks/claim')) {
+      claimedChestsCount++;
+      coins += 15;
+      return {
+        'claimed': true,
+        'rewardCoins': 15,
+        'wallet': {'coins': coins, 'nextClaim': '2026-10-16T10:00:00.000Z'},
+        'dailyTasks': _dailyTasksPayload(),
+      };
+    }
+    if (path.endsWith('/interact')) {
+      final kind = body?['kind'] as String? ?? 'dice';
+      interactions.add(kind);
+      final evList = List<Map<String, dynamic>>.from(
+        (features['events'] as List? ?? const []).whereType<Map<String, dynamic>>(),
+      );
+      evList.add({
+        'sequence': evList.length + 1,
+        'kind': 'reaction',
+        'text': '🎲 6\nرمى النرد وحصل على 6',
+        'actor': accountJson(),
+        'createdAt': '2026-12-28T12:00:00.000Z',
+      });
+      features['events'] = evList;
+      version++;
+      return {
+        'room': copy(),
+        'reaction': {'kind': kind, 'badge': '🎲 6', 'text': 'رمى النرد'},
       };
     }
     if (path.endsWith('/ranking')) {
@@ -579,4 +716,85 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+  testWidgets(
+    'Voice Rooms 2.0: follow heart, daily chests, emoji seat reaction bubble, entertainment tools, room info, and luxury gifts',
+    (tester) async {
+      final (a, c, api, _) = await richRoom(owner: true);
+      addTearDown(a.dispose);
+      api.tierOverride = 'advanced';
+      api.version++;
+      await c.tick();
+
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(roomApp(VoiceRoomPage(controller: c)));
+      await tester.pumpAndSettle();
+
+      // 1. Purple heart follow toggle
+      expect(c.active!.following, false);
+      await tester.tap(find.byKey(const Key('room-follow-heart')));
+      await tester.pumpAndSettle();
+      expect(api.followingState, true);
+      expect(c.active!.following, true);
+
+      // 2. Daily tasks & treasure chests sheet (periodic Timer -> avoid pumpAndSettle while open)
+      await tester.tap(find.byKey(const Key('room-chest-button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('المهام اليومية'), findsOneWidget);
+      expect(find.text('متابعة غرفة'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('claim-chest-0')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(api.claimedChestsCount, 1);
+      ScaffoldMessenger.of(
+        tester.element(find.text('المهام اليومية')),
+      ).clearSnackBars();
+      Navigator.of(tester.element(find.text('المهام اليومية'))).pop();
+      await tester.pumpAndSettle();
+
+      // 3. Emoji sheet + live seat reaction bubble
+      await tester.tap(find.byKey(const Key('room-emoji-button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('room-emoji-grid')), findsOneWidget);
+      expect(find.byKey(const ValueKey('room-emoji-dice')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('room-emoji-dice')));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(api.interactions, contains('dice'));
+      expect(find.byKey(const Key('seat-reaction-bubble')), findsOneWidget);
+      // Expire the 4-second local reaction timer cleanly.
+      await tester.pump(const Duration(seconds: 5));
+
+      // 4. 4-squares entertainment & room tools sheet
+      await tester.tap(find.byKey(const Key('room-grid-tools-button')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('أدوات الترفيه'), findsOneWidget);
+      expect(find.text('مغلف أحمر'), findsOneWidget);
+      expect(find.text('طابور'), findsOneWidget);
+      Navigator.of(tester.element(find.text('مغلف أحمر'))).pop();
+      await tester.pumpAndSettle();
+
+      // 5. Redesigned Room Info sheet
+      await tester.tap(find.text(c.active!.title).first);
+      await tester.pumpAndSettle();
+      expect(find.text('خبرة اليوم'), findsOneWidget);
+      expect(find.text('اونلاين'), findsOneWidget);
+      expect(find.text('الأعضاء'), findsOneWidget);
+      expect(find.byKey(const Key('room-info-join-follow')), findsOneWidget);
+      Navigator.of(tester.element(find.text('خبرة اليوم'))).pop();
+      await tester.pumpAndSettle();
+
+      // 6. Redesigned luxury gift sheet
+      await tester.tap(find.byKey(const Key('room-gift-button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('gift-bow')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 }
+

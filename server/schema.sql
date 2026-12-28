@@ -903,4 +903,39 @@ CREATE TABLE IF NOT EXISTS tomi_live_gifts (
  PRIMARY KEY(user_id,request_id)
 );
 
+-- Voice Rooms 2.0: daily stay tasks/chests and in-room red packets.
+CREATE TABLE IF NOT EXISTS tomi_room_daily_tasks (
+ user_id TEXT NOT NULL REFERENCES tomi_users(id) ON DELETE CASCADE,
+ day TEXT NOT NULL,
+ stay_seconds INTEGER NOT NULL DEFAULT 0,
+ last_tick_at TEXT,
+ followed_room INTEGER NOT NULL DEFAULT 0,
+ sent_gift INTEGER NOT NULL DEFAULT 0,
+ sent_message INTEGER NOT NULL DEFAULT 0,
+ claimed_chests TEXT NOT NULL DEFAULT '[]',
+ claimed_vip TEXT NOT NULL DEFAULT '[]',
+ PRIMARY KEY(user_id,day)
+);
+CREATE TABLE IF NOT EXISTS tomi_room_red_packets (
+ id TEXT PRIMARY KEY,
+ room_id TEXT NOT NULL REFERENCES tomi_voice_rooms(id) ON DELETE CASCADE,
+ sender_id TEXT NOT NULL REFERENCES tomi_users(id) ON DELETE CASCADE,
+ request_id TEXT NOT NULL,
+ total_coins INTEGER NOT NULL CHECK(total_coins>0),
+ remaining_coins INTEGER NOT NULL CHECK(remaining_coins>=0),
+ total_slots INTEGER NOT NULL CHECK(total_slots BETWEEN 1 AND 20),
+ remaining_slots INTEGER NOT NULL CHECK(remaining_slots>=0),
+ created_at TEXT NOT NULL,
+ expires_at TEXT NOT NULL,
+ UNIQUE(sender_id,request_id)
+);
+CREATE TABLE IF NOT EXISTS tomi_room_red_packet_claims (
+ packet_id TEXT NOT NULL REFERENCES tomi_room_red_packets(id) ON DELETE CASCADE,
+ user_id TEXT NOT NULL REFERENCES tomi_users(id) ON DELETE CASCADE,
+ coins INTEGER NOT NULL CHECK(coins>0),
+ claimed_at TEXT NOT NULL,
+ PRIMARY KEY(packet_id,user_id)
+);
+
+
 

@@ -217,8 +217,9 @@ export function createVoiceRooms({database,provider,readJson,respond,limit,users
     }
     const receipt=/^\/v1\/rooms\/([a-f0-9-]{36})\/requests\/([a-f0-9-]{36})$/.exec(path);
     if(method==='GET'&&receipt&&uuid(receipt[1])&&uuid(receipt[2])){respond(response,200,await features.receipt(database,receipt[1],current,receipt[2]));return true;}
-    const match=/^\/v1\/rooms\/([a-f0-9-]{36})(?:\/(join|leave|heartbeat|request-mic|cancel-request|take-seat|leave-seat|moderate|close|gift|message|settings|seat-control|invite|answer-invite|administration|ranking|events))?$/.exec(path);
-    if(!match)return false;const [,roomId,action]=match;if(!uuid(roomId))fail(400,'VALIDATION','معرّف الغرفة غير صحيح.');
+    const match=/^\/v1\/rooms\/([a-f0-9-]{36})(?:\/(join|leave|heartbeat|request-mic|cancel-request|take-seat|leave-seat|moderate|close|gift|message|settings|seat-control|invite|answer-invite|administration|ranking|events|interact|red-packet|red-packet-claim|daily-tasks|daily-tasks\/claim))?$/.exec(path);
+    if(!match)return false;const [,roomId,rawAction]=match;if(!uuid(roomId))fail(400,'VALIDATION','معرّف الغرفة غير صحيح.');
+    const action=rawAction==='daily-tasks/claim'?'daily-tasks-claim':rawAction;
     if(!action&&method==='GET'){
       const room=await database.transaction(async db=>snapshot(db,await lock(db,roomId),current));respond(response,200,{room});return true;
     }
@@ -227,6 +228,14 @@ export function createVoiceRooms({database,provider,readJson,respond,limit,users
       if(raw!==null&&(!/^\d{1,16}$/.test(raw)||!Number.isSafeInteger(before)||before<1))fail(400,'VALIDATION','صفحة الرسائل غير صحيحة.');
       await limit('room-history:'+current.id,60);
       const data=await database.transaction(async db=>{const r=await lock(db,roomId);await member(db,r,current);if(r.state!=='open')fail(410,'ROOM_CLOSED','انغلقت الغرفة.');return features.history(db,r,current,before);});respond(response,200,data);return true;
+    }
+    if(method==='GET'&&action==='daily-tasks'){
+      const data=await database.transaction(async db=>{
+        const r=await lock(db,roomId);await member(db,r,current);
+        if(r.state!=='open')fail(410,'ROOM_CLOSED','انغلقت الغرفة.');
+        const tasks=await features.readDailyTasks(db,r,current.id);
+        return {...tasks,wallet:await features.walletFor(db,current.id)};
+      });respond(response,200,data);return true;
     }
     if(method==='GET'&&['administration','ranking'].includes(action)){
       const data=await database.transaction(async db=>{
@@ -285,6 +294,7 @@ export function createVoiceRooms({database,provider,readJson,respond,limit,users
           await db.query('UPDATE tomi_voice_rooms SET empty_since=NULL WHERE id=?',[r.id]);await features.entry(db,r,current);await bump(db,r);
         }else await db.query('UPDATE tomi_voice_members SET last_seen=? WHERE room_id=? AND user_id=?',[stamp(),r.id,current.id]);
         if(r.owner_id===current.id)await db.query('UPDATE tomi_room_policy SET last_owner_visit=? WHERE room_id=?',[stamp(),r.id]);
+        await features.tickStay(db,current.id);
         connection={...await provider.grant(r,m),highQuality:Number((await features.options(db,r)).high_quality)===1};
         return lock(db,r.id);
       }
@@ -293,6 +303,7 @@ export function createVoiceRooms({database,provider,readJson,respond,limit,users
         if(r.owner_id===current.id)await db.query('UPDATE tomi_room_policy SET last_owner_visit=? WHERE room_id=?',[stamp(),r.id]);
         fields(d,['identity']);if(d.identity!==me.identity)fail(409,'ROOM_CONNECTION_CHANGED','تغيّر اتصال الغرفة.');
         await db.query('UPDATE tomi_voice_members SET last_seen=? WHERE room_id=? AND user_id=?',[stamp(),r.id,current.id]);
+        await features.tickStay(db,current.id);
       }else if(action==='request-mic'||action==='cancel-request'){
         fields(d,[]);if(me.seat!==null)fail(409,'ROOM_ALREADY_SEATED','أنت على مقعد مايك.');
         await db.query('UPDATE tomi_voice_members SET requested_at=? WHERE room_id=? AND user_id=?',[action==='request-mic'?(me.requested_at??stamp()):null,r.id,current.id]);await bump(db,r);

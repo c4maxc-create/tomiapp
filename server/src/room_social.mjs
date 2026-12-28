@@ -28,6 +28,10 @@ export function createRoomSocial({database,readJson,respond,limit}){
    }
    if(favorite===Number(old.favorite)&&following===Number(old.following))return;
    await db.query('INSERT INTO tomi_room_preferences(room_id,user_id,favorite,following,revision,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(room_id,user_id) DO UPDATE SET favorite=excluded.favorite,following=excluded.following,revision=excluded.revision,updated_at=excluded.updated_at',[rid,uid,favorite,following,Number(old.revision)+1,new Date().toISOString()]);
+   if(following>Number(old.following)){
+    const day=new Date(Date.now()+3*3600000).toISOString().slice(0,10);
+    await db.query('INSERT INTO tomi_room_daily_tasks(user_id,day,followed_room) VALUES(?,?,1) ON CONFLICT(user_id,day) DO UPDATE SET followed_room=1',[uid,day]);
+   }
   });respond(response,200,{roomId:rid,preferences:await preferences(database,rid,uid)});return true;
  }
  return {preferences,handle};

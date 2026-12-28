@@ -235,10 +235,11 @@ class RoomLevelBadge extends StatelessWidget {
     super.key,
     this.compact = false,
     this.showLabel = false,
+    this.arabicTitle = false,
     this.onTap,
   });
   final int level;
-  final bool compact, showLabel;
+  final bool compact, showLabel, arabicTitle;
   final VoidCallback? onTap;
 
   @override
@@ -254,17 +255,23 @@ class RoomLevelBadge extends StatelessWidget {
           vertical: compact ? 3 : 5,
         ),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-            colors: style.gradient,
-          ),
+          gradient: arabicTitle
+              ? const LinearGradient(
+                  colors: [Color(0xFF3E3119), Color(0xFF261E10)],
+                )
+              : LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: style.gradient,
+                ),
           borderRadius: BorderRadius.circular(TomiRadius.pill),
           border: Border.all(
-            color: style.border,
-            width: clamped >= 7 ? 1.4 : 1.0,
+            color: arabicTitle
+                ? const Color(0xFFD9A74A).withValues(alpha: .65)
+                : style.border,
+            width: clamped >= 7 || arabicTitle ? 1.2 : 1.0,
           ),
-          boxShadow: clamped >= 4
+          boxShadow: clamped >= 4 && !arabicTitle
               ? [
                   BoxShadow(
                     color: style.glow.withValues(
@@ -282,36 +289,53 @@ class RoomLevelBadge extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (clamped >= 4) ...[
-                SizedBox(
-                  width: clamped == 7
-                      ? (compact ? 22 : 26)
-                      : (compact ? 15 : 18),
-                  height: compact ? 15 : 18,
-                  child: CustomPaint(painter: _LevelEmblemPainter(clamped)),
+              if (arabicTitle) ...[
+                const Icon(
+                  Icons.star_rounded,
+                  size: 13,
+                  color: Color(0xFFF6D379),
                 ),
-                SizedBox(width: compact ? 4 : 6),
-              ] else ...[
-                Container(
-                  width: compact ? 7 : 8,
-                  height: compact ? 7 : 8,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: style.textColor.withValues(alpha: .85),
+                const SizedBox(width: 3),
+                Text(
+                  'مستوى $clamped',
+                  style: const TextStyle(
+                    color: Color(0xFFF6D379),
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                SizedBox(width: compact ? 4 : 5),
-              ],
-              Text(
-                showLabel ? 'Lv.$clamped • ${spec.badgeLabel}' : 'Lv.$clamped',
-                textDirection: TextDirection.ltr,
-                style: TextStyle(
-                  color: style.textColor,
-                  fontSize: compact ? 10.5 : 11.5,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: .3,
+              ] else ...[
+                if (clamped >= 4) ...[
+                  SizedBox(
+                    width: clamped == 7
+                        ? (compact ? 22 : 26)
+                        : (compact ? 15 : 18),
+                    height: compact ? 15 : 18,
+                    child: CustomPaint(painter: _LevelEmblemPainter(clamped)),
+                  ),
+                  SizedBox(width: compact ? 4 : 6),
+                ] else ...[
+                  Container(
+                    width: compact ? 7 : 8,
+                    height: compact ? 7 : 8,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: style.textColor.withValues(alpha: .85),
+                    ),
+                  ),
+                  SizedBox(width: compact ? 4 : 5),
+                ],
+                Text(
+                  showLabel ? 'Lv.$clamped • ${spec.badgeLabel}' : 'Lv.$clamped',
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(
+                    color: style.textColor,
+                    fontSize: compact ? 10.5 : 11.5,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: .3,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
@@ -635,11 +659,7 @@ class RoomSupporterOrbs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const rings = [
-      Color(0xFFF6D379), // #1 Royal Gold
-      Color(0xFFD5DFEC), // #2 Platinum Silver
-      Color(0xFFE09768), // #3 Warm Bronze
-    ];
+    RoomSupporter? at(int i) => i < supporters.length ? supporters[i] : null;
     return MediaQuery.withNoTextScaling(
       child: Semantics(
         button: true,
@@ -647,28 +667,79 @@ class RoomSupporterOrbs extends StatelessWidget {
         child: InkWell(
           key: const Key('room-supporter-orbs'),
           onTap: onTap,
-          borderRadius: BorderRadius.circular(TomiRadius.pill),
+          borderRadius: BorderRadius.circular(18),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            padding: const EdgeInsets.fromLTRB(7, 4, 7, 3),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: .32),
-              borderRadius: BorderRadius.circular(TomiRadius.pill),
+              color: const Color(0xFF10131C).withValues(alpha: .72),
+              borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: const Color(0xFFD9A74A).withValues(alpha: .42),
+                color: const Color(0xFFD9A74A).withValues(alpha: .36),
               ),
             ),
-            child: Row(
+            child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                for (var i = 0; i < 3; i++)
-                  Padding(
-                    padding: EdgeInsets.only(left: i < 2 ? 4 : 0),
-                    child: _orb(
-                      rank: i + 1,
-                      ring: rings[i],
-                      supporter: i < supporters.length ? supporters[i] : null,
-                    ),
+                SizedBox(
+                  width: 78,
+                  height: 36,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    clipBehavior: Clip.none,
+                    children: [
+                      // #2 Silver (Left)
+                      Positioned(
+                        left: 0,
+                        top: 9,
+                        child: _orb(
+                          rank: 2,
+                          size: 25,
+                          ring: const Color(0xFFD5DFEC),
+                          supporter: at(1),
+                        ),
+                      ),
+                      // #3 Bronze (Right)
+                      Positioned(
+                        right: 0,
+                        top: 9,
+                        child: _orb(
+                          rank: 3,
+                          size: 25,
+                          ring: const Color(0xFFE09768),
+                          supporter: at(2),
+                        ),
+                      ),
+                      // #1 Royal Gold (Center Elevated + Crown)
+                      Positioned(
+                        top: 4,
+                        child: _orb(
+                          rank: 1,
+                          size: 30,
+                          ring: const Color(0xFFF6D379),
+                          supporter: at(0),
+                        ),
+                      ),
+                      const Positioned(
+                        top: -5,
+                        child: Icon(
+                          Icons.workspace_premium_rounded,
+                          size: 13,
+                          color: Color(0xFFFDE047),
+                        ),
+                      ),
+                    ],
                   ),
+                ),
+                const SizedBox(height: 1),
+                const Text(
+                  'المتصدرين',
+                  style: TextStyle(
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFD6CEC0),
+                    height: 1.0,
+                  ),
+                ),
               ],
             ),
           ),
@@ -679,87 +750,68 @@ class RoomSupporterOrbs extends StatelessWidget {
 
   Widget _orb({
     required int rank,
+    required double size,
     required Color ring,
     required RoomSupporter? supporter,
-  }) => SizedBox(
-    width: 32,
-    height: 36,
-    child: Stack(
-      alignment: Alignment.center,
-      clipBehavior: Clip.none,
-      children: [
-        if (rank == 1)
-          const Positioned(
-            top: -1,
-            child: Icon(
-              Icons.workspace_premium_rounded,
-              size: 11,
-              color: Color(0xFFFDE68A),
-            ),
+  }) => Stack(
+    alignment: Alignment.bottomCenter,
+    clipBehavior: Clip.none,
+    children: [
+      Container(
+        width: size,
+        height: size,
+        padding: EdgeInsets.all(rank == 1 ? 1.8 : 1.4),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [ring, ring.withValues(alpha: .55), ring],
           ),
-        Positioned(
-          top: 5,
-          child: Container(
-            width: 27,
-            height: 27,
-            padding: const EdgeInsets.all(1.8),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  ring,
-                  ring.withValues(alpha: .55),
-                  ring,
-                ],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: ring.withValues(alpha: rank == 1 ? .45 : .22),
-                  blurRadius: rank == 1 ? 8 : 4,
+          boxShadow: [
+            BoxShadow(
+              color: ring.withValues(alpha: rank == 1 ? .45 : .18),
+              blurRadius: rank == 1 ? 8 : 3,
+            ),
+          ],
+        ),
+        child: Container(
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: Color(0xFF141822),
+          ),
+          child: supporter == null
+              ? Icon(
+                  Icons.person_rounded,
+                  size: size * .54,
+                  color: ring.withValues(alpha: .88),
+                )
+              : ClipOval(
+                  child: AccountAvatar(supporter.user, size: size - 4),
                 ),
-              ],
-            ),
-            child: Container(
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: Color(0xFF141822),
-              ),
-              child: supporter == null
-                  ? Icon(
-                      Icons.person_rounded,
-                      size: 15,
-                      color: ring.withValues(alpha: .85),
-                    )
-                  : ClipOval(child: AccountAvatar(supporter.user, size: 23)),
+        ),
+      ),
+      Positioned(
+        bottom: -3,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: .4),
+          decoration: BoxDecoration(
+            color: ring,
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(color: const Color(0xFF0B111E), width: .8),
+          ),
+          child: Text(
+            '$rank',
+            style: const TextStyle(
+              fontSize: 7.5,
+              fontWeight: FontWeight.w900,
+              color: Color(0xFF0B111E),
+              height: 1.0,
             ),
           ),
         ),
-        Positioned(
-          bottom: 0,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: .5),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [ring, ring.withValues(alpha: .8)],
-              ),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: const Color(0xFF0B111E), width: .8),
-            ),
-            child: Text(
-              '$rank',
-              style: const TextStyle(
-                fontSize: 8.5,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF0B111E),
-                height: 1.05,
-              ),
-            ),
-          ),
-        ),
-      ],
-    ),
+      ),
+    ],
   );
 }
 

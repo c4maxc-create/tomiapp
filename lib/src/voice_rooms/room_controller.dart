@@ -102,6 +102,37 @@ class VoiceRoomsController extends ChangeNotifier with WidgetsBindingObserver {
 
   bool backgroundAudio = false;
   String? audioLease;
+  final Map<String, ({String badge, DateTime at})> localReactions = {};
+  Timer? _reactionTimer;
+  String? activeReactionFor(String userId) {
+    final now = DateTime.now();
+    final local = localReactions[userId];
+    if (local != null && now.difference(local.at).inSeconds < 8) {
+      return local.badge;
+    }
+    for (final e in events.reversed) {
+      if (!e.isReaction || e.actor.id != userId) continue;
+      final created = DateTime.tryParse(e.data['createdAt'] as String? ?? '');
+      if (created != null &&
+          now.toUtc().difference(created.toUtc()).inSeconds < 12) {
+        return e.reactionBadge;
+      }
+      if (created == null) return e.reactionBadge;
+      break;
+    }
+    return null;
+  }
+
+  void _setLocalReaction(String userId, String badge) {
+    localReactions[userId] = (badge: badge, at: DateTime.now());
+    _reactionTimer?.cancel();
+    _reactionTimer = Timer(const Duration(seconds: 9), () {
+      final now = DateTime.now();
+      localReactions.removeWhere((_, v) => now.difference(v.at).inSeconds >= 8);
+      if (!disposed) notify();
+    });
+    notify();
+  }
   bool get inRoom => active != null || joining;
   VoiceMember? get me => active?.member(accounts.user?.id);
   bool get isOwner => me?.role == 'owner';
@@ -1506,6 +1537,145 @@ class VoiceRoomsController extends ChangeNotifier with WidgetsBindingObserver {
     return releaseTail;
   }
 
+  Future<bool> sendInteraction(String kind, {String? fallbackBadge}) async {
+    final r = active, uid = accounts.user?.id;
+    if (r == null || uid == null || disposed) return false;
+    final gen = generation;
+    if (fallbackBadge != null) _setLocalReaction(uid, fallbackBadge);
+    try {
+      final d = await post('/v1/rooms/${r.id}/interact', {'kind': kind});
+      if (!valid(gen)) return false;
+      final badge =
+          (d['reaction'] as Map<String, dynamic>?)?['badge'] as String?;
+      if (badge != null) _setLocalReaction(uid, badge);
+      if (d['room'] is Map<String, dynamic>) {
+        await apply(VoiceRoom(d['room'] as Map<String, dynamic>), gen);
+      }
+      return true;
+    } on AccountFailure catch (e) {
+      if (valid(gen) && fallbackBadge == null) error = e.message;
+      return fallbackBadge != null;
+    } catch (_) {
+      return fallbackBadge != null;
+    } finally {
+      if (valid(gen)) notify();
+    }
+  }
+
+  Future<Map<String, dynamic>?> fetchDailyTasks() async {
+    final r = active;
+    if (r == null || disposed) return null;
+    final gen = generation;
+    try {
+      final d = await request('GET', '/v1/rooms/${r.id}/daily-tasks');
+      if (!valid(gen)) return null;
+      if (d['wallet'] is Map<String, dynamic>) {
+        applyWallet(d['wallet'] as Map<String, dynamic>);
+      }
+      notify();
+      return d;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> claimDailyChest(
+    int chestIndex, {
+    bool vip = false,
+  }) async {
+    final r = active;
+    if (r == null || disposed) return null;
+    final gen = generation;
+    try {
+      final d = await post('/v1/rooms/${r.id}/daily-tasks/claim', {
+        'chestIndex': chestIndex,
+        'vip': vip,
+      });
+      if (!valid(gen)) return null;
+      if (d['wallet'] is Map<String, dynamic>) {
+        applyWallet(d['wallet'] as Map<String, dynamic>);
+      }
+      notify();
+      return d;
+    } on AccountFailure catch (e) {
+      if (valid(gen)) {
+        error = e.message;
+        notify();
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> sendRedPacket(int coinsAmount, int slots) async {
+    final r = active;
+    if (r == null || busy || disposed) return false;
+    final gen = generation;
+    busy = true;
+    error = null;
+    notify();
+    try {
+      final d = await post('/v1/rooms/${r.id}/red-packet', {
+        'requestId': newRequestId(),
+        'coins': coinsAmount,
+        'slots': slots,
+      });
+      if (!valid(gen)) return false;
+      if (d['wallet'] is Map<String, dynamic>) {
+        applyWallet(d['wallet'] as Map<String, dynamic>);
+      }
+      if (d['room'] is Map<String, dynamic>) {
+        await apply(VoiceRoom(d['room'] as Map<String, dynamic>), gen);
+      }
+      return true;
+    } on AccountFailure catch (e) {
+      if (valid(gen)) error = e.message;
+      return false;
+    } catch (_) {
+      if (valid(gen)) error = 'تعذّر إرسال المغلف الأحمر.';
+      return false;
+    } finally {
+      if (valid(gen)) {
+        busy = false;
+        notify();
+      }
+    }
+  }
+
+  Future<int?> claimRedPacket(String packetId) async {
+    final r = active;
+    if (r == null || busy || disposed) return null;
+    final gen = generation;
+    busy = true;
+    error = null;
+    notify();
+    try {
+      final d = await post('/v1/rooms/${r.id}/red-packet-claim', {
+        'packetId': packetId,
+      });
+      if (!valid(gen)) return null;
+      if (d['wallet'] is Map<String, dynamic>) {
+        applyWallet(d['wallet'] as Map<String, dynamic>);
+      }
+      if (d['room'] is Map<String, dynamic>) {
+        await apply(VoiceRoom(d['room'] as Map<String, dynamic>), gen);
+      }
+      return (d['claimedCoins'] as num?)?.toInt();
+    } on AccountFailure catch (e) {
+      if (valid(gen)) error = e.message;
+      return null;
+    } catch (_) {
+      if (valid(gen)) error = 'تعذّر فتح المغلف الأحمر.';
+      return null;
+    } finally {
+      if (valid(gen)) {
+        busy = false;
+        notify();
+      }
+    }
+  }
+
   Future<void> leave({String? message}) async {
     minimized = false;
     final saved = persistRoom().catchError((Object _) => false);
@@ -1522,6 +1692,8 @@ class VoiceRoomsController extends ChangeNotifier with WidgetsBindingObserver {
     generation++;
     preferenceBusy.clear();
     history.clear();
+    localReactions.clear();
+    _reactionTimer?.cancel();
     eventsBefore = null;
     historyLoading = false;
     historyLoaded = false;
@@ -1560,6 +1732,7 @@ class VoiceRoomsController extends ChangeNotifier with WidgetsBindingObserver {
     generation++;
     poll?.cancel();
     roomUpdate?.cancel();
+    _reactionTimer?.cancel();
     unawaited(roomRealtime?.cancel());
     pickerDeadline?.cancel();
     roomDraftTimer?.cancel();

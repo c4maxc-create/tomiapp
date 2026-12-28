@@ -362,3 +362,76 @@ test('Phase 2: strict role hierarchy (owner > deputy > moderator > member) and d
  assert.equal((await api.get(dep2,r)).members.find(m=>m.user.id===dep2.user.id).role,'deputy');
 });
 
+test('Voice Rooms 2.0: 16-gift luxury catalog, daily tasks & treasure chests, seat reactions/mini-games, and red packets',async t=>{
+ const api=await fixture(t);
+ const owner=await api.register('vr2_owner'),peer=await api.register('vr2_peer');
+ const catalogRes=await api.request('GET','/v1/rooms/gifts',null,owner.token);
+ assert.equal(catalogRes.status,200);
+ assert.equal(catalogRes.data.gifts.length,16);
+ assert.equal(catalogRes.data.gifts.find(g=>g.id==='bow')?.price,300);
+ assert.equal(catalogRes.data.gifts.find(g=>g.id==='king_throne')?.price,1200);
+
+ const r=await api.create(owner);
+ await api.act(owner,r,'join');
+ await api.act(peer,r,'join');
+ const startWallet=(await api.request('GET','/v1/rooms/wallet',null,peer.token)).data.wallet.coins;
+ if(startWallet<500)await api.db.query('UPDATE tomi_room_wallets SET coins=2000 WHERE user_id=?',[peer.user.id]);
+ const ownerStartWallet=(await api.request('GET','/v1/rooms/wallet',null,owner.token)).data.wallet.coins;
+ if(ownerStartWallet<500)await api.db.query('UPDATE tomi_room_wallets SET coins=2000 WHERE user_id=?',[owner.user.id]);
+
+ const initTasks=await api.request('GET',`/v1/rooms/${r.id}/daily-tasks`,null,peer.token);
+ assert.equal(initTasks.status,200);
+ assert.equal(initTasks.data.chests.length,6);
+ assert.equal(initTasks.data.vipChests.length,2);
+ assert.equal(initTasks.data.tasks.length,3);
+
+ const prefRes=await api.request('PUT',`/v1/rooms/${r.id}/preferences`,{following:true},peer.token);
+ assert.equal(prefRes.status,200);
+ const giftRes=await api.act(peer,r,'gift',{requestId:randomUUID(),recipientId:owner.user.id,giftId:'bow',quantity:1});
+ assert.equal(giftRes.status,200,JSON.stringify(giftRes.data));
+ assert.equal((await api.get(owner,r)).levelXp,60);
+ const msgRes=await api.act(peer,r,'message',{requestId:randomUUID(),text:'منورين الروم'});
+ assert.equal(msgRes.status,200);
+
+ const readyTasks=await api.request('GET',`/v1/rooms/${r.id}/daily-tasks`,null,peer.token);
+ assert.equal(readyTasks.status,200);
+ assert.ok(readyTasks.data.tasks.every(task=>task.done===true));
+ assert.equal(readyTasks.data.chests[0].status,'claimable');
+
+ const beforeClaimCoins=(await api.request('GET','/v1/rooms/wallet',null,peer.token)).data.wallet.coins;
+ const claimRes=await api.request('POST',`/v1/rooms/${r.id}/daily-tasks/claim`,{chestIndex:0,vip:false},peer.token);
+ assert.equal(claimRes.status,200,JSON.stringify(claimRes.data));
+ assert.equal(claimRes.data.claimed,true);
+ assert.equal(claimRes.data.rewardCoins,15);
+ assert.equal(claimRes.data.wallet.coins,beforeClaimCoins+15);
+ const dupClaim=await api.request('POST',`/v1/rooms/${r.id}/daily-tasks/claim`,{chestIndex:0,vip:false},peer.token);
+ assert.equal(dupClaim.status,409);
+ assert.equal(dupClaim.data.error.code,'ALREADY_CLAIMED');
+ const vipClaim=await api.request('POST',`/v1/rooms/${r.id}/daily-tasks/claim`,{chestIndex:0,vip:true},peer.token);
+ assert.equal(vipClaim.status,403);
+ assert.equal(vipClaim.data.error.code,'VIP_REQUIRED');
+
+ const diceRes=await api.act(owner,r,'interact',{kind:'dice'});
+ assert.equal(diceRes.status,200,JSON.stringify(diceRes.data));
+ assert.ok(diceRes.data.reaction.badge.length>0);
+ const laughRes=await api.act(owner,r,'interact',{kind:'laugh'});
+ assert.equal(laughRes.status,200,JSON.stringify(laughRes.data));
+ assert.ok(laughRes.data.reaction.badge.length>0);
+ const snap=await api.get(owner,r);
+ assert.ok(snap.features.events.some(e=>e.kind==='reaction'));
+
+ const packetRes=await api.act(owner,r,'red-packet',{requestId:randomUUID(),coins:100,slots:2});
+ assert.equal(packetRes.status,200,JSON.stringify(packetRes.data));
+ assert.equal(packetRes.data.packet.totalCoins,100);
+ const pid=packetRes.data.packet.id;
+ const claimPeer=await api.act(peer,r,'red-packet-claim',{packetId:pid});
+ assert.equal(claimPeer.status,200,JSON.stringify(claimPeer.data));
+ const claimOwner=await api.act(owner,r,'red-packet-claim',{packetId:pid});
+ assert.equal(claimOwner.status,200,JSON.stringify(claimOwner.data));
+ assert.equal(claimPeer.data.claimedCoins+claimOwner.data.claimedCoins,100);
+ const peerAfterCoins=claimPeer.data.wallet.coins;
+ const dupPacket=await api.act(peer,r,'red-packet-claim',{packetId:pid});
+ assert.equal(dupPacket.status,200);
+ assert.equal(dupPacket.data.alreadyClaimed,true);
+ assert.equal(dupPacket.data.wallet.coins,peerAfterCoins);
+});

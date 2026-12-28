@@ -369,12 +369,20 @@ class _GiftArt extends StatelessWidget {
   Widget build(BuildContext context) {
     final (glyph, color) = switch (icon) {
       'rose' => (Icons.local_florist_rounded, const Color(0xffff81b1)),
+      'blue_rose' => (Icons.local_florist_rounded, const Color(0xff7dd3fc)),
       'heart' => (Icons.favorite_rounded, const Color(0xffff6199)),
       'applause' => (Icons.celebration_rounded, const Color(0xfff6cd75)),
       'cake' => (Icons.cake_rounded, const Color(0xffffa6cb)),
       'diamond' => (Icons.diamond_rounded, const Color(0xff79e6ff)),
       'crown' => (Icons.workspace_premium_rounded, const Color(0xffffd777)),
       'car' => (Icons.directions_car_filled_rounded, const Color(0xffff8eab)),
+      'bow' => (Icons.gps_fixed_rounded, const Color(0xfff6d379)),
+      'cat' => (Icons.pets_rounded, const Color(0xfffbbf24)),
+      'hourglass' => (Icons.hourglass_bottom_rounded, const Color(0xffc084fc)),
+      'phoenix' => (Icons.local_fire_department_rounded, const Color(0xff38bdf8)),
+      'throne' => (Icons.chair_rounded, const Color(0xfff87171)),
+      'grimoire' => (Icons.menu_book_rounded, const Color(0xffa78bfa)),
+      'king_throne' => (Icons.king_bed_rounded, const Color(0xfffde047)),
       _ => (Icons.rocket_launch_rounded, const Color(0xffb7a0ff)),
     };
     return SizedBox(
@@ -434,12 +442,15 @@ Future<void> _showRoomGifts(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  backgroundColor: TomiColors.surface,
+  backgroundColor: const Color(0xFF12151E),
   showDragHandle: true,
+  shape: const RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+  ),
   builder: (_) => Theme(
     data: TomiTheme.dark(),
     child: Material(
-      color: TomiColors.surface,
+      color: const Color(0xFF12151E),
       child: _RoomGiftSheet(c: c, recipient: recipient),
     ),
   ),
@@ -456,9 +467,10 @@ class _RoomGiftSheet extends StatefulWidget {
 class _RoomGiftSheetState extends State<_RoomGiftSheet> {
   VoiceRoomsController get c => widget.c;
   String? recipient, gift;
-  String category = 'الكل';
   int quantity = 1;
   String audience = 'person';
+  bool anonymous = false;
+
   @override
   void initState() {
     super.initState();
@@ -497,158 +509,211 @@ class _RoomGiftSheetState extends State<_RoomGiftSheet> {
           pending?['giftId'] as String? ?? gift ?? c.gifts.firstOrNull?.id;
       final selected = c.gifts.where((g) => g.id == selectedGift).firstOrNull;
       final count = (pending?['quantity'] as int?) ?? quantity;
-      final items = c.gifts
-          .where((g) => category == 'الكل' || g.category == category)
-          .toList();
       final large =
           MediaQuery.textScalerOf(context).scale(14) > 20 ||
           MediaQuery.sizeOf(context).height < 500;
+      final charismaTotal = selected == null
+          ? 0.0
+          : selected.charisma * count * targetCount;
+
       final children = <Widget>[
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 2),
+        // Royal Header Banner with recipient avatars & audience icons (Image 5)
+        Container(
+          margin: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            gradient: const LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [Color(0xFF3A1A14), Color(0xFF1A161A), Color(0xFF141822)],
+            ),
+            border: Border.all(
+              color: const Color(0xFFD9A74A).withValues(alpha: .35),
+            ),
+          ),
           child: Row(
             children: [
-              const Icon(Icons.card_giftcard_rounded, color: _roomPink),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'هدايا الغرفة',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+              Expanded(
+                child: SizedBox(
+                  height: large ? 76 : 62,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      for (final m in members)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 8),
+                          child: InkWell(
+                            key: Key('gift-recipient-${m.user.id}'),
+                            onTap: pending != null
+                                ? null
+                                : () => setState(() {
+                                    audience = 'person';
+                                    recipient = m.user.id;
+                                  }),
+                            borderRadius: BorderRadius.circular(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Stack(
+                                  alignment: Alignment.topCenter,
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(2.5),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: selectedAudience == 'person' &&
+                                                  selectedRecipient == m.user.id
+                                              ? const Color(0xFFF6D379)
+                                              : Colors.white24,
+                                          width: 1.8,
+                                        ),
+                                      ),
+                                      child: MediaQuery.withNoTextScaling(
+                                        child: AccountAvatar(m.user, size: 36),
+                                      ),
+                                    ),
+                                    if (selectedAudience == 'person' &&
+                                        selectedRecipient == m.user.id)
+                                      const Positioned(
+                                        top: -7,
+                                        child: Icon(
+                                          Icons.workspace_premium_rounded,
+                                          size: 13,
+                                          color: Color(0xFFFDE047),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                SizedBox(
+                                  width: 48,
+                                  child: Text(
+                                    m.user.id == c.accounts.user?.id
+                                        ? 'نفسي'
+                                        : m.user.displayName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 9.5,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              // Quick audience toggle icons: Mics (sofa) & All Room (home)
+              _audienceIconBtn(
+                icon: Icons.chair_rounded,
+                tooltip: 'كل المايكات',
+                selected: selectedAudience == 'mics',
+                onTap: pending != null
+                    ? null
+                    : () => setState(
+                        () => audience =
+                            selectedAudience == 'mics' ? 'person' : 'mics',
                       ),
+              ),
+              const SizedBox(width: 6),
+              _audienceIconBtn(
+                icon: Icons.home_rounded,
+                tooltip: 'كل الغرفة',
+                selected: selectedAudience == 'all',
+                onTap: pending != null
+                    ? null
+                    : () => setState(
+                        () => audience =
+                            selectedAudience == 'all' ? 'person' : 'all',
+                      ),
+              ),
+            ],
+          ),
+        ),
+        // Tab bar: هدية + عملات تجريبية
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+          child: Row(
+            children: [
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'هدية',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFFF6D379),
                     ),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 2,
-                      children: [
-                        Text(
-                          'عملات تجريبية',
-                          style: TextStyle(color: _roomGold, fontSize: 11),
-                        ),
-                        Text(
-                          '• تمنح 20% كارزما للغرفة',
-                          style: TextStyle(color: _roomCyan, fontSize: 11),
-                        ),
-                      ],
+                  ),
+                  const SizedBox(height: 3),
+                  Container(
+                    width: 28,
+                    height: 2.5,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF6D379),
+                      borderRadius: BorderRadius.circular(2),
                     ),
-                  ],
+                  ),
+                ],
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text(
+                  'عملات تجريبية',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
                 ),
               ),
               IconButton(
                 tooltip: 'تحديث الهدايا والرصيد',
+                visualDensity: VisualDensity.compact,
                 onPressed: c.extrasLoading ? null : c.loadGifts,
-                icon: const Icon(Icons.refresh_rounded, size: 19),
+                icon: const Icon(Icons.refresh_rounded, size: 18),
               ),
             ],
           ),
         ),
-        if (c.extrasLoading) const LinearProgressIndicator(minHeight: 2),
-        if (members.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(12),
-            child: Text('انتظر دخول الغرفة لدعم نفسك أو الآخرين.'),
-          ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+        if (c.extrasLoading)
+          const LinearProgressIndicator(minHeight: 2, color: Color(0xFFF6D379)),
+        // Charisma conversion hint strip
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: Row(
             children: [
-              for (final option in const {
-                'person': 'شخص / نفسي',
-                'mics': 'كل المايكات',
-                'viewers': 'كل المشاهدين',
-                'all': 'كل الغرفة',
-              }.entries)
-                Padding(
-                  padding: const EdgeInsets.all(3),
-                  child: ChoiceChip(
-                    label: Text(option.value),
-                    selected: selectedAudience == option.key,
-                    onSelected: pending != null
-                        ? null
-                        : (_) => setState(() => audience = option.key),
+              Expanded(
+                child: Text(
+                  selected != null
+                      ? 'سيحصل المستلم على كاريزما +${_formatCharismaBonus(charismaTotal)}، والغرفة تترقى بالكاريزما (20%)'
+                      : 'كل هدية تمنح 20% كاريزما للمستلم والغرفة',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: Color(0xFFD6CEC0),
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
+              ),
+              const SizedBox(width: 6),
+              const Icon(
+                Icons.help_outline_rounded,
+                size: 16,
+                color: Color(0xFFF3D48B),
+              ),
             ],
           ),
         ),
-        SizedBox(
-          height: MediaQuery.textScalerOf(context).scale(14) > 20 ? 105 : 84,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            children: [
-              for (final m in members)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: InkWell(
-                    key: Key('gift-recipient-${m.user.id}'),
-                    onTap: pending != null
-                        ? null
-                        : () => setState(() => recipient = m.user.id),
-                    borderRadius: BorderRadius.circular(24),
-                    child: SizedBox(
-                      width: 62,
-                      child: Column(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(3),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: selectedRecipient == m.user.id
-                                    ? _roomPink
-                                    : Colors.transparent,
-                                width: 2,
-                              ),
-                            ),
-                            child: MediaQuery.withNoTextScaling(
-                              child: AccountAvatar(m.user, size: 40),
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            m.user.id == c.accounts.user?.id
-                                ? 'نفسي'
-                                : m.user.displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 10),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            children: [
-              for (final label in [
-                'الكل',
-                ...c.gifts.map((g) => g.category).toSet(),
-              ])
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: ChoiceChip(
-                    label: Text(label, style: const TextStyle(fontSize: 12)),
-                    selected: category == label,
-                    onSelected: (_) => setState(() => category = label),
-                    showCheckmark: false,
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 7),
         Expanded(
           child: c.gifts.isEmpty
               ? Center(child: Text(c.error ?? 'جارٍ تحميل الهدايا…'))
@@ -663,43 +728,54 @@ class _RoomGiftSheetState extends State<_RoomGiftSheet> {
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: columns,
-                        mainAxisSpacing: 7,
-                        crossAxisSpacing: 6,
+                        mainAxisSpacing: 8,
+                        crossAxisSpacing: 8,
                         mainAxisExtent:
                             MediaQuery.textScalerOf(context).scale(14) > 20
-                            ? 176
-                            : 146,
+                            ? 156
+                            : 122,
                       ),
-                      itemCount: items.length,
+                      itemCount: c.gifts.length,
                       itemBuilder: (context, i) {
-                        final g = items[i], isSelected = selectedGift == g.id;
+                        final g = c.gifts[i], isSelected = selectedGift == g.id;
                         return InkWell(
                           key: Key('gift-${g.id}'),
                           onTap: pending != null
                               ? null
                               : () => setState(() => gift = g.id),
-                          borderRadius: BorderRadius.circular(15),
+                          borderRadius: BorderRadius.circular(14),
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 150),
-                            padding: const EdgeInsets.all(5),
+                            duration: const Duration(milliseconds: 140),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
                               color: isSelected
-                                  ? TomiColors.raised
-                                  : TomiColors.background.withValues(
-                                      alpha: .45,
-                                    ),
-                              borderRadius: BorderRadius.circular(15),
+                                  ? const Color(0xFF282114)
+                                  : const Color(0xFF1A1E2A),
+                              borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: isSelected
-                                    ? _roomPink
-                                    : TomiColors.border.withValues(alpha: .5),
+                                    ? const Color(0xFFF3C969)
+                                    : Colors.white.withValues(alpha: .08),
                                 width: isSelected ? 1.5 : 1,
                               ),
+                              boxShadow: isSelected
+                                  ? [
+                                      BoxShadow(
+                                        color: const Color(0xFFE5B35C)
+                                            .withValues(alpha: .28),
+                                        blurRadius: 10,
+                                      ),
+                                    ]
+                                  : null,
                             ),
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                _GiftArt(icon: g.icon, size: 54),
+                                _GiftArt(icon: g.icon, size: 50),
+                                const SizedBox(height: 3),
                                 Text(
                                   g.name,
                                   textAlign: TextAlign.center,
@@ -708,37 +784,29 @@ class _RoomGiftSheetState extends State<_RoomGiftSheet> {
                                   style: const TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
-                                    height: 1.2,
+                                    color: Colors.white,
+                                    height: 1.15,
                                   ),
                                 ),
                                 const SizedBox(height: 3),
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    const Icon(
-                                      Icons.monetization_on_rounded,
-                                      size: 12,
-                                      color: _roomGold,
-                                    ),
-                                    const SizedBox(width: 3),
                                     Text(
                                       '${g.price}',
                                       style: const TextStyle(
                                         fontSize: 11,
-                                        color: TomiColors.text,
-                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFFF3D48B),
+                                        fontWeight: FontWeight.w800,
                                       ),
                                     ),
+                                    const SizedBox(width: 3),
+                                    const Icon(
+                                      Icons.monetization_on_rounded,
+                                      size: 12,
+                                      color: Color(0xFFF6D379),
+                                    ),
                                   ],
-                                ),
-                                Text(
-                                  '+${_formatCharismaBonus(g.charisma)} كارزما',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 9.5,
-                                    color: _roomCyan,
-                                  ),
                                 ),
                               ],
                             ),
@@ -751,15 +819,15 @@ class _RoomGiftSheetState extends State<_RoomGiftSheet> {
         ),
         if (c.error != null && c.gifts.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
             child: Text(
               c.error!,
-              style: const TextStyle(fontSize: 12, color: _roomPink),
+              style: const TextStyle(fontSize: 11.5, color: _roomPink),
             ),
           ),
         if (pending != null)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             child: Text(
               c.pendingGiftRoom != c.active?.id
                   ? 'ارجع للغرفة السابقة لتأكيد الهدية العالقة.'
@@ -767,133 +835,242 @@ class _RoomGiftSheetState extends State<_RoomGiftSheet> {
               style: const TextStyle(fontSize: 11, color: _roomGold),
             ),
           ),
-        Padding(
-          padding: const EdgeInsets.all(12),
+        // Bottom Dock: Balance (+coins), Mask toggle, Quantity dropdown, Golden Send pill
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0E1118),
+            border: Border(
+              top: BorderSide(color: Colors.white.withValues(alpha: .08)),
+            ),
+          ),
           child: Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
-            runSpacing: 5,
+            runSpacing: 8,
             children: [
+              InkWell(
+                onTap: () => _roomWallet(context, c),
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1A1E2A),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: const Color(0xFFD9A74A).withValues(alpha: .42),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.add,
+                        size: 15,
+                        color: Color(0xFFF6D379),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${c.coins}',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.monetization_on_rounded,
+                        size: 15,
+                        color: Color(0xFFF6D379),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               Wrap(
-                spacing: 8,
+                spacing: 6,
                 runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  FilledButton(
-                    key: const Key('send-room-gift'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: _roomPink,
-                      foregroundColor: Colors.white,
-                    ),
-                    onPressed:
-                        c.busy ||
-                            (pending != null &&
-                                c.pendingGiftRoom != c.active?.id) ||
-                            selected == null ||
-                            selectedRecipient == null ||
-                            (selectedAudience == 'person' &&
-                                !members.any(
-                                  (m) => m.user.id == selectedRecipient,
-                                )) ||
-                            targetCount == 0
-                        ? null
-                        : () async {
-                            final ok = await c.sendGift(
-                              pending?['recipientId'] as String? ??
-                                  recipient ??
-                                  selectedRecipient,
-                              pending?['giftId'] as String? ??
-                                  gift ??
-                                  selected.id,
-                              pending?['quantity'] as int? ?? quantity,
-                              audience: selectedAudience,
-                            );
-                            if (ok && context.mounted)
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'وصل الدعم وانضافت الكارزما للغرفة والمستلمين.',
-                                  ),
-                                ),
-                              );
-                          },
-                    child: Text(
-                      c.busy
-                          ? 'إرسال…'
-                          : pending != null
-                          ? 'إعادة المحاولة'
-                          : 'إرسال',
+                  IconButton(
+                    tooltip: 'إخفاء الهوية',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => setState(() => anonymous = !anonymous),
+                    icon: Icon(
+                      Icons.masks_rounded,
+                      size: 20,
+                      color: anonymous
+                          ? const Color(0xFFF6D379)
+                          : const Color(0xFF64748B),
                     ),
                   ),
-                  DropdownButton<int>(
-                    value: count,
-                    underline: const SizedBox(),
-                    items: [1, 10, 99]
-                        .map(
-                          (v) => DropdownMenuItem(value: v, child: Text('×$v')),
-                        )
-                        .toList(),
-                    onChanged: pending != null
-                        ? null
-                        : (v) {
-                            if (v != null) setState(() => quantity = v);
-                          },
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1A1E2A),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: Colors.white12),
+                    ),
+                    child: DropdownButton<int>(
+                      value: count,
+                      isDense: true,
+                      dropdownColor: const Color(0xFF1A1E2A),
+                      underline: const SizedBox(),
+                      items: [1, 10, 99]
+                          .map(
+                            (v) => DropdownMenuItem(
+                              value: v,
+                              child: Text(
+                                '$v',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: pending != null
+                          ? null
+                          : (v) {
+                              if (v != null) setState(() => quantity = v);
+                            },
+                    ),
+                  ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFDE68A), Color(0xFFD99A2E)],
+                      ),
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFE5B35C).withValues(alpha: .4),
+                          blurRadius: 10,
+                        ),
+                      ],
+                    ),
+                    child: FilledButton(
+                      key: const Key('send-room-gift'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        shadowColor: Colors.transparent,
+                        foregroundColor: const Color(0xFF281A04),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 9,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                      ),
+                      onPressed:
+                          c.busy ||
+                              (pending != null &&
+                                  c.pendingGiftRoom != c.active?.id) ||
+                              selected == null ||
+                              selectedRecipient == null ||
+                              (selectedAudience == 'person' &&
+                                  !members.any(
+                                    (m) => m.user.id == selectedRecipient,
+                                  )) ||
+                              targetCount == 0
+                          ? null
+                          : () async {
+                              final ok = await c.sendGift(
+                                pending?['recipientId'] as String? ??
+                                    recipient ??
+                                    selectedRecipient,
+                                pending?['giftId'] as String? ??
+                                    gift ??
+                                    selected.id,
+                                pending?['quantity'] as int? ?? quantity,
+                                audience: selectedAudience,
+                              );
+                              if (ok && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'وصل الدعم وانضافت الكارزما للغرفة والمستلمين.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                      child: Text(
+                        c.busy
+                            ? 'إرسال…'
+                            : pending != null
+                            ? 'إعادة'
+                            : 'إرسال',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
-              ),
-              TextButton.icon(
-                onPressed: () => _roomWallet(context, c),
-                icon: const Icon(
-                  Icons.add_circle_outline,
-                  size: 17,
-                  color: _roomGold,
-                ),
-                label: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '${c.coins}',
-                      style: const TextStyle(color: _roomGold),
-                    ),
-                    const SizedBox(width: 5),
-                    const Icon(
-                      Icons.monetization_on_rounded,
-                      size: 16,
-                      color: _roomGold,
-                    ),
-                  ],
-                ),
               ),
             ],
           ),
         ),
-        if (selected != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              'الإجمالي ${selected.price * count * targetCount} كوينز (+${_formatCharismaBonus(selected.charisma * count * targetCount)} كارزما) • $targetCount مستلم',
-              style: const TextStyle(fontSize: 10.5, color: TomiColors.muted),
-            ),
-          ),
       ];
       final column = Column(
         mainAxisSize: large ? MainAxisSize.min : MainAxisSize.max,
         children: [
           for (final child in children)
             if (large && child is Expanded)
-              SizedBox(height: 330, child: child.child)
+              SizedBox(height: 310, child: child.child)
             else
               child,
         ],
       );
       return SafeArea(
         child: SizedBox(
-          height: MediaQuery.sizeOf(context).height * (large ? 0.9 : 0.74),
+          height: MediaQuery.sizeOf(context).height * (large ? 0.9 : 0.72),
           child: large ? SingleChildScrollView(child: column) : column,
         ),
       );
     },
+  );
+
+  Widget _audienceIconBtn({
+    required IconData icon,
+    required String tooltip,
+    required bool selected,
+    required VoidCallback? onTap,
+  }) => Tooltip(
+    message: tooltip,
+    child: InkWell(
+      onTap: onTap,
+      customBorder: const CircleBorder(),
+      child: Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: selected
+              ? const Color(0xFFF3C969).withValues(alpha: .22)
+              : Colors.white.withValues(alpha: .08),
+          border: Border.all(
+            color: selected ? const Color(0xFFF6D379) : Colors.white24,
+            width: 1.2,
+          ),
+        ),
+        child: Icon(
+          icon,
+          size: 17,
+          color: selected ? const Color(0xFFF6D379) : Colors.white70,
+        ),
+      ),
+    ),
   );
 }
 
@@ -973,6 +1150,7 @@ String _roomDate(String raw) {
 class _RoomInfo extends StatelessWidget {
   const _RoomInfo({required this.c});
   final VoiceRoomsController c;
+
   @override
   Widget build(BuildContext context) => Theme(
     data: TomiTheme.dark(),
@@ -981,256 +1159,295 @@ class _RoomInfo extends StatelessWidget {
       builder: (context, _) {
         final r = c.active;
         if (r == null) return const SizedBox.shrink();
+        final staff = <VoiceMember>[
+          if (r.members.any((m) => m.role == 'owner'))
+            ...r.members.where((m) => m.role == 'owner'),
+          ...r.members.where((m) => m.role == 'deputy'),
+          ...r.members.where((m) => m.role == 'moderator'),
+        ];
+        final onlineCount = r.memberCount;
+        final totalCount = math.max(r.totalMembers, onlineCount);
+        final levelNum = r.advanced ? (r.level ?? 1) : 1;
+        final todayXp = r.todayXp;
+        final xpProgress = (todayXp / 100).clamp(0.0, 1.0);
+        final compact =
+            MediaQuery.sizeOf(context).width < 340 ||
+            MediaQuery.textScalerOf(context).scale(14) > 20;
+
         return SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            padding: const EdgeInsets.fromLTRB(18, 2, 18, 22),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
-                  width: double.infinity,
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      if (r.advanced)
-                        RoomLevelBadge(
-                          r.level ?? 1,
-                          showLabel: true,
-                          onTap: () => showRoomLevelsRoadmapSheet(context, r),
-                        )
-                      else
-                        const _RoomTierBadge(false),
-                      if (c.canEditRoomBasic)
-                        IconButton(
-                          tooltip: 'إعدادات الغرفة',
-                          onPressed: () {
-                            Navigator.pop(context);
-                            Navigator.push<void>(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => RoomSettingsPage(controller: c),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.settings_outlined),
-                        ),
+                // Top Row: Square Room Logo (Right) + Settings & Share Circles (Left)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _RoomPicture(r: r, size: 68),
+                    const Spacer(),
+                    if (c.canEditRoomBasic) ...[
+                      _infoCircleBtn(
+                        tooltip: 'إعدادات الغرفة',
+                        icon: Icons.settings_outlined,
+                        onTap: () {
+                          Navigator.pop(context);
+                          Navigator.push<void>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => RoomSettingsPage(controller: c),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 8),
                     ],
-                  ),
+                    _infoCircleBtn(
+                      tooltip: 'مشاركة الغرفة',
+                      icon: Icons.ios_share_rounded,
+                      onTap: () {
+                        Navigator.pop(context);
+                        Navigator.push<void>(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ShareCodePage(
+                              url: 'tomi://room/${r.id}',
+                              title: 'مشاركة الغرفة',
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 10),
-                _RoomPicture(r: r, size: 74),
                 const SizedBox(height: 12),
-                Text(
-                  r.title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: TomiColors.text,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  r.publicId == null
-                      ? 'مجانية • دخول مفتوح للجميع'
-                      : 'ID: ${r.publicId} • ${r.category}',
-                  style: const TextStyle(
-                    color: TomiColors.muted,
-                    fontSize: 12,
-                  ),
-                ),
-                if (r.advanced) ...[
-                  const SizedBox(height: 14),
-                  TomiCard(
-                    gradient: TomiGradients.hero,
-                    borderColor: TomiColors.gold.withValues(alpha: .3),
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      children: [
-                        SizedBox(
-                          width: double.infinity,
-                          child: Wrap(
-                            alignment: WrapAlignment.spaceBetween,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            spacing: 8,
-                            runSpacing: 4,
+                // Room Title + ID Copy + Badges (Right) | Golden Level Shield & خبرة اليوم (Left)
+                compact
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _infoTitleBlock(context, r),
+                          const SizedBox(height: 10),
+                          _infoXpShield(context, r, levelNum, todayXp, xpProgress),
+                        ],
+                      )
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(child: _infoTitleBlock(context, r)),
+                          const SizedBox(width: 12),
+                          _infoXpShield(context, r, levelNum, todayXp, xpProgress),
+                        ],
+                      ),
+                if (staff.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    height: 98,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: staff.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 12),
+                      itemBuilder: (ctx, i) {
+                        final m = staff[i];
+                        final (label, color) = switch (m.role) {
+                          'owner' => ('مالك الغرفة', const Color(0xFFF3C969)),
+                          'deputy' => ('نائب الغرفة', const Color(0xFFA78BFA)),
+                          _ => ('مشرف', const Color(0xFF38BDF8)),
+                        };
+                        return SizedBox(
+                          width: 68,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                'المستوى ${r.level ?? 1} من 10',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  color: TomiColors.text,
+                              Container(
+                                padding: const EdgeInsets.all(2.2),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: color.withValues(alpha: .85),
+                                    width: 1.8,
+                                  ),
+                                ),
+                                child: MediaQuery.withNoTextScaling(
+                                  child: AccountAvatar(m.user, size: 46),
                                 ),
                               ),
-                              TextButton(
-                                onPressed: () =>
-                                    showRoomLevelsRoadmapSheet(context, r),
-                                child: const Text('جدول المستويات'),
+                              const SizedBox(height: 4),
+                              Text(
+                                m.user.displayName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: color.withValues(alpha: .16),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: color.withValues(alpha: .55),
+                                    width: .8,
+                                  ),
+                                ),
+                                child: Text(
+                                  label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 8.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: color,
+                                  ),
+                                ),
                               ),
                             ],
                           ),
-                        ),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(TomiRadius.pill),
-                          child: LinearProgressIndicator(
-                            value: r.levelNext == null
-                                ? 1
-                                : ((r.levelXp - r.levelStart) /
-                                          (r.levelNext! - r.levelStart))
-                                      .clamp(0.0, 1.0),
-                            color: TomiColors.accent,
-                            backgroundColor: TomiColors.background.withValues(
-                              alpha: .65,
-                            ),
-                            minHeight: 7,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          r.levelNext == null
-                              ? 'وصلت الغرفة لأعلى مستوى • الكارزما ${formatCompactCount(r.levelXp)}'
-                              : 'كارزما الغرفة ${formatCompactCount(r.levelXp)} / ${formatCompactCount(r.levelNext!)} للمستوى التالي (20% من الهدايا)',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            color: TomiColors.muted,
-                          ),
-                        ),
-                      ],
+                        );
+                      },
                     ),
                   ),
                 ],
-                if (r.advanced && r.expiresAt != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Text(
-                      'تحذف بعد 60 يومًا متواصلًا دون دخول المالك. نهاية المهلة الحالية: ${r.expiresAt!.substring(0, 10)}',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: TomiColors.muted,
-                        fontSize: 11.5,
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 10),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
+                const SizedBox(height: 16),
+                // Dual Highlight Cards: اونلاين (Emerald) & الأعضاء (Bronze-Gold)
+                Row(
                   children: [
-                    TextButton.icon(
-                      onPressed: c.preferenceBusy.contains(r.id)
-                          ? null
-                          : () => c.setPreference(r, favorite: !r.favorite),
-                      icon: Icon(
-                        r.favorite
-                            ? Icons.star_rounded
-                            : Icons.star_outline_rounded,
-                        color: r.favorite ? TomiColors.gold : null,
+                    Expanded(
+                      child: _dualMetricCard(
+                        title: 'اونلاين',
+                        value: '$onlineCount',
+                        bg: const [Color(0xFF0E2C29), Color(0xFF0D1D1E)],
+                        border: const Color(0xFF2DD4BF).withValues(alpha: .42),
+                        onTap: () {
+                          Navigator.pop(context);
+                          showModalBottomSheet<void>(
+                            context: context,
+                            showDragHandle: true,
+                            isScrollControlled: true,
+                            useSafeArea: true,
+                            backgroundColor: TomiColors.surface,
+                            builder: (_) => _RoomMembers(c: c),
+                          );
+                        },
                       ),
-                      label: Text(r.favorite ? 'بالمفضلة' : 'أضف للمفضلة'),
                     ),
-                    TextButton.icon(
-                      onPressed: c.preferenceBusy.contains(r.id)
-                          ? null
-                          : () => c.setPreference(r, following: !r.following),
-                      icon: Icon(
-                        r.following ? Icons.bookmark : Icons.bookmark_outline,
-                      ),
-                      label: Text(
-                        r.following ? 'أتابع الغرفة' : 'متابعة الغرفة',
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _dualMetricCard(
+                        title: 'الأعضاء',
+                        value: '$totalCount',
+                        bg: const [Color(0xFF2D2518), Color(0xFF1A1713)],
+                        border: const Color(0xFFD9A74A).withValues(alpha: .45),
+                        onTap: () {
+                          Navigator.pop(context);
+                          showModalBottomSheet<void>(
+                            context: context,
+                            showDragHandle: true,
+                            isScrollControlled: true,
+                            useSafeArea: true,
+                            backgroundColor: TomiColors.surface,
+                            builder: (_) => _RoomMembers(c: c),
+                          );
+                        },
                       ),
                     ),
                   ],
                 ),
-                Text(
-                  '${r.followers} متابع',
-                  style: const TextStyle(color: TomiColors.muted, fontSize: 12),
-                ),
                 const SizedBox(height: 14),
-                LayoutBuilder(
-                  builder: (context, box) {
-                    final stats = [
-                      _roomStat(
-                        'الحاضرون (مفتوح)',
-                        '${r.memberCount}',
-                        TomiColors.accent,
-                      ),
-                      _roomStat(
-                        'مقاعد المايك',
-                        '${r.seatCount}',
-                        TomiColors.gold,
-                      ),
-                      if (r.advanced)
-                        _roomStat(
-                          'نواب / مشرفين',
-                          '${r.maxDeputies} / ${r.maxModerators}',
-                          TomiColors.violet,
-                        ),
-                    ];
-                    if (box.maxWidth < 300 ||
-                        MediaQuery.textScalerOf(context).scale(14) > 20) {
-                      return Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        alignment: WrapAlignment.center,
-                        children: stats,
-                      );
-                    }
-                    return Row(
-                      children: [
-                        for (var i = 0; i < stats.length; i++) ...[
-                          if (i > 0) const SizedBox(width: 10),
-                          Expanded(child: stats[i]),
-                        ],
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 14),
-                TomiCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
+                _infoDividerRow('المتابعين', '${r.followers}'),
+                const Divider(color: Colors.white12, height: 1),
+                _infoDividerRow('منطقة', r.region),
+                if (r.announcement.isNotEmpty) ...[
+                  const Divider(color: Colors.white12, height: 1),
+                  _infoDividerRow('الإشعار', r.announcement),
+                ],
+                const SizedBox(height: 12),
+                // Supporters leaderboard shortcut (preserves test label)
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFFF3D48B),
+                    side: BorderSide(
+                      color: const Color(0xFFD9A74A).withValues(alpha: .45),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
-                  child: Column(
-                    children: [
-                      _roomInfoLine(
-                        'المالك',
-                        r.owner?.displayName ?? 'مالك الغرفة',
-                      ),
-                      _roomInfoLine('علامة الغرفة', r.category),
-                      _roomInfoLine('وضع الغرفة', r.mode),
-                      if (r.announcement.isNotEmpty)
-                        _roomInfoLine('وصف / إشعار', r.announcement),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                FilledButton.tonalIcon(
                   onPressed: () {
                     Navigator.pop(context);
                     showRoomSupportersSheet(context, c.accounts, r);
                   },
-                  icon: const Icon(Icons.emoji_events_outlined),
+                  icon: const Icon(Icons.emoji_events_outlined, size: 18),
                   label: const Text('ترتيب الدعم • أعلى 100'),
                 ),
-                if (r.ownerId != c.accounts.user?.id) ...[
-                  const SizedBox(height: 6),
-                  TextButton.icon(
-                    icon: const Icon(Icons.flag_outlined, size: 18),
-                    label: const Text('إبلاغ إدارة التطبيق'),
-                    onPressed: () => showReportDialog(
-                      context,
-                      c.accounts,
-                      targetType: 'room',
-                      targetId: r.id,
-                      title: 'الإبلاغ عن غرفة ${r.title}',
+                if (r.ownerId != c.accounts.user?.id)
+                  Center(
+                    child: TextButton.icon(
+                      icon: const Icon(Icons.flag_outlined, size: 16),
+                      label: const Text(
+                        'إبلاغ إدارة التطبيق',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      onPressed: () => showReportDialog(
+                        context,
+                        c.accounts,
+                        targetType: 'room',
+                        targetId: r.id,
+                        title: 'الإبلاغ عن غرفة ${r.title}',
+                      ),
                     ),
                   ),
-                ],
+                const SizedBox(height: 10),
+                // Full-width Golden انضمام / متابعة CTA button (Image 7)
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFFDE68A), Color(0xFFD99A2E)],
+                    ),
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFE5B35C).withValues(alpha: .38),
+                        blurRadius: 12,
+                      ),
+                    ],
+                  ),
+                  child: FilledButton(
+                    key: const Key('room-info-join-follow'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      foregroundColor: const Color(0xFF281A04),
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
+                    onPressed: c.preferenceBusy.contains(r.id)
+                        ? null
+                        : () => c.setPreference(
+                            r,
+                            following: !r.following,
+                            favorite: !r.following ? true : r.favorite,
+                          ),
+                    child: Text(
+                      r.following ? 'منضم ومتابع للغرفة ✓' : 'انضمام',
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -1238,64 +1455,266 @@ class _RoomInfo extends StatelessWidget {
       },
     ),
   );
-}
 
-Widget _roomStat(String title, String value, Color accent) => Container(
-  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-  decoration: BoxDecoration(
-    color: TomiColors.raised,
-    borderRadius: BorderRadius.circular(16),
-    border: Border.all(color: accent.withValues(alpha: .28)),
-  ),
-  child: Column(
-    children: [
-      Text(
-        title,
-        textAlign: TextAlign.center,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 10.5, color: TomiColors.muted),
-      ),
-      const SizedBox(height: 4),
-      FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          value,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-            color: accent,
-          ),
+  Widget _infoCircleBtn({
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) => Tooltip(
+    message: tooltip,
+    child: InkWell(
+      onTap: onTap,
+      customBorder: const CircleBorder(),
+      child: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.white.withValues(alpha: .08),
+          border: Border.all(color: Colors.white12),
         ),
+        child: Icon(icon, size: 18, color: const Color(0xFFD6CEC0)),
       ),
-    ],
-  ),
-);
+    ),
+  );
 
-Widget _roomInfoLine(String title, String value) => Padding(
-  padding: const EdgeInsets.symmetric(vertical: 8),
-  child: Row(
+  Widget _infoTitleBlock(BuildContext context, VoiceRoom r) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
-        title,
-        style: const TextStyle(color: TomiColors.muted, fontSize: 12.5),
+        r.title,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontSize: 21,
+          fontWeight: FontWeight.w900,
+          color: Colors.white,
+        ),
       ),
-      const SizedBox(width: 16),
-      Expanded(
-        child: Text(
-          value,
-          textAlign: TextAlign.end,
+      const SizedBox(height: 4),
+      Wrap(
+        spacing: 6,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          InkWell(
+            onTap: () async {
+              final idText = r.publicId ?? r.id;
+              await Clipboard.setData(ClipboardData(text: idText));
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('تم نسخ رقم الغرفة.')),
+                );
+              }
+            },
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'ID: ${r.publicId ?? r.id.substring(0, 6)}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF94A3B8),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(
+                  Icons.copy_rounded,
+                  size: 13,
+                  color: Color(0xFF94A3B8),
+                ),
+              ],
+            ),
+          ),
+          _infoTagPill(r.advanced ? 'الغرف المتقدمة' : 'مجانية'),
+          _infoTagPill(r.category),
+        ],
+      ),
+    ],
+  );
+
+  Widget _infoTagPill(String text) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: .08),
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: Colors.white12),
+    ),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontSize: 10,
+        color: Color(0xFFD6CEC0),
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
+
+  Widget _infoXpShield(
+    BuildContext context,
+    VoiceRoom r,
+    int levelNum,
+    int todayXp,
+    double progress,
+  ) => InkWell(
+    onTap: r.advanced ? () => showRoomLevelsRoadmapSheet(context, r) : null,
+    borderRadius: BorderRadius.circular(12),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            const Text(
+              'خبرة اليوم',
+              style: TextStyle(
+                fontSize: 11.5,
+                color: Color(0xFFF3D48B),
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            SizedBox(
+              width: 92,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: progress == 0 ? 0.08 : progress,
+                  minHeight: 5,
+                  color: const Color(0xFFF3C969),
+                  backgroundColor: Colors.white12,
+                ),
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              '${todayXp.clamp(0, 100)} / 100',
+              style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
+            ),
+          ],
+        ),
+        const SizedBox(width: 8),
+        Container(
+          width: 40,
+          height: 44,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFFDE68A), Color(0xFFB47820)],
+            ),
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(8),
+              topRight: Radius.circular(8),
+              bottomLeft: Radius.circular(20),
+              bottomRight: Radius.circular(20),
+            ),
+            border: Border.all(color: const Color(0xFFFFF5CE), width: 1.3),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFE5B35C).withValues(alpha: .35),
+                blurRadius: 8,
+              ),
+            ],
+          ),
+          child: Center(
+            child: Text(
+              '$levelNum',
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+                color: Color(0xFF2B1C04),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _dualMetricCard({
+    required String title,
+    required String value,
+    required List<Color> bg,
+    required Color border,
+    required VoidCallback onTap,
+  }) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(16),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(colors: bg),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: border),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFFD6CEC0),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Icon(
+            Icons.chevron_left_rounded,
+            size: 20,
+            color: Color(0xFFD6CEC0),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _infoDividerRow(String label, String value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 2),
+    child: Row(
+      children: [
+        Text(
+          label,
           style: const TextStyle(
-            color: TomiColors.text,
-            fontSize: 12.5,
+            fontSize: 13.5,
+            color: Color(0xFF94A3B8),
             fontWeight: FontWeight.w600,
           ),
         ),
-      ),
-    ],
-  ),
-);
+        const SizedBox(width: 14),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 14,
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
 
 class RoomSettingsPage extends StatefulWidget {
   const RoomSettingsPage({super.key, required this.controller});

@@ -36,6 +36,14 @@ export const giftCatalog=Object.freeze([
  {id:'crown',effect:'royal',name:'تاج الغرفة',icon:'crown',category:'مميزة',price:250,charisma:50},
  {id:'car',effect:'road',name:'سيارة الأحلام',icon:'car',category:'مميزة',price:500,charisma:100},
  {id:'rocket',effect:'launch',name:'إلى النجوم',icon:'rocket',category:'احتفال',price:1000,charisma:200},
+ {id:'bow',effect:'royal',name:'صياد الأسطوري',icon:'bow',category:'أسطورية',price:300,charisma:60},
+ {id:'cat',effect:'pulse',name:'قطة مرحة',icon:'cat',category:'شائعة',price:150,charisma:30},
+ {id:'hourglass',effect:'crystal',name:'ساعة الألماس',icon:'hourglass',category:'مميزة',price:100,charisma:20},
+ {id:'phoenix',effect:'launch',name:'صراع الأساطير',icon:'phoenix',category:'أسطورية',price:200,charisma:40},
+ {id:'throne',effect:'royal',name:'عرش السلاطين',icon:'throne',category:'ملكية',price:200,charisma:40},
+ {id:'blue_rose',effect:'petals',name:'الورد الماسي',icon:'blue_rose',category:'مميزة',price:200,charisma:40},
+ {id:'grimoire',effect:'crystal',name:'كتاب الأسرار',icon:'grimoire',category:'أسطورية',price:600,charisma:120},
+ {id:'king_throne',effect:'royal',name:'عرش السيطرة',icon:'king_throne',category:'ملكية',price:1200,charisma:240},
 ]);
 export function charismaFromCoins(coins){return Math.floor(Math.max(0,Number(coins)||0)*charismaRatio);}
 export function levelSpec(level){return advancedLevelSpecs[Math.max(0,Math.min(advancedLevelSpecs.length-1,(Number(level)||1)-1))];}

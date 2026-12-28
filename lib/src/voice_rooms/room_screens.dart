@@ -1,11 +1,11 @@
 import 'room_badges.dart';
-import 'room_tools_sheet.dart';
 import '../preferences/network_media_image.dart';
 import '../experience/send_invitation_page.dart';
 import '../experience/share_code_page.dart';
 import '../experience/community_pages.dart';
 import '../design/tomi_theme.dart';
 import '../roulette/live_sheet.dart';
+import '../roulette/roulette_page.dart';
 import '../identity/charisma_badge.dart';
 import '../identity/room_effects.dart';
 import '../identity/identity_models.dart';
@@ -35,6 +35,7 @@ import 'room_models.dart';
 part 'room_stage.dart';
 part 'room_panels.dart';
 part 'room_shop.dart';
+part 'room_interactive_sheets.dart';
 
 class VoiceRoomsScreen extends StatefulWidget {
   const VoiceRoomsScreen({

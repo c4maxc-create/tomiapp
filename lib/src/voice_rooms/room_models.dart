@@ -90,6 +90,11 @@ class VoiceRoom {
   String get background => features['background'] as String? ?? 'ocean';
   String get theme => features['theme'] as String? ?? 'gold';
   String get picture => features['picture'] as String? ?? 'headphones';
+  int get totalMembers => (features['totalMembers'] as num?)?.toInt() ?? memberCount;
+  int get todayXp => (features['todayXp'] as num?)?.toInt() ?? 0;
+  String get region => features['region'] as String? ?? 'العراق';
+  Map<String, dynamic>? get activeRedPacket =>
+      features['activeRedPacket'] as Map<String, dynamic>?;
   Map<String, dynamic>? get image => features['image'] as Map<String, dynamic>?;
   Map<String, dynamic>? get customBackground =>
       features['customBackground'] as Map<String, dynamic>?;
@@ -152,8 +157,13 @@ class RoomEvent {
   final Map<String, dynamic> data;
   int get sequence => (data['sequence'] as num).toInt();
   String get kind => data['kind'] as String;
+  bool get isReaction => kind == 'reaction';
+  bool get isRedPacket => kind == 'red_packet';
   Map<String, dynamic>? get effect => data['effect'] as Map<String, dynamic>?;
   String get text => data['text'] as String? ?? '';
+  String get reactionBadge => text.split('\n').first;
+  String get displayBody =>
+      text.contains('\n') ? text.split('\n').skip(1).join(' ') : text;
   AccountUser get actor =>
       AccountUser.fromJson(data['actor'] as Map<String, dynamic>);
   Map<String, dynamic>? get gift => data['gift'] as Map<String, dynamic>?;

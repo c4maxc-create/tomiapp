@@ -1,11 +1,38 @@
 import {requireContact} from './contact_preferences.mjs';
 import {decorateRoomUsers,policyFields,roomCosmetics} from './room_policy.mjs';
 import {giftProgress} from './identity_catalog.mjs';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,randomInt} from 'node:crypto';
 import {ApiError,hashPassword,verifyPassword} from './security.mjs';
 import {uploadWithDigest} from './media_intents.mjs';
 import {advancedLevelSpecs,charismaRatio,giftCatalog,isRoomStaff,roleRank,roomBackgroundCatalog,welcomeCoins,dailyCoins} from './room_catalog.mjs';
 const now=(delta=0)=>new Date(Date.now()+delta).toISOString();
+const baghdadDay=(ms=Date.now())=>new Date(ms+3*3600000).toISOString().slice(0,10);
+const dailyChestSpecs=Object.freeze([
+ {index:0,requiredSeconds:60,rewardCoins:15},
+ {index:1,requiredSeconds:300,rewardCoins:25},
+ {index:2,requiredSeconds:600,rewardCoins:40},
+ {index:3,requiredSeconds:900,rewardCoins:60},
+ {index:4,requiredSeconds:1500,rewardCoins:90},
+ {index:5,requiredSeconds:2400,rewardCoins:130},
+]);
+const vipChestSpecs=Object.freeze([
+ {index:0,requiredSeconds:300,rewardCoins:100},
+ {index:1,requiredSeconds:1200,rewardCoins:220},
+]);
+const emojiReactions=Object.freeze({
+ thanks:{badge:'🙏',text:'شكراً!'},
+ laugh:{badge:'😆',text:'ضحك'},
+ party:{badge:'🥳',text:'احتفال!'},
+ love:{badge:'😘',text:'أحبك'},
+ cupid:{badge:'💘',text:'رمح الحب'},
+ dj:{badge:'🎧',text:'DJ في الروم'},
+ calm:{badge:'😌',text:'رايق'},
+ think:{badge:'🤔',text:'أفكر'},
+ wink:{badge:'😜',text:'غمزة'},
+ shock:{badge:'😱',text:'مصدوم!'},
+ cry:{badge:'😭',text:'بكاء'},
+ angry:{badge:'😡',text:'غاضب!'},
+});
 const fail=(status,code,message)=>{throw new ApiError(status,code,message);};
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
 const fields=(d,allowed)=>{if(Object.keys(d).some(k=>!allowed.includes(k)))fail(400,'VALIDATION','طلب الغرفة غير صحيح.');};
@@ -16,6 +43,71 @@ const text=(s,max,min=0)=>{
  return v;
 };
 export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}){
+ async function ensureDailyRow(db,userId,day=baghdadDay()){
+  await db.query('INSERT INTO tomi_room_daily_tasks(user_id,day,last_tick_at) VALUES(?,?,?) ON CONFLICT(user_id,day) DO NOTHING',[userId,day,now()]);
+  return (await db.query('SELECT * FROM tomi_room_daily_tasks WHERE user_id=? AND day=?',[userId,day])).rows[0];
+ }
+ async function tickStay(db,userId){
+  const day=baghdadDay(),currentIso=now(),currentMs=Date.parse(currentIso);
+  const row=await ensureDailyRow(db,userId,day);
+  const lastMs=row.last_tick_at?Date.parse(row.last_tick_at):currentMs;
+  const delta=Number.isFinite(lastMs)?Math.max(0,Math.min(45,Math.floor((currentMs-lastMs)/1000))):0;
+  await db.query('UPDATE tomi_room_daily_tasks SET stay_seconds=stay_seconds+?,last_tick_at=? WHERE user_id=? AND day=?',[delta,currentIso,userId,day]);
+ }
+ async function markTask(db,userId,column){
+  if(!['followed_room','sent_gift','sent_message'].includes(column))return;
+  const day=baghdadDay();
+  await ensureDailyRow(db,userId,day);
+  await db.query(`UPDATE tomi_room_daily_tasks SET ${column}=1 WHERE user_id=? AND day=?`,[userId,day]);
+ }
+ async function isVipUser(db,r,userId){
+  if(r.owner_id===userId)return true;
+  const m=(await db.query("SELECT role FROM tomi_voice_members WHERE room_id=? AND user_id=? AND state='active'",[r.id,userId])).rows[0];
+  if(m&&['owner','deputy'].includes(m.role))return true;
+  const p=(await db.query('SELECT spent,received FROM tomi_user_progress WHERE user_id=?',[userId])).rows[0];
+  return (Number(p?.spent??0)+Number(p?.received??0))>=1000;
+ }
+ function parseClaimed(raw){try{const a=JSON.parse(raw||'[]');return Array.isArray(a)?a.map(Number).filter(Number.isInteger):[];}catch{return [];}}
+ function buildChests(specs,claimedList,effectiveSeconds,{locked=false}={}){
+  let sawCountdown=false;
+  return specs.map(spec=>{
+   const claimed=claimedList.includes(spec.index);
+   if(claimed)return {...spec,status:'claimed',remainingSeconds:0};
+   if(locked)return {...spec,status:'locked',remainingSeconds:Math.max(0,spec.requiredSeconds-effectiveSeconds)};
+   if(effectiveSeconds>=spec.requiredSeconds)return {...spec,status:'claimable',remainingSeconds:0};
+   if(!sawCountdown){sawCountdown=true;return {...spec,status:'countdown',remainingSeconds:spec.requiredSeconds-effectiveSeconds};}
+   return {...spec,status:'queued',remainingSeconds:spec.requiredSeconds-effectiveSeconds};
+  });
+ }
+ async function readDailyTasks(db,r,userId){
+  await tickStay(db,userId);
+  const day=baghdadDay(),row=await ensureDailyRow(db,userId,day),isVip=await isVipUser(db,r,userId);
+  const followed=!!Number(row.followed_room),sentGift=!!Number(row.sent_gift),sentMessage=!!Number(row.sent_message);
+  const bonusSeconds=(Number(followed)+Number(sentGift)+Number(sentMessage))*60;
+  const staySeconds=Number(row.stay_seconds),effectiveSeconds=staySeconds+bonusSeconds;
+  const chests=buildChests(dailyChestSpecs,parseClaimed(row.claimed_chests),effectiveSeconds);
+  const vipChests=buildChests(vipChestSpecs,parseClaimed(row.claimed_vip),effectiveSeconds,{locked:!isVip});
+  return {
+   day,staySeconds,bonusSeconds,effectiveSeconds,isVip,chests,vipChests,
+   tasks:[
+    {id:'follow',title:'متابعة غرفة',done:followed,bonusSeconds:60},
+    {id:'gift',title:'إرسال هدية واحدة في الغرفة',done:sentGift,bonusSeconds:60},
+    {id:'message',title:'إرسال رسالة واحدة في الغرفة',done:sentMessage,bonusSeconds:60},
+   ],
+   wallet:await wallet(db,userId),
+  };
+ }
+ async function activeRedPacket(db,roomId,viewer){
+  const p=(await db.query('SELECT * FROM tomi_room_red_packets WHERE room_id=? AND remaining_slots>0 AND remaining_coins>0 AND expires_at>? ORDER BY created_at DESC LIMIT 1',[roomId,now()])).rows[0];
+  if(!p)return null;
+  const claimed=(await db.query('SELECT coins FROM tomi_room_red_packet_claims WHERE packet_id=? AND user_id=?',[p.id,viewer])).rows[0];
+  const sender=(await usersByIds([p.sender_id],viewer,db)).get(p.sender_id);
+  return {
+   id:p.id,sender:sender??null,totalCoins:Number(p.total_coins),remainingCoins:Number(p.remaining_coins),
+   totalSlots:Number(p.total_slots),remainingSlots:Number(p.remaining_slots),
+   expiresAt:p.expires_at,claimedByMe:!!claimed,myCoins:claimed?Number(claimed.coins):0,
+  };
+ }
  async function options(db,r){
   await db.query('INSERT INTO tomi_room_options(room_id) VALUES(?) ON CONFLICT(room_id) DO NOTHING',[r.id]);
   return (await db.query('SELECT * FROM tomi_room_options WHERE room_id=?',[r.id])).rows[0];
@@ -29,9 +121,11 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
   await db.query('INSERT INTO tomi_room_audit(room_id,id,actor_id,action,detail,created_at) VALUES(?,?,?,?,?,?)',[r.id,randomUUID(),current.id,action,detail,now()]);
  }
  async function emit(db,r,current,kind,body,{requestId=null,imageId=null,giftId=null}={}){
+  const storedKind=kind==='reaction'||kind==='red_packet'?'system':kind;
+  const storedBody=kind==='reaction'?'[[reaction]]'+body:kind==='red_packet'?'[[red_packet]]'+body:body;
   const seq=Number((await db.query('UPDATE tomi_room_options SET next_event=next_event+1 WHERE room_id=? RETURNING next_event',[r.id])).rows[0].next_event);
   await db.query('INSERT INTO tomi_room_events(room_id,sequence,actor_id,request_id,kind,body,image_upload_id,gift_id,created_at) VALUES(?,?,?,?,?,?,?,?,?)',
-   [r.id,seq,current.id,requestId,kind,body,imageId,giftId,now()]);
+   [r.id,seq,current.id,requestId,storedKind,storedBody,imageId,giftId,now()]);
   return seq;
  }
  async function picture(db,id){
@@ -56,9 +150,15 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
   const more=rows.length>40;rows.splice(40);rows.reverse();
   const users=await usersByIds([...new Set(rows.flatMap(e=>[e.actor_id,e.recipient_id].filter(Boolean)))],current.id,db);
   await decorateRoomUsers(db,users);
-  const items=await Promise.all(rows.map(async e=>({sequence:Number(e.sequence),kind:e.kind,text:e.body,createdAt:e.created_at,
-   actor:users.get(e.actor_id),effect:e.style_id?{kind:'entrance',styleId:e.style_id}:e.resolved_gift_id?{kind:'gift',styleId:giftCatalog.find(g=>g.id===e.catalog_id)?.effect??'pulse'}:null,image:await picture(db,e.image_upload_id),requestId:e.actor_id===current.id?e.request_id:null,
-   gift:e.resolved_gift_id?{id:e.resolved_gift_id,giftId:e.catalog_id,quantity:Number(e.quantity),total:Number(e.total),recipient:users.get(e.recipient_id)}:null})));
+  const items=await Promise.all(rows.map(async e=>{
+   const isReaction=e.kind==='system'&&e.body.startsWith('[[reaction]]');
+   const isRedPacket=e.kind==='system'&&e.body.startsWith('[[red_packet]]');
+   const outKind=isReaction?'reaction':isRedPacket?'red_packet':e.kind;
+   const outText=isReaction?e.body.slice(12):isRedPacket?e.body.slice(14):e.body;
+   return {sequence:Number(e.sequence),kind:outKind,text:outText,createdAt:e.created_at,
+    actor:users.get(e.actor_id),effect:e.style_id?{kind:'entrance',styleId:e.style_id}:e.resolved_gift_id?{kind:'gift',styleId:giftCatalog.find(g=>g.id===e.catalog_id)?.effect??'pulse'}:null,image:await picture(db,e.image_upload_id),requestId:e.actor_id===current.id?e.request_id:null,
+    gift:e.resolved_gift_id?{id:e.resolved_gift_id,giftId:e.catalog_id,quantity:Number(e.quantity),total:Number(e.total),recipient:users.get(e.recipient_id)}:null};
+  }));
   return {events:items,nextBefore:more?Number(rows[0].sequence):null};
  }
  async function snapshot(db,r,current,me,details,pf=null){
@@ -80,6 +180,12 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
   if(details){
    result.seats=(await db.query('SELECT seat,locked,muted FROM tomi_room_seats WHERE room_id=?',[r.id])).rows.map(v=>({seat:Number(v.seat),locked:!!v.locked,muted:!!v.muted}));
    result.topSupporters=await topSupporters(db,r,current.id);
+   result.totalMembers=Number((await db.query("SELECT COUNT(*) n FROM tomi_voice_members WHERE room_id=? AND state<>'kicked'",[r.id])).rows[0].n);
+   const dayStart=new Date(baghdadDay()+'T00:00:00.000Z').getTime()-3*3600000;
+   const todayCoins=Number((await db.query('SELECT COALESCE(SUM(total),0) n FROM tomi_room_all_gifts WHERE room_id=? AND created_at>=?',[r.id,new Date(dayStart).toISOString()])).rows[0].n);
+   result.todayXp=Math.floor(todayCoins*charismaRatio);
+   result.region='العراق';
+   result.activeRedPacket=await activeRedPacket(db,r.id,current.id);
    if(me&&me.session_hash===current.tokenHash){
     const page=await history(db,r,current);result.events=page.events;result.eventsBefore=page.nextBefore;
     const inv=(await db.query('SELECT seat,expires_at FROM tomi_room_invites WHERE room_id=? AND user_id=? AND expires_at>?',[r.id,current.id,now()])).rows[0];
@@ -179,6 +285,7 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
     const seq=await emit(db,r,current,'gift',gift.name,{requestId:i===0?d.requestId:null});
     await db.query('INSERT INTO tomi_support_events(room_id,sequence,gift_id) VALUES(?,?,?)',[r.id,seq,gid]);
    }
+   await markTask(db,current.id,'sent_gift');
    await bump(db,r);return {wallet:await wallet(db,current.id),receiptId:id,total,recipients:ids};
   }
   if(name==='message'){
@@ -189,7 +296,7 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
    if(old){const oldSha=old.image_upload_id?(await db.query('SELECT sha256 FROM tomi_upload_digests WHERE upload_id=?',[old.image_upload_id])).rows[0]?.sha256:null;if(old.kind!=='message'||old.body!==body||(d.attachmentSha256?oldSha!==d.attachmentSha256:(old.image_upload_id??null)!==imageId))fail(409,'REQUEST_CHANGED','محتوى الرسالة تغيّر.');return {};}
    if(o.chat_disabled&&!manage)fail(403,'ROOM_CHAT_DISABLED','الدردشة مقفلة من إدارة الغرفة.');
    if(imageId){if(o.images_disabled)fail(403,'ROOM_IMAGES_DISABLED','إرسال الصور مقفل.');await attach(db,current,imageId,p.image);}
-   await emit(db,r,current,'message',body,{requestId:d.requestId,imageId});await bump(db,r);return {};
+   await emit(db,r,current,'message',body,{requestId:d.requestId,imageId});await markTask(db,current.id,'sent_message');await bump(db,r);return {};
   }
   if(!manage&&['settings','seat-control','invite','administration'].includes(name))fail(403,'ROOM_FORBIDDEN','هذا الإجراء للإدارة فقط.');
   if(name==='settings'){
@@ -298,6 +405,85 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
    if(d.operation==='revoke-deputy'&&t.role==='deputy')await db.query("UPDATE tomi_voice_members SET role='member' WHERE room_id=? AND user_id=?",[r.id,d.targetId]);
    await audit(db,r,current,d.operation,d.targetId);await bump(db,r);return {};
   }
+  if(name==='interact'){
+   fields(d,['kind']);
+   const k=String(d.kind??'');
+   let badge='',summary='';
+   if(k==='slots'){
+    const syms=['7️⃣','💎','🍒','🔔','⭐'];
+    if(randomInt(5)===0){const s=syms[randomInt(syms.length)];badge=`🎰 ${s==='7️⃣'?'777':s+s+s}`;summary=`فاز بـ ${badge}`;}
+    else{const a=syms[randomInt(syms.length)],b=syms[randomInt(syms.length)],c=syms[randomInt(syms.length)];badge=`🎰 ${a}${b}${c}`;summary=`دوّر اليانصيب: ${a}${b}${c}`;}
+   }else if(k==='rps'){
+    const picks=[['✊','حجرة'],['✌️','مقص'],['🖐️','ورقة']],pick=picks[randomInt(3)];
+    badge=pick[0];summary=`اختار ${pick[1]} ${pick[0]}`;
+   }else if(k==='dice'){
+    const n=randomInt(1,7);badge=`🎲 ${n}`;summary=`رمى النرد وحصل على ${n}`;
+   }else if(k==='cheer'){
+    badge='🚨🔥';summary='أشعل التشجيع!';
+   }else if(k==='coin'){
+    const heads=randomInt(2)===0;badge=heads?'🪙 تحدي':'🪙 كتابة';summary=`رمى العملة: ${heads?'تحدي':'كتابة'}`;
+   }else if(k==='welcome'){
+    badge='👋🩵';summary='أرحب بالجميع!';
+   }else if(k==='lucky_number'){
+    const n=randomInt(1,1000);badge=`🍀 ${n}`;summary=`رقم الحظ: ${n}`;
+   }else if(Object.hasOwn(emojiReactions,k)){
+    badge=emojiReactions[k].badge;summary=emojiReactions[k].text;
+   }else fail(400,'VALIDATION','التفاعل غير مدعوم.');
+   await emit(db,r,current,'reaction',`${badge}\n${summary}`);
+   await bump(db,r);
+   return {reaction:{kind:k,badge,text:summary}};
+  }
+  if(name==='red-packet'){
+   fields(d,['requestId','coins','slots']);
+   if(!uuid(d.requestId)||!Number.isInteger(d.coins)||d.coins<50||d.coins>5000||!Number.isInteger(d.slots)||d.slots<2||d.slots>10)
+    fail(400,'VALIDATION','المغلف الأحمر: 50–5000 كوينز و2–10 مشاركين.');
+   const old=(await db.query('SELECT * FROM tomi_room_red_packets WHERE sender_id=? AND request_id=?',[current.id,d.requestId])).rows[0];
+   if(old){if(old.room_id!==r.id||Number(old.total_coins)!==d.coins||Number(old.total_slots)!==d.slots)fail(409,'REQUEST_CHANGED','طلب المغلف الأحمر تغيّر.');return {wallet:await wallet(db,current.id),packet:await activeRedPacket(db,r.id,current.id)};}
+   await wallet(db,current.id);
+   if((await db.query('UPDATE tomi_room_wallets SET coins=coins-? WHERE user_id=? AND coins>=?',[d.coins,current.id,d.coins])).changes!==1)
+    fail(409,'ROOM_COINS_LOW','رصيد الكوينز غير كافٍ لإرسال المغلف الأحمر.');
+   const pid=randomUUID();
+   await db.query('INSERT INTO tomi_room_red_packets(id,room_id,sender_id,request_id,total_coins,remaining_coins,total_slots,remaining_slots,created_at,expires_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
+    [pid,r.id,current.id,d.requestId,d.coins,d.coins,d.slots,d.slots,now(),now(900000)]);
+   await emit(db,r,current,'red_packet',`🧧\nأرسل مغلفًا أحمر بقيمة ${d.coins} كوينز لـ ${d.slots} أعضاء!`,{requestId:d.requestId});
+   await bump(db,r);
+   return {wallet:await wallet(db,current.id),packet:await activeRedPacket(db,r.id,current.id)};
+  }
+  if(name==='red-packet-claim'){
+   fields(d,['packetId']);
+   if(!uuid(d.packetId))fail(400,'VALIDATION','معرّف المغلف غير صحيح.');
+   const p=(await db.query('SELECT * FROM tomi_room_red_packets WHERE id=? AND room_id=?',[d.packetId,r.id])).rows[0];
+   if(!p)fail(404,'NOT_FOUND','المغلف الأحمر غير موجود.');
+   const prev=(await db.query('SELECT coins FROM tomi_room_red_packet_claims WHERE packet_id=? AND user_id=?',[p.id,current.id])).rows[0];
+   if(prev)return {claimedCoins:Number(prev.coins),alreadyClaimed:true,wallet:await wallet(db,current.id),packet:await activeRedPacket(db,r.id,current.id)};
+   if(p.expires_at<=now()||Number(p.remaining_slots)<=0||Number(p.remaining_coins)<=0)fail(409,'PACKET_EMPTY','انتهى المغلف الأحمر أو نَفدت حصصه.');
+   const remSlots=Number(p.remaining_slots),remCoins=Number(p.remaining_coins);
+   const share=remSlots===1?remCoins:randomInt(1,Math.max(2,Math.min(remCoins-remSlots+1,Math.floor((remCoins/remSlots)*2))+1));
+   const upd=await db.query('UPDATE tomi_room_red_packets SET remaining_coins=remaining_coins-?,remaining_slots=remaining_slots-1 WHERE id=? AND remaining_slots>0 AND remaining_coins>=?',[share,p.id,share]);
+   if(upd.changes!==1)fail(409,'PACKET_EMPTY','نَفدت حصص المغلف الأحمر.');
+   await db.query('INSERT INTO tomi_room_red_packet_claims(packet_id,user_id,coins,claimed_at) VALUES(?,?,?,?)',[p.id,current.id,share,now()]);
+   await wallet(db,current.id);
+   await db.query('UPDATE tomi_room_wallets SET coins=coins+? WHERE user_id=?',[share,current.id]);
+   await emit(db,r,current,'system',`استلم ${share} كوينز من المغلف الأحمر 🧧`);
+   await bump(db,r);
+   return {claimedCoins:share,alreadyClaimed:false,wallet:await wallet(db,current.id),packet:await activeRedPacket(db,r.id,current.id)};
+  }
+  if(name==='daily-tasks-claim'){
+   fields(d,['chestIndex','vip']);
+   const vip=d.vip===true,specs=vip?vipChestSpecs:dailyChestSpecs,idx=Number(d.chestIndex);
+   if(!Number.isInteger(idx)||idx<0||idx>=specs.length)fail(400,'VALIDATION','رقم الصندوق غير صحيح.');
+   const info=await readDailyTasks(db,r,current.id);
+   if(vip&&!info.isVip)fail(403,'VIP_REQUIRED','هذا الصندوق حصري لعضوية VIP.');
+   const list=vip?info.vipChests:info.chests,target=list[idx];
+   if(target.status==='claimed')fail(409,'ALREADY_CLAIMED','تم استلام هذا الصندوق مسبقًا.');
+   if(target.status!=='claimable')fail(409,'CHEST_NOT_READY','الصندوق بعده مو جاهز؛ أكمل الوقت أو المهام.');
+   const col=vip?'claimed_vip':'claimed_chests';
+   const updated=[...list.filter(x=>x.status==='claimed').map(x=>x.index),idx];
+   await db.query(`UPDATE tomi_room_daily_tasks SET ${col}=? WHERE user_id=? AND day=?`,[JSON.stringify(updated),current.id,info.day]);
+   await wallet(db,current.id);
+   await db.query('UPDATE tomi_room_wallets SET coins=coins+? WHERE user_id=?',[target.rewardCoins,current.id]);
+   return {claimed:true,rewardCoins:target.rewardCoins,wallet:await wallet(db,current.id),dailyTasks:await readDailyTasks(db,r,current.id)};
+  }
   return null;
  }
  async function entry(db,r,current){
@@ -316,7 +502,7 @@ export function createRoomFeatures({database,storage,usersByIds,job,bump,remove}
   if(e)return {roomId,requestId:nonce,kind:e.kind,sequence:Number(e.sequence)};
   fail(404,'REQUEST_NOT_FOUND','لم يُسجّل هذا الإرسال بعد.');
  }
- return {walletFor:wallet,options,snapshot,history,receipt,entry,verifyJoin,validateSeat,freeSeat,prepare,action,audit,readAdministration,
+ return {walletFor:wallet,options,snapshot,history,receipt,entry,verifyJoin,validateSeat,freeSeat,prepare,action,audit,readAdministration,tickStay,readDailyTasks,
   catalog:{gifts:giftCatalog,hasLevels:true,welcomeCoins,dailyCoins,charismaRatio,levels:advancedLevelSpecs,backgrounds:roomBackgroundCatalog,trial:true},
   async wallet(current){return database.transaction(db=>wallet(db,current.id));},
   async claim(current){return database.transaction(async db=>{
