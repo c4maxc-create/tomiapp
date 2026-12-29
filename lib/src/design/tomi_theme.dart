@@ -27,7 +27,7 @@ class TomiTheme {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(TomiRadius.control),
     );
-    final subtleBorder = TomiColors.border.withValues(alpha: .7);
+    final subtleBorder = TomiColors.border.withValues(alpha: .55);
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,

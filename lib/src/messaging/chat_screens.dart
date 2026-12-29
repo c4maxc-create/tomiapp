@@ -1,4 +1,5 @@
 import '../security/secure_chat_page.dart';
+import '../wallet/wallet_page.dart' as wallet;
 import '../preferences/network_media_image.dart';
 import '../gaming/chat_game_invite.dart';
 import '../gaming/csharp_games_page.dart';
@@ -207,604 +208,645 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
   Widget build(BuildContext context) {
     final p = ChatPalette.of(context);
     return ChatSurface(
-      child: SafeArea(
-        bottom: false,
-        child: AnimatedBuilder(
-          animation: chats,
-          builder: (context, _) {
-            final q = input.text.toLowerCase().trim(),
-                rows =
-                    chats.conversations
-                        .where(
-                          (c) =>
-                              (filter != 'groups' || c.isGroup) &&
-                              (filter == 'archived'
-                                  ? c.archived
-                                  : !c.archived) &&
-                              (filter != 'unread' ||
-                                  c.unreadCount > 0 ||
-                                  c.markedUnread) &&
-                              (q.isEmpty ||
-                                  c.peer.displayName.toLowerCase().contains(
-                                    q,
-                                  ) ||
-                                  c.peer.username.toLowerCase().contains(q) ||
-                                  preview(c).toLowerCase().contains(q)),
-                        )
-                        .toList()
-                      ..sort(
-                        (a, b) => a.personalPinned != b.personalPinned
-                            ? (a.personalPinned ? -1 : 1)
-                            : activity(b).compareTo(activity(a)),
-                      );
-            return Material(
-              color: p.background,
-              child: Stack(
-                children: [
-                  RefreshIndicator(
-                    onRefresh: chats.refresh,
-                    child: CustomScrollView(
-                      key: const PageStorageKey('chat-inbox-scroll'),
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      slivers: [
-                        SliverToBoxAdapter(
+      child: AnimatedBuilder(
+        animation: chats,
+        builder: (context, _) {
+          final q = input.text.toLowerCase().trim(),
+              unreadCountTotal = chats.conversations.fold<int>(
+                0,
+                (sum, c) => sum + (c.unreadCount > 0 ? c.unreadCount : (c.markedUnread ? 1 : 0)),
+              ),
+              onlinePeers = chats.conversations
+                  .where((c) => !c.isGroup && !c.archived)
+                  .take(10)
+                  .toList(),
+              rows =
+                  chats.conversations
+                      .where(
+                        (c) =>
+                            (filter != 'groups' || c.isGroup) &&
+                            (filter == 'archived'
+                                ? c.archived
+                                : !c.archived) &&
+                            (filter != 'unread' ||
+                                c.unreadCount > 0 ||
+                                c.markedUnread) &&
+                            (q.isEmpty ||
+                                c.peer.displayName.toLowerCase().contains(q) ||
+                                c.peer.username.toLowerCase().contains(q) ||
+                                preview(c).toLowerCase().contains(q)),
+                      )
+                      .toList()
+                    ..sort(
+                      (a, b) => a.personalPinned != b.personalPinned
+                          ? (a.personalPinned ? -1 : 1)
+                          : activity(b).compareTo(activity(a)),
+                    );
+          return TomiAmbientBackdrop(
+            child: Material(
+              color: Colors.transparent,
+              child: RefreshIndicator(
+                onRefresh: chats.refresh,
+                child: CustomScrollView(
+                  key: const PageStorageKey('chat-inbox-scroll'),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: TomiTopBar(
+                        coins: widget.accounts.voiceRooms.coins,
+                        onWalletTap: () => wallet.WalletPage.open(context),
+                        actions: [
+                          PopupMenuButton<String>(
+                            key: const Key('chat-inbox-menu'),
+                            tooltip: 'قائمة المحادثات',
+                            icon: Badge(
+                              isLabelVisible: chats.shareRequestsCount > 0,
+                              backgroundColor: TomiColors.accent,
+                              textColor: TomiColors.background,
+                              label: Text('${chats.shareRequestsCount}'),
+                              child: const Icon(
+                                Icons.edit_note_rounded,
+                                color: Colors.white,
+                                size: 26,
+                              ),
+                            ),
+                            onSelected: action,
+                            itemBuilder: (_) => [
+                              const PopupMenuItem(
+                                value: 'group',
+                                child: ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: Icon(Icons.group_add_outlined),
+                                  title: Text('إنشاء مجموعة'),
+                                  subtitle: Text('اختر عدة أشخاص'),
+                                ),
+                              ),
+                              const PopupMenuItem(
+                                value: 'search',
+                                child: ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: Icon(Icons.person_search_outlined),
+                                  title: Text('البحث عن شخص'),
+                                ),
+                              ),
+                              PopupMenuItem(
+                                value: 'requests',
+                                child: ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: const Icon(
+                                    Icons.mark_email_unread_outlined,
+                                  ),
+                                  title: Text(
+                                    'طلبات الغرباء (${chats.shareRequestsCount})',
+                                  ),
+                                ),
+                              ),
+                              const PopupMenuItem(
+                                value: 'blocked',
+                                child: ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: Icon(Icons.block_rounded),
+                                  title: Text('المحظورون'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'المحادثات',
+                              style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                                height: 1.15,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            TextField(
+                              key: const Key('chat-inbox-search'),
+                              controller: input,
+                              onChanged: (_) => setState(() {}),
+                              decoration: InputDecoration(
+                                hintText: 'بحث في المحادثات...',
+                                prefixIcon: const Icon(
+                                  Icons.search_rounded,
+                                  color: TomiColors.muted,
+                                ),
+                                filled: true,
+                                fillColor: const Color(0xFF15171F),
+                                suffixIcon: input.text.isEmpty
+                                    ? null
+                                    : IconButton(
+                                        tooltip: 'مسح البحث',
+                                        onPressed: () {
+                                          input.clear();
+                                          setState(() {});
+                                        },
+                                        icon: const Icon(
+                                          Icons.close_rounded,
+                                          size: 20,
+                                        ),
+                                      ),
+                                isDense: true,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                  borderSide: BorderSide(
+                                    color: Colors.white.withValues(alpha: .10),
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                  borderSide: BorderSide(
+                                    color: Colors.white.withValues(alpha: .10),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  TomiFilterPill(
+                                    key: const ValueKey('chat-filter-all'),
+                                    label: 'الكل',
+                                    selected: filter == 'all',
+                                    onTap: () =>
+                                        setState(() => filter = 'all'),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  TomiFilterPill(
+                                    key: const ValueKey('chat-filter-unread'),
+                                    label: 'غير مقروءة',
+                                    badgeCount: unreadCountTotal > 0
+                                        ? unreadCountTotal
+                                        : null,
+                                    selected: filter == 'unread',
+                                    onTap: () =>
+                                        setState(() => filter = 'unread'),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  TomiFilterPill(
+                                    key: const ValueKey('chat-filter-groups'),
+                                    label: 'المجموعات',
+                                    selected: filter == 'groups',
+                                    onTap: () =>
+                                        setState(() => filter = 'groups'),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  TomiFilterPill(
+                                    key: const ValueKey('chat-filter-archived'),
+                                    label: 'الأرشيف',
+                                    selected: filter == 'archived',
+                                    onTap: () =>
+                                        setState(() => filter = 'archived'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (onlinePeers.isNotEmpty) ...[
+                              const SizedBox(height: 16),
+                              SizedBox(
+                                height: 62 + MediaQuery.textScalerOf(context).scale(22),
+                                child: ListView.separated(
+                                  scrollDirection: Axis.horizontal,
+                                  itemCount: onlinePeers.length,
+                                  separatorBuilder: (_, _) =>
+                                      const SizedBox(width: 14),
+                                  itemBuilder: (_, idx) {
+                                    final c = onlinePeers[idx];
+                                    return GestureDetector(
+                                      onTap: () => open(c),
+                                      child: SizedBox(
+                                        width: 58,
+                                        child: Column(
+                                          children: [
+                                            Stack(
+                                              clipBehavior: Clip.none,
+                                              children: [
+                                                AccountAvatar(
+                                                  c.peer.avatarUser,
+                                                  size: 54,
+                                                ),
+                                                Positioned(
+                                                  left: 0,
+                                                  bottom: 0,
+                                                  child: Container(
+                                                    width: 13,
+                                                    height: 13,
+                                                    decoration: BoxDecoration(
+                                                      color: const Color(
+                                                        0xFF22C55E,
+                                                      ),
+                                                      shape: BoxShape.circle,
+                                                      border: Border.all(
+                                                        color: TomiColors
+                                                            .background,
+                                                        width: 2,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 5),
+                                            Text(
+                                              c.peer.displayName,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                            if (chats.error != null)
+                              TextButton.icon(
+                                onPressed: chats.refresh,
+                                icon: const Icon(
+                                  Icons.refresh_rounded,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  chats.error!,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            if (chats.realtimeEnabled && !chats.connected)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: p.surface,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: p.line.withValues(alpha: .5),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.cloud_sync_outlined,
+                                        size: 14,
+                                        color: p.accent,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          'جارٍ الاتصال… رسائلك المحفوظة متاحة',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: p.muted,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (rows.isEmpty)
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Center(
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
+                            padding: const EdgeInsets.all(24),
+                            child: chats.loading && chats.conversations.isEmpty
+                                ? const CircularProgressIndicator()
+                                : Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 66,
+                                        height: 66,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: p.surface,
+                                          border: Border.all(
+                                            color: p.line.withValues(alpha: .7),
+                                          ),
+                                        ),
+                                        child: Icon(
+                                          Icons.chat_bubble_outline_rounded,
+                                          size: 30,
+                                          color: p.accent,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 14),
+                                      Text(
+                                        q.isNotEmpty
+                                            ? 'ماكو محادثة مطابقة'
+                                            : filter == 'unread'
+                                            ? 'كل رسائلك مقروءة'
+                                            : filter == 'groups'
+                                            ? 'مجموعاتك تظهر هنا'
+                                            : 'ابدأ محادثة جديدة',
+                                        style: TextStyle(
+                                          color: p.text,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      FilledButton.tonal(
+                                        onPressed: () => action(
+                                          filter == 'groups'
+                                              ? 'group'
+                                              : 'search',
+                                        ),
+                                        child: Text(
+                                          filter == 'groups'
+                                              ? 'إنشاء مجموعة'
+                                              : 'البحث عن شخص',
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                          ),
+                        ),
+                      ),
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      sliver: SliverList.separated(
+                        itemCount: rows.length,
+                        separatorBuilder: (_, _) => Divider(
+                          height: 1,
+                          indent: 66,
+                          color: Colors.white.withValues(alpha: .07),
+                        ),
+                        itemBuilder: (context, i) {
+                          final c = rows[i],
+                              pend = pending(c),
+                              t = chats.threads[c.id],
+                              isTyping = t?.peerTyping == true;
+                          final highlight =
+                              c.unreadCount > 0 || c.markedUnread;
+                          return Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              key: ValueKey('chat-row-${c.id}'),
+                              onTap: () => open(c),
+                              onLongPress: () => organiseMenu(c),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                                child: Row(
                                   children: [
+                                    GestureDetector(
+                                      onTap: c.isGroup
+                                          ? null
+                                          : () => openAuthor(
+                                              context,
+                                              widget.accounts,
+                                              c.peer,
+                                            ),
+                                      child: Stack(
+                                        clipBehavior: Clip.none,
+                                        children: [
+                                          c.isGroup
+                                              ? Container(
+                                                  width: 54,
+                                                  height: 54,
+                                                  decoration: BoxDecoration(
+                                                    shape: BoxShape.circle,
+                                                    gradient:
+                                                        TomiGradients.goldBadge,
+                                                    border: Border.all(
+                                                      color: TomiColors.accent
+                                                          .withValues(
+                                                            alpha: .55,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                  child: const Icon(
+                                                    Icons.groups_rounded,
+                                                    size: 26,
+                                                    color:
+                                                        TomiColors.accentSoft,
+                                                  ),
+                                                )
+                                              : AccountAvatar(
+                                                  c.peer.avatarUser,
+                                                  size: 54,
+                                                ),
+                                          if (!c.isGroup)
+                                            Positioned(
+                                              left: 0,
+                                              bottom: 0,
+                                              child: Container(
+                                                width: 13,
+                                                height: 13,
+                                                decoration: BoxDecoration(
+                                                  color: const Color(
+                                                    0xFF22C55E,
+                                                  ),
+                                                  shape: BoxShape.circle,
+                                                  border: Border.all(
+                                                    color:
+                                                        TomiColors.background,
+                                                    width: 2,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
                                     Expanded(
                                       child: Column(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Text(
-                                            'TOMI',
-                                            textDirection: TextDirection.ltr,
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w800,
-                                              letterSpacing: 1.5,
-                                              color: p.accent,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          const Text(
-                                            'المحادثات',
-                                            style: TextStyle(
-                                              fontSize: 27,
-                                              fontWeight: FontWeight.w800,
-                                              height: 1.2,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Container(
-                                      decoration: BoxDecoration(
-                                        color: p.surface,
-                                        borderRadius: BorderRadius.circular(14),
-                                        border: Border.all(
-                                          color: p.line.withValues(alpha: .75),
-                                        ),
-                                      ),
-                                      child: PopupMenuButton<String>(
-                                        key: const Key('chat-inbox-menu'),
-                                        tooltip: 'قائمة المحادثات',
-                                        icon: Badge(
-                                          isLabelVisible:
-                                              chats.shareRequestsCount > 0,
-                                          label: Text(
-                                            '${chats.shareRequestsCount}',
-                                          ),
-                                          child: const Icon(Icons.menu_rounded),
-                                        ),
-                                        onSelected: action,
-                                        itemBuilder: (_) => [
-                                          const PopupMenuItem(
-                                            value: 'group',
-                                            child: ListTile(
-                                              contentPadding: EdgeInsets.zero,
-                                              leading: Icon(
-                                                Icons.group_add_outlined,
-                                              ),
-                                              title: Text('إنشاء مجموعة'),
-                                              subtitle: Text('اختر عدة أشخاص'),
-                                            ),
-                                          ),
-                                          const PopupMenuItem(
-                                            value: 'search',
-                                            child: ListTile(
-                                              contentPadding: EdgeInsets.zero,
-                                              leading: Icon(
-                                                Icons.person_search_outlined,
-                                              ),
-                                              title: Text('البحث عن شخص'),
-                                            ),
-                                          ),
-                                          PopupMenuItem(
-                                            value: 'requests',
-                                            child: ListTile(
-                                              contentPadding: EdgeInsets.zero,
-                                              leading: const Icon(
-                                                Icons
-                                                    .mark_email_unread_outlined,
-                                              ),
-                                              title: Text(
-                                                'طلبات الغرباء (${chats.shareRequestsCount})',
-                                              ),
-                                            ),
-                                          ),
-                                          const PopupMenuItem(
-                                            value: 'blocked',
-                                            child: ListTile(
-                                              contentPadding: EdgeInsets.zero,
-                                              leading: Icon(
-                                                Icons.block_rounded,
-                                              ),
-                                              title: Text('المحظورون'),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 14),
-                                TextField(
-                                  key: const Key('chat-inbox-search'),
-                                  controller: input,
-                                  onChanged: (_) => setState(() {}),
-                                  decoration: InputDecoration(
-                                    hintText: 'ابحث في محادثاتك',
-                                    prefixIcon: const Icon(
-                                      Icons.search_rounded,
-                                    ),
-                                    suffixIcon: input.text.isEmpty
-                                        ? null
-                                        : IconButton(
-                                            tooltip: 'مسح البحث',
-                                            onPressed: () {
-                                              input.clear();
-                                              setState(() {});
-                                            },
-                                            icon: const Icon(
-                                              Icons.close_rounded,
-                                              size: 20,
-                                            ),
-                                          ),
-                                    isDense: true,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 6,
-                                  children: [
-                                    for (final item in [
-                                      ('all', 'الكل'),
-                                      ('groups', 'المجموعات'),
-                                      ('unread', 'غير مقروءة'),
-                                      ('archived', 'الأرشيف'),
-                                    ])
-                                      ChoiceChip(
-                                        key: ValueKey('chat-filter-${item.$1}'),
-                                        label: Text(item.$2),
-                                        selected: filter == item.$1,
-                                        onSelected: (_) =>
-                                            setState(() => filter = item.$1),
-                                        showCheckmark: false,
-                                        selectedColor: p.accent.withValues(
-                                          alpha: .16,
-                                        ),
-                                        backgroundColor: p.surface,
-                                        side: BorderSide(
-                                          color: filter == item.$1
-                                              ? p.accent.withValues(alpha: .5)
-                                              : p.line.withValues(alpha: .6),
-                                        ),
-                                        labelStyle: TextStyle(
-                                          color: filter == item.$1
-                                              ? p.accent
-                                              : p.muted,
-                                          fontWeight: filter == item.$1
-                                              ? FontWeight.w700
-                                              : FontWeight.w500,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            24,
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                                if (chats.error != null)
-                                  TextButton.icon(
-                                    onPressed: chats.refresh,
-                                    icon: const Icon(
-                                      Icons.refresh_rounded,
-                                      size: 18,
-                                    ),
-                                    label: Text(
-                                      chats.error!,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                if (chats.realtimeEnabled && !chats.connected)
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 8),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 5,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: p.surface,
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(
-                                          color: p.line.withValues(alpha: .5),
-                                        ),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Icon(
-                                            Icons.cloud_sync_outlined,
-                                            size: 14,
-                                            color: p.accent,
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Expanded(
-                                            child: Text(
-                                              'جارٍ الاتصال… رسائلك المحفوظة متاحة',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: 11,
-                                                color: p.muted,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        if (rows.isEmpty)
-                          SliverFillRemaining(
-                            hasScrollBody: false,
-                            child: Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(24),
-                                child:
-                                    chats.loading && chats.conversations.isEmpty
-                                    ? const CircularProgressIndicator()
-                                    : Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Container(
-                                            width: 66,
-                                            height: 66,
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              color: p.surface,
-                                              border: Border.all(
-                                                color: p.line.withValues(
-                                                  alpha: .7,
-                                                ),
-                                              ),
-                                            ),
-                                            child: Icon(
-                                              Icons.chat_bubble_outline_rounded,
-                                              size: 30,
-                                              color: p.accent,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 14),
-                                          Text(
-                                            q.isNotEmpty
-                                                ? 'ماكو محادثة مطابقة'
-                                                : filter == 'unread'
-                                                ? 'كل رسائلك مقروءة'
-                                                : filter == 'groups'
-                                                ? 'مجموعاتك تظهر هنا'
-                                                : 'ابدأ محادثة جديدة',
-                                            style: TextStyle(
-                                              color: p.text,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 8),
-                                          FilledButton.tonal(
-                                            onPressed: () => action(
-                                              filter == 'groups'
-                                                  ? 'group'
-                                                  : 'search',
-                                            ),
-                                            child: Text(
-                                              filter == 'groups'
-                                                  ? 'إنشاء مجموعة'
-                                                  : 'البحث عن شخص',
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                              ),
-                            ),
-                          ),
-                        SliverPadding(
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          sliver: SliverList.builder(
-                            itemCount: rows.length,
-                            itemBuilder: (context, i) {
-                              final c = rows[i],
-                                  pend = pending(c),
-                                  t = chats.threads[c.id],
-                                  isTyping = t?.peerTyping == true;
-                              final highlight =
-                                  c.unreadCount > 0 || c.markedUnread;
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-                                child: Material(
-                                  color: p.surface,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(18),
-                                    side: BorderSide(
-                                      color: highlight
-                                          ? p.accent.withValues(alpha: .36)
-                                          : p.line.withValues(alpha: .55),
-                                    ),
-                                  ),
-                                  clipBehavior: Clip.antiAlias,
-                                  child: InkWell(
-                                    key: ValueKey('chat-row-${c.id}'),
-                                    onTap: () => open(c),
-                                    onLongPress: () => organiseMenu(c),
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 13,
-                                        vertical: 12,
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          GestureDetector(
-                                            onTap: c.isGroup
-                                                ? null
-                                                : () => openAuthor(
-                                                    context,
-                                                    widget.accounts,
-                                                    c.peer,
-                                                  ),
-                                            child: c.isGroup
-                                                ? Container(
-                                                    width: 52,
-                                                    height: 52,
-                                                    decoration: BoxDecoration(
-                                                      shape: BoxShape.circle,
-                                                      color: p.accent
-                                                          .withValues(
-                                                            alpha: .14,
-                                                          ),
-                                                      border: Border.all(
-                                                        color: p.accent
-                                                            .withValues(
-                                                              alpha: .35,
-                                                            ),
-                                                      ),
-                                                    ),
-                                                    child: Icon(
-                                                      Icons.groups_rounded,
-                                                      size: 27,
-                                                      color: p.accent,
-                                                    ),
-                                                  )
-                                                : AccountAvatar(
-                                                    c.peer.avatarUser,
-                                                    size: 52,
-                                                  ),
-                                          ),
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Row(
-                                                  children: [
-                                                    Expanded(
-                                                      child: Text(
-                                                        c.peer.displayName,
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                        style: TextStyle(
-                                                          fontSize: 15.5,
-                                                          fontWeight: highlight
-                                                              ? FontWeight.w800
-                                                              : FontWeight.w600,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    if (c.personalPinned)
-                                                      Padding(
-                                                        padding:
-                                                            const EdgeInsetsDirectional.only(
-                                                              start: 4,
-                                                            ),
-                                                        child: Icon(
-                                                          Icons
-                                                              .push_pin_rounded,
-                                                          size: 13,
-                                                          color: p.accent,
-                                                        ),
-                                                      ),
-                                                  ],
-                                                ),
-                                                CharismaBadge(c.peer.identity),
-                                                const SizedBox(height: 5),
-                                                Row(
-                                                  children: [
-                                                    if (pend != null ||
-                                                        c.lastMessageIsMine &&
-                                                            c
-                                                                .lastMessage
-                                                                .isNotEmpty) ...[
-                                                      Icon(
-                                                        pend != null
-                                                            ? Icons
-                                                                  .schedule_rounded
-                                                            : Icons
-                                                                  .done_all_rounded,
-                                                        size: 15,
-                                                        color: pend != null
-                                                            ? p.muted
-                                                            : c.sequence <=
-                                                                  c.peerReadSequence
-                                                            ? p.accent
-                                                            : p.muted,
-                                                      ),
-                                                      const SizedBox(width: 4),
-                                                    ],
-                                                    Expanded(
-                                                      child: Text(
-                                                        preview(c),
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                        style: TextStyle(
-                                                          fontSize: 13,
-                                                          color: isTyping
-                                                              ? p.accent
-                                                              : highlight
-                                                              ? p.text
-                                                              : p.muted,
-                                                          fontWeight:
-                                                              isTyping ||
-                                                                  highlight
-                                                              ? FontWeight.w600
-                                                              : FontWeight.w400,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.end,
-                                            mainAxisSize: MainAxisSize.min,
+                                          Row(
                                             children: [
-                                              Text(
-                                                c.lastMessage.isEmpty &&
-                                                        pend == null
-                                                    ? ''
-                                                    : chatTime(
-                                                        pend?.createdAt ??
-                                                            c.lastMessageAt,
-                                                        inbox: true,
+                                              Expanded(
+                                                child: Text(
+                                                  c.peer.displayName,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 15.5,
+                                                    color: Colors.white,
+                                                    fontWeight: highlight
+                                                        ? FontWeight.w900
+                                                        : FontWeight.w700,
+                                                  ),
+                                                ),
+                                              ),
+                                              if (c.personalPinned)
+                                                Padding(
+                                                  padding:
+                                                      const EdgeInsetsDirectional.only(
+                                                        start: 4,
                                                       ),
-                                                textDirection:
-                                                    TextDirection.ltr,
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  color: highlight
+                                                  child: Icon(
+                                                    Icons.push_pin_rounded,
+                                                    size: 13,
+                                                    color: p.accent,
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                          CharismaBadge(c.peer.identity),
+                                          const SizedBox(height: 3),
+                                          Row(
+                                            children: [
+                                              if (pend != null ||
+                                                  c.lastMessageIsMine &&
+                                                      c
+                                                          .lastMessage
+                                                          .isNotEmpty) ...[
+                                                Icon(
+                                                  pend != null
+                                                      ? Icons.schedule_rounded
+                                                      : Icons.done_all_rounded,
+                                                  size: 15,
+                                                  color: pend != null
+                                                      ? p.muted
+                                                      : c.sequence <=
+                                                            c.peerReadSequence
                                                       ? p.accent
                                                       : p.muted,
-                                                  fontWeight: highlight
-                                                      ? FontWeight.w700
-                                                      : FontWeight.w500,
+                                                ),
+                                                const SizedBox(width: 4),
+                                              ],
+                                              Expanded(
+                                                child: Text(
+                                                  preview(c),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 13,
+                                                    color: isTyping
+                                                        ? p.accent
+                                                        : highlight
+                                                        ? const Color(
+                                                            0xFFE6E9F0,
+                                                          )
+                                                        : p.muted,
+                                                    fontWeight:
+                                                        isTyping || highlight
+                                                        ? FontWeight.w600
+                                                        : FontWeight.w400,
+                                                  ),
                                                 ),
                                               ),
-                                              const SizedBox(height: 7),
-                                              if (c.unreadCount > 0)
-                                                Container(
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        horizontal: 7,
-                                                        vertical: 3,
-                                                      ),
-                                                  constraints:
-                                                      const BoxConstraints(
-                                                        minWidth: 22,
-                                                      ),
-                                                  decoration: BoxDecoration(
-                                                    color: p.accent,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          20,
-                                                        ),
-                                                  ),
-                                                  child: Text(
-                                                    c.unreadCount > 99
-                                                        ? '99+'
-                                                        : '${c.unreadCount}',
-                                                    textAlign: TextAlign.center,
-                                                    style: TextStyle(
-                                                      color: p.dark
-                                                          ? TomiColors
-                                                                .background
-                                                          : Colors.white,
-                                                      fontSize: 11,
-                                                      fontWeight:
-                                                          FontWeight.w800,
-                                                    ),
-                                                  ),
-                                                )
-                                              else if (c.markedUnread)
-                                                Container(
-                                                  width: 10,
-                                                  height: 10,
-                                                  decoration: BoxDecoration(
-                                                    shape: BoxShape.circle,
-                                                    color: p.accent,
-                                                  ),
-                                                )
-                                              else
-                                                const SizedBox(height: 18),
                                             ],
                                           ),
                                         ],
                                       ),
                                     ),
-                                  ),
+                                    const SizedBox(width: 8),
+                                    Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          c.lastMessage.isEmpty && pend == null
+                                              ? ''
+                                              : chatTime(
+                                                  pend?.createdAt ??
+                                                      c.lastMessageAt,
+                                                  inbox: true,
+                                                ),
+                                          textDirection: TextDirection.ltr,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: highlight
+                                                ? TomiColors.accentSoft
+                                                : p.muted,
+                                            fontWeight: highlight
+                                                ? FontWeight.w700
+                                                : FontWeight.w500,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        if (c.unreadCount > 0)
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 2,
+                                            ),
+                                            constraints: const BoxConstraints(
+                                              minWidth: 22,
+                                              minHeight: 22,
+                                            ),
+                                            alignment: Alignment.center,
+                                            decoration: BoxDecoration(
+                                              color: TomiColors.accent,
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                            ),
+                                            child: Text(
+                                              c.unreadCount > 99
+                                                  ? '99+'
+                                                  : '${c.unreadCount}',
+                                              textAlign: TextAlign.center,
+                                              style: const TextStyle(
+                                                color: Color(0xFF0A0B0E),
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w900,
+                                              ),
+                                            ),
+                                          )
+                                        else if (c.markedUnread)
+                                          Container(
+                                            width: 10,
+                                            height: 10,
+                                            decoration: const BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: TomiColors.accent,
+                                            ),
+                                          )
+                                        else
+                                          const SizedBox(height: 18),
+                                      ],
+                                    ),
+                                  ],
                                 ),
-                              );
-                            },
-                          ),
-                        ),
-                        const SliverToBoxAdapter(child: SizedBox(height: 92)),
-                      ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                     ),
-                  ),
-                  PositionedDirectional(
-                    bottom: 20,
-                    end: 18,
-                    child: FloatingActionButton(
-                      key: const Key('chat-new-message'),
-                      tooltip: 'محادثة جديدة',
-                      backgroundColor: p.accent,
-                      foregroundColor: p.dark
-                          ? TomiColors.background
-                          : Colors.white,
-                      elevation: 3,
-                      onPressed: () => action('search'),
-                      child: const Icon(Icons.edit_square, size: 25),
-                    ),
-                  ),
-                ],
+                    const SliverToBoxAdapter(child: SizedBox(height: 112)),
+                  ],
+                ),
               ),
-            );
-          },
-        ),
+            ),
+          );
+        },
       ),
     );
   }

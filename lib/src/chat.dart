@@ -1,45 +1,340 @@
 import 'package:flutter/material.dart';
 
 import 'model.dart';
+import 'wallet/wallet_page.dart';
 import 'widgets.dart';
 
-class ChatsScreen extends StatelessWidget {
+class ChatsScreen extends StatefulWidget {
   const ChatsScreen({super.key, required this.store});
   final TomiStore store;
 
   @override
-  Widget build(BuildContext context) => ListView(
-    key: const PageStorageKey('chats-scroll'),
-    padding: const EdgeInsets.all(18), children: [
-      const SectionHeading('المحادثات', subtitle: 'سوالفك، كلّها قريبة منك'),
-      const Padding(padding: EdgeInsets.only(bottom: 18), child: TinyLabel('محادثات تجريبية')),
-      for (final chat in store.chats) Padding(padding: const EdgeInsets.only(bottom: 12),
-        child: TomiCard(padding: EdgeInsets.zero, child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          leading: Avatar(chat.name, size: 52),
-          title: Text(chat.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-          subtitle: Padding(padding: const EdgeInsets.only(top: 6), child: Text(
-            chat.messages.isEmpty ? 'ابدأ المحادثة' : chat.messages.last.text,
-            maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: TomiColors.muted),
-          )),
-          trailing: chat.unread > 0 ? Container(
-            padding: const EdgeInsets.all(8),
-            decoration: const BoxDecoration(color: TomiColors.accent, shape: BoxShape.circle),
-            child: Text('${chat.unread}', style: const TextStyle(color: TomiColors.background)),
-          ) : const Icon(Icons.chevron_left_rounded, color: TomiColors.muted),
-          onTap: () {
-            store.markRead(chat);
-            Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ChatPage(store: store, chat: chat)));
-          },
-        ))),
-      const SizedBox(height: 10),
-      const TomiCard(child: Row(children: [
-        Icon(Icons.groups_outlined, color: TomiColors.accent), SizedBox(width: 12),
-        Expanded(child: Text('الخاص والكروبات في مكان واحد.', style: TextStyle(color: TomiColors.muted))),
-      ])),
-    ],
-  );
+  State<ChatsScreen> createState() => _ChatsScreenState();
+}
+
+class _ChatsScreenState extends State<ChatsScreen> {
+  final search = TextEditingController();
+  String filter = 'all';
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final q = search.text.trim().toLowerCase();
+    final unreadTotal = widget.store.chats.fold<int>(
+      0,
+      (sum, c) => sum + c.unread,
+    );
+    final rows = widget.store.chats.where((c) {
+      if (filter == 'unread' && c.unread <= 0) return false;
+      if (filter == 'groups' && c.username != 'friends') return false;
+      if (q.isNotEmpty &&
+          !c.name.toLowerCase().contains(q) &&
+          !c.messages.any((m) => m.text.toLowerCase().contains(q))) {
+        return false;
+      }
+      return true;
+    }).toList();
+    return TomiAmbientBackdrop(
+      child: Column(
+        children: [
+          TomiTopBar(
+            coins: widget.store.coins,
+            onWalletTap: () => WalletPage.open(context),
+            actions: [
+              IconButton(
+                tooltip: 'محادثة جديدة',
+                onPressed: () => showInfo(
+                  context,
+                  'محادثة جديدة',
+                  'إنشاء المجموعات والبحث الحقيقي متاحان بالنسخة المتصلة.',
+                ),
+                icon: const Icon(
+                  Icons.edit_note_rounded,
+                  color: Colors.white,
+                  size: 26,
+                ),
+              ),
+            ],
+          ),
+          Expanded(
+            child: ListView(
+              key: const PageStorageKey('chats-scroll'),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
+              children: [
+                const Text(
+                  'المحادثات',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: 'بحث في المحادثات...',
+                    prefixIcon: const Icon(
+                      Icons.search_rounded,
+                      color: TomiColors.muted,
+                    ),
+                    filled: true,
+                    fillColor: const Color(0xFF15171F),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      borderSide: BorderSide(
+                        color: Colors.white.withValues(alpha: .10),
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      borderSide: BorderSide(
+                        color: Colors.white.withValues(alpha: .10),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      TomiFilterPill(
+                        label: 'الكل',
+                        selected: filter == 'all',
+                        onTap: () => setState(() => filter = 'all'),
+                      ),
+                      const SizedBox(width: 8),
+                      TomiFilterPill(
+                        label: 'غير مقروءة',
+                        badgeCount: unreadTotal > 0 ? unreadTotal : null,
+                        selected: filter == 'unread',
+                        onTap: () => setState(() => filter = 'unread'),
+                      ),
+                      const SizedBox(width: 8),
+                      TomiFilterPill(
+                        label: 'المجموعات',
+                        selected: filter == 'groups',
+                        onTap: () => setState(() => filter = 'groups'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                // Online friends strip
+                SizedBox(
+                  height: 64 + MediaQuery.textScalerOf(context).scale(22),
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      for (final name in const [
+                        'أحمد',
+                        'نور',
+                        'سيف',
+                        'مريم',
+                        'زينب',
+                      ])
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 14),
+                          child: Column(
+                            children: [
+                              Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Avatar(name, size: 54),
+                                  Positioned(
+                                    left: 1,
+                                    bottom: 1,
+                                    child: Container(
+                                      width: 13,
+                                      height: 13,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF22C55E),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: TomiColors.background,
+                                          width: 2,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 5),
+                              Text(
+                                name,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                for (var i = 0; i < rows.length; i++) ...[
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        widget.store.markRead(rows[i]);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                ChatPage(store: widget.store, chat: rows[i]),
+                          ),
+                        );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Row(
+                          children: [
+                            Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                rows[i].username == 'friends'
+                                    ? Container(
+                                        width: 52,
+                                        height: 52,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          gradient: TomiGradients.goldBadge,
+                                          border: Border.all(
+                                            color: TomiColors.accent.withValues(
+                                              alpha: .55,
+                                            ),
+                                          ),
+                                        ),
+                                        child: const Icon(
+                                          Icons.groups_rounded,
+                                          color: TomiColors.accentSoft,
+                                        ),
+                                      )
+                                    : Avatar(rows[i].name, size: 52),
+                                if (rows[i].username != 'friends')
+                                  Positioned(
+                                    left: 0,
+                                    bottom: 0,
+                                    child: Container(
+                                      width: 12,
+                                      height: 12,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF22C55E),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: TomiColors.background,
+                                          width: 2,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    rows[i].name,
+                                    style: const TextStyle(
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    rows[i].messages.isEmpty
+                                        ? 'ابدأ المحادثة'
+                                        : rows[i].messages.last.text,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: TomiColors.muted,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  rows[i].unread > 0 ? 'الآن' : 'أمس',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: rows[i].unread > 0
+                                        ? TomiColors.accentSoft
+                                        : TomiColors.muted,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                if (rows[i].unread > 0)
+                                  Container(
+                                    constraints: const BoxConstraints(
+                                      minWidth: 22,
+                                      minHeight: 22,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                    ),
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: TomiColors.accent,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      '${rows[i].unread}',
+                                      style: const TextStyle(
+                                        color: Color(0xFF0A0B0E),
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  const Icon(
+                                    Icons.done_all_rounded,
+                                    size: 16,
+                                    color: TomiColors.muted,
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Divider(
+                    height: 1,
+                    color: Colors.white.withValues(alpha: .07),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class ChatPage extends StatefulWidget {

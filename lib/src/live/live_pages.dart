@@ -6,12 +6,19 @@ import '../accounts/account_controller.dart';
 import '../accounts/account_api.dart';
 import '../social/social_models.dart' show newRequestId;
 import '../widgets.dart';
+import '../design/tomi_scene_art.dart';
 import 'live_setup_page.dart';
 
 class LiveHub extends StatefulWidget {
-  const LiveHub({super.key, required this.accounts, this.visible = true});
+  const LiveHub({
+    super.key,
+    required this.accounts,
+    this.visible = true,
+    this.embedded = false,
+  });
   final AccountController accounts;
   final bool visible;
+  final bool embedded;
   @override
   State<LiveHub> createState() => _LiveHubState();
 }
@@ -21,6 +28,7 @@ class _LiveHubState extends State<LiveHub> {
   bool configured = false, loading = false, canGoLive = true, isOwner = false;
   int minCharisma = 0, myCharisma = 0, battleDurationSeconds = 180;
   String? error;
+  String categoryFilter = 'الكل';
   Timer? timer;
   Map<String, dynamic>? pending;
   LiveSetup? setup;
@@ -235,6 +243,22 @@ class _LiveHubState extends State<LiveHub> {
     super.dispose();
   }
 
+  List<Map<String, dynamic>> _filteredLives() {
+    if (categoryFilter == 'الكل') return lives;
+    if (categoryFilter == 'تحدي PK') {
+      return lives
+          .where((l) => (l['battle'] as Map?)?['state'] == 'playing')
+          .toList();
+    }
+    return lives.where((l) {
+      final t = '${l['title'] ?? ''} ${l['category'] ?? ''}';
+      if (categoryFilter == 'دردشة') {
+        return t.contains('دردش') || t.contains('سوالف') || t.contains('جلسة');
+      }
+      return t.contains(categoryFilter);
+    }).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final minutes = (battleDurationSeconds ~/ 60).clamp(1, 10);
@@ -242,6 +266,360 @@ class _LiveHubState extends State<LiveHub> {
         ? 1.0
         : (myCharisma / minCharisma).clamp(0.0, 1.0);
     final remaining = (minCharisma - myCharisma).clamp(0, minCharisma);
+    final filtered = _filteredLives();
+    final content = RefreshIndicator(
+      onRefresh: load,
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(16, 14, 16, widget.embedded ? 110 : 28),
+        children: [
+          // Glowing Obsidian & Gold "Start Live" Banner
+          Container(
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [
+                  Color(0xFF211B13),
+                  Color(0xFF14151B),
+                  Color(0xFF101116),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: TomiColors.accent.withValues(alpha: .48),
+                width: 1.1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: TomiColors.accent.withValues(alpha: .14),
+                  blurRadius: 22,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: TomiColors.pink.withValues(alpha: .16),
+                        border: Border.all(
+                          color: TomiColors.pink.withValues(alpha: .72),
+                          width: 1.3,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: TomiColors.pink.withValues(alpha: .3),
+                            blurRadius: 12,
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.videocam_rounded,
+                        color: TomiColors.pink,
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'ابدأ بث مباشر',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'شارك لحظتك مباشرة • جولات PK • $minutes دقائق',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: TomiColors.muted,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (isOwner && widget.embedded)
+                      IconButton(
+                        key: const Key('live-owner-settings'),
+                        tooltip: 'شرط الكارزما للبث',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: configureCharismaGate,
+                        icon: const Icon(
+                          Icons.tune_rounded,
+                          color: TomiColors.gold,
+                          size: 20,
+                        ),
+                      ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          key: const Key('live-start-btn'),
+                          borderRadius: BorderRadius.circular(TomiRadius.pill),
+                          onTap: configured ? create : null,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 9,
+                            ),
+                            decoration: BoxDecoration(
+                              color: canGoLive && configured
+                                  ? TomiColors.pink
+                                  : TomiColors.raised,
+                              borderRadius: BorderRadius.circular(
+                                TomiRadius.pill,
+                              ),
+                              boxShadow: canGoLive && configured
+                                  ? [
+                                      BoxShadow(
+                                        color: TomiColors.pink.withValues(
+                                          alpha: .42,
+                                        ),
+                                        blurRadius: 16,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                pending == null
+                                    ? 'بدء بث مباشر'
+                                    : 'استعادة البث',
+                                style: TextStyle(
+                                  color: canGoLive && configured
+                                      ? Colors.white
+                                      : TomiColors.muted,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (minCharisma > 0) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    key: const Key('live-charisma-gate'),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: .35),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: canGoLive
+                            ? TomiColors.accent.withValues(alpha: .38)
+                            : TomiColors.gold.withValues(alpha: .38),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              canGoLive
+                                  ? Icons.verified_rounded
+                                  : Icons.lock_outline_rounded,
+                              size: 15,
+                              color: canGoLive
+                                  ? TomiColors.accent
+                                  : TomiColors.gold,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                isOwner
+                                    ? 'صلاحية المالك • الحد للعامة $minCharisma كارزما'
+                                    : canGoLive
+                                    ? 'مؤهّل للبث المباشر ($myCharisma / $minCharisma كارزما)'
+                                    : 'كارزماك $myCharisma من $minCharisma • باقي $remaining لفتح البث',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: canGoLive
+                                      ? TomiColors.accent
+                                      : TomiColors.gold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: LinearProgressIndicator(
+                            value: isOwner ? 1.0 : progress,
+                            minHeight: 5,
+                            backgroundColor: TomiColors.raised,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              canGoLive ? TomiColors.accent : TomiColors.gold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          // Filter Pills
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final cat in const [
+                  'الكل',
+                  'دردشة',
+                  'تحدي PK',
+                  'موسيقى',
+                  'ألعاب',
+                ]) ...[
+                  TomiFilterPill(
+                    label: cat,
+                    selected: categoryFilter == cat,
+                    onTap: () => setState(() => categoryFilter = cat),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ],
+            ),
+          ),
+          if (!configured)
+            const Padding(
+              padding: EdgeInsets.only(top: 14),
+              child: TomiCard(
+                child: Row(
+                  children: [
+                    Icon(Icons.info_outline_rounded, color: TomiColors.gold),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'خدمة البث غير مفعّلة حاليًا؛ انتظر تفعيلها من إدارة التطبيق.',
+                        style: TextStyle(color: TomiColors.muted),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                error!,
+                style: const TextStyle(
+                  color: TomiColors.pink,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 16, 2, 10),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'البثوث الحالية',
+                    style: TextStyle(
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w900,
+                      color: TomiColors.text,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: TomiColors.surface,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: TomiColors.border),
+                  ),
+                  child: Text(
+                    '${filtered.length} مباشر',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: TomiColors.muted,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (filtered.isEmpty)
+            const TomiCard(
+              child: Row(
+                children: [
+                  Icon(Icons.live_tv_rounded, color: TomiColors.muted),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'ماكو بثوث حاليًا.',
+                      style: TextStyle(color: TomiColors.muted),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: filtered.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: 0.86,
+              ),
+              itemBuilder: (_, i) => _LiveStreamCard(
+                live: filtered[i],
+                seed: i,
+                onTap: () => open(filtered[i]),
+              ),
+            ),
+          const SizedBox(height: 16),
+          const Divider(color: TomiColors.border),
+          const SizedBox(height: 10),
+          const Text(
+            'الشحن الحقيقي غير مفعّل. هدايا البث المباشر وجولات PK تستخدم الكوينز التجريبية الحالية فقط.',
+            style: TextStyle(
+              fontSize: 12,
+              color: TomiColors.muted,
+              height: 1.5,
+            ),
+          ),
+        ],
+      ),
+    );
+    if (widget.embedded) return content;
     return Scaffold(
       backgroundColor: TomiColors.background,
       appBar: AppBar(
@@ -249,7 +627,7 @@ class _LiveHubState extends State<LiveHub> {
         title: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.sensors_rounded, color: Color(0xFFFB3C7C), size: 22),
+            Icon(Icons.sensors_rounded, color: TomiColors.pink, size: 22),
             SizedBox(width: 8),
             Flexible(
               child: Text('LIVE • مباشر', overflow: TextOverflow.ellipsis),
@@ -271,490 +649,207 @@ class _LiveHubState extends State<LiveHub> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: load,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topRight,
-                  end: Alignment.bottomLeft,
-                  colors: [
-                    Color(0xFF3E1848),
-                    Color(0xFF1A2140),
-                    Color(0xFF112C3F),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(
-                  color: const Color(0xFFFB3C7C).withAlpha(110),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFFFB3C7C).withAlpha(35),
-                    blurRadius: 24,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFB3C7C),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.sensors, size: 14, color: Colors.white),
-                            SizedBox(width: 4),
-                            Text(
-                              'LIVE',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.8,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: TomiColors.gold.withAlpha(34),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: TomiColors.gold.withAlpha(120),
-                          ),
-                        ),
-                        child: Text(
-                          'جولات PK • $minutes دقائق',
-                          style: const TextStyle(
-                            color: TomiColors.gold,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  const Text(
-                    'لحظتك.. على الهواء',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w900,
-                      color: TomiColors.text,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'بث فيديو مباشر مع دعم الهدايا وجولات تحدي PK لمدة $minutes دقائق.',
-                    style: const TextStyle(
-                      color: TomiColors.muted,
-                      height: 1.5,
-                    ),
-                  ),
-                  if (minCharisma > 0) ...[
-                    const SizedBox(height: 14),
-                    Container(
-                      key: const Key('live-charisma-gate'),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withAlpha(85),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: canGoLive
-                              ? TomiColors.accent.withAlpha(110)
-                              : TomiColors.gold.withAlpha(110),
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                canGoLive
-                                    ? Icons.verified_rounded
-                                    : Icons.lock_outline_rounded,
-                                size: 16,
-                                color: canGoLive
-                                    ? TomiColors.accent
-                                    : TomiColors.gold,
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  isOwner
-                                      ? 'صلاحية المالك • الحد للعامة $minCharisma كارزما'
-                                      : canGoLive
-                                      ? 'مؤهّل للبث المباشر ($myCharisma / $minCharisma كارزما)'
-                                      : 'كارزماك $myCharisma من $minCharisma • باقي $remaining لفتح البث',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: canGoLive
-                                        ? TomiColors.accent
-                                        : TomiColors.gold,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(999),
-                            child: LinearProgressIndicator(
-                              value: isOwner ? 1.0 : progress,
-                              minHeight: 6,
-                              backgroundColor: TomiColors.raised,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                canGoLive ? TomiColors.accent : TomiColors.gold,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      key: const Key('live-start-btn'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: canGoLive
-                            ? const Color(0xFFFB3C7C)
-                            : TomiColors.raised,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 13,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      onPressed: configured ? create : null,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              canGoLive
-                                  ? Icons.videocam_rounded
-                                  : Icons.lock_outline_rounded,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              pending == null
-                                  ? 'بدء بث مباشر'
-                                  : 'استعادة محاولة بدء البث',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (!configured)
-              const Padding(
-                padding: EdgeInsets.only(top: 14),
-                child: TomiCard(
-                  child: Row(
-                    children: [
-                      Icon(Icons.info_outline_rounded, color: TomiColors.gold),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'خدمة البث غير مفعّلة حاليًا؛ انتظر تفعيلها من إدارة التطبيق.',
-                          style: TextStyle(color: TomiColors.muted),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            if (error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(
-                  error!,
-                  style: const TextStyle(
-                    color: TomiColors.pink,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(2, 20, 2, 12),
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'البثوث الحالية',
-                      style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w900,
-                        color: TomiColors.text,
-                      ),
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: TomiColors.surface,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: TomiColors.border),
-                    ),
-                    child: Text(
-                      '${lives.length} مباشر',
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: TomiColors.muted,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (lives.isEmpty)
-              const TomiCard(
-                child: Row(
-                  children: [
-                    Icon(Icons.live_tv_rounded, color: TomiColors.muted),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'ماكو بثوث حاليًا.',
-                        style: TextStyle(color: TomiColors.muted),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            for (final live in lives) _LiveStreamCard(live: live, onTap: () => open(live)),
-            const SizedBox(height: 16),
-            const Divider(color: TomiColors.border),
-            const SizedBox(height: 10),
-            const Text(
-              'الشحن الحقيقي غير مفعّل. هدايا البث المباشر وجولات PK تستخدم الكوينز التجريبية الحالية فقط.',
-              style: TextStyle(
-                fontSize: 12,
-                color: TomiColors.muted,
-                height: 1.5,
-              ),
-            ),
-          ],
-        ),
-      ),
+      body: content,
     );
   }
 }
 
 class _LiveStreamCard extends StatelessWidget {
-  const _LiveStreamCard({required this.live, required this.onTap});
+  const _LiveStreamCard({
+    required this.live,
+    required this.onTap,
+    this.seed = 0,
+  });
   final Map<String, dynamic> live;
   final VoidCallback onTap;
+  final int seed;
+
   @override
   Widget build(BuildContext context) {
     final hostName = ((live['host'] as Map?)?['displayName'] as String?) ?? '';
     final viewers = (live['viewerCount'] as num?)?.toInt() ?? 0;
     final gifts = (live['giftsCoins'] as num?)?.toInt() ?? 0;
     final inPk = (live['battle'] as Map?)?['state'] == 'playing';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
+    final title = (live['title'] as String?) ?? '';
+    return Container(
+      decoration: BoxDecoration(
         color: TomiColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-          side: BorderSide(
-            color: inPk
-                ? TomiColors.gold.withAlpha(140)
-                : TomiColors.border,
-          ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: inPk
+              ? TomiColors.accent.withValues(alpha: .52)
+              : Colors.white.withValues(alpha: .10),
         ),
+        boxShadow: TomiShadows.card,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        type: MaterialType.transparency,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(22),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                Container(
-                  width: 54,
-                  height: 54,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: inPk
-                          ? const [Color(0xFFFB3C7C), TomiColors.gold]
-                          : const [Color(0xFFFB3C7C), Color(0xFF9333EA)],
-                    ),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Icon(
-                    inPk ? Icons.flash_on_rounded : Icons.videocam_rounded,
-                    color: Colors.white,
-                    size: 28,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              TomiLiveCardArt(seed: seed + title.hashCode, inPk: inPk),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: .32),
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: .88),
+                    ],
+                    stops: const [0.0, 0.45, 1.0],
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFB3C7C),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: const Text(
-                              'LIVE',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
-                          if (inPk)
+              ),
+              Positioned(
+                top: 9,
+                right: 9,
+                left: 9,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 2,
+                                horizontal: 8,
+                                vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                color: TomiColors.gold.withAlpha(36),
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
-                                  color: TomiColors.gold.withAlpha(140),
+                                color: TomiColors.pink,
+                                borderRadius: BorderRadius.circular(
+                                  TomiRadius.pill,
                                 ),
                               ),
                               child: const Text(
-                                'PK جولة',
+                                '• مباشر',
                                 style: TextStyle(
-                                  color: TomiColors.gold,
+                                  color: Colors.white,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ),
-                        ],
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        live['title'] as String,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w800,
-                          color: TomiColors.text,
+                            if (inPk) ...[
+                              const SizedBox(width: 4),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  gradient: TomiGradients.brand,
+                                  borderRadius: BorderRadius.circular(
+                                    TomiRadius.pill,
+                                  ),
+                                ),
+                                child: const Text(
+                                  'PK',
+                                  style: TextStyle(
+                                    color: Color(0xFF13100A),
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 3),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 4,
-                        children: [
-                          Text(
-                            hostName,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: TomiColors.muted,
+                    ),
+
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: .58),
+                            borderRadius: BorderRadius.circular(
+                              TomiRadius.pill,
                             ),
                           ),
-                          Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               const Icon(
                                 Icons.remove_red_eye_outlined,
-                                size: 13,
-                                color: TomiColors.accent,
+                                size: 11,
+                                color: Colors.white,
                               ),
                               const SizedBox(width: 3),
                               Text(
-                                '$viewers',
+                                formatTomiCompact(viewers),
+                                textDirection: TextDirection.ltr,
                                 style: const TextStyle(
-                                  fontSize: 11.5,
-                                  color: TomiColors.accent,
-                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ],
                           ),
-                          if (gifts > 0)
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.card_giftcard_rounded,
-                                  size: 13,
-                                  color: TomiColors.gold,
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  '$gifts',
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    color: TomiColors.gold,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                right: 10,
+                left: 10,
+                bottom: 10,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      hostName.isEmpty ? title : '$hostName — $title',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    if (gifts > 0) ...[
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.card_giftcard_rounded,
+                            size: 12,
+                            color: TomiColors.gold,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            formatTomiCompact(gifts),
+                            textDirection: TextDirection.ltr,
+                            style: const TextStyle(
+                              color: TomiColors.accentSoft,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
                             ),
+                          ),
                         ],
                       ),
                     ],
-                  ),
+                  ],
                 ),
-                const SizedBox(width: 6),
-                const Icon(
-                  Icons.chevron_left_rounded,
-                  color: TomiColors.muted,
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1287,7 +1382,9 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     final aScore = (battle?['aScore'] as num?)?.toInt() ?? 0;
     final bScore = (battle?['bScore'] as num?)?.toInt() ?? 0;
     final totalScore = aScore + bScore;
-    final aRatio = totalScore == 0 ? 0.5 : (aScore / totalScore).clamp(0.08, 0.92);
+    final aRatio = totalScore == 0
+        ? 0.5
+        : (aScore / totalScore).clamp(0.08, 0.92);
     final viewers = (live['viewerCount'] as num?)?.toInt() ?? 0;
     final giftsCoins = (live['giftsCoins'] as num?)?.toInt() ?? 0;
     final isPkPlaying = battle?['state'] == 'playing';
@@ -1516,8 +1613,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color:
-                                    isPkPlaying && seconds <= 30
+                                color: isPkPlaying && seconds <= 30
                                     ? const Color(0xFFFB3C7C)
                                     : TomiColors.raised,
                                 borderRadius: BorderRadius.circular(999),
@@ -1565,9 +1661,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                           children: [
                             Expanded(
                               flex: (aRatio * 100).round().clamp(8, 92),
-                              child: const ColoredBox(
-                                color: Color(0xFFFB3C7C),
-                              ),
+                              child: const ColoredBox(color: Color(0xFFFB3C7C)),
                             ),
                             Expanded(
                               flex: ((1 - aRatio) * 100).round().clamp(8, 92),
@@ -1634,7 +1728,9 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                                       queueTap(battle![side] as String),
                                   icon: const Icon(Icons.touch_app, size: 17),
                                   label: Text(
-                                    side == 'aId' ? 'كبّس للأول' : 'كبّس للثاني',
+                                    side == 'aId'
+                                        ? 'كبّس للأول'
+                                        : 'كبّس للثاني',
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w800,
                                       fontSize: 12.5,
@@ -1735,8 +1831,12 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                       onPressed: () => control('mic'),
                       tooltip: microphoneOn ? 'كتم المايك' : 'فتح المايك',
                       icon: Icon(
-                        microphoneOn ? Icons.mic_rounded : Icons.mic_off_rounded,
-                        color: microphoneOn ? TomiColors.accent : TomiColors.pink,
+                        microphoneOn
+                            ? Icons.mic_rounded
+                            : Icons.mic_off_rounded,
+                        color: microphoneOn
+                            ? TomiColors.accent
+                            : TomiColors.pink,
                       ),
                     ),
                     IconButton.filledTonal(

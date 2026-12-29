@@ -4,10 +4,12 @@ import '../experience/community_pages.dart';
 import '../experience/experience_pages.dart';
 import '../preferences/preferences_page.dart';
 import '../identity/progress_cards.dart';
+import '../wallet/wallet_page.dart' as wallet;
 
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../social/feed_controller.dart';
 import '../social/social_screens.dart';
@@ -54,6 +56,8 @@ class _SocialProfileViewState extends State<SocialProfileView> {
   );
   bool busy = false;
   String? error;
+  String contentTab = 'posts';
+
   @override
   void initState() {
     super.initState();
@@ -69,19 +73,21 @@ class _SocialProfileViewState extends State<SocialProfileView> {
 
   void changed() {
     if (!mounted) return;
-    if (widget.own && widget.accounts.user != null)
+    if (widget.own && widget.accounts.user != null) {
       user = widget.accounts.user!;
+    }
     setState(() {});
   }
 
   Future<void> refresh() async {
     try {
       final fresh = await widget.accounts.userById(user.id);
-      if (mounted)
+      if (mounted) {
         setState(() {
           user = fresh;
           error = null;
         });
+      }
     } on AccountFailure catch (e) {
       if (mounted) setState(() => error = e.message);
     }
@@ -168,7 +174,7 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                 icon: Icons.auto_awesome_outlined,
                 color: TomiColors.pink,
                 title: 'الهوية والمظهر',
-                subtitle: 'الإطارات، الشارات وتخصيص مظهرك في TOMI',
+                subtitle: 'الإطارات، الشارات وتخصيص مظهرك في tomi',
                 onTap: () {
                   Navigator.pop(c);
                   Navigator.push(
@@ -199,297 +205,6 @@ class _SocialProfileViewState extends State<SocialProfileView> {
     if (mounted) await refresh();
   }
 
-  @override
-  void dispose() {
-    widget.accounts.removeListener(changed);
-    feed.dispose();
-    super.dispose();
-  }
-
-  Widget count(int value, String label, {VoidCallback? onTap}) => Expanded(
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                compactCount(value),
-                maxLines: 1,
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  color: TomiColors.text,
-                  fontFeatures: [FontFeature.tabularFigures()],
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                maxLines: 1,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  color: TomiColors.muted,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-
-  Widget identityHeader(BuildContext context) {
-    final avatar = Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [TomiColors.accent, TomiColors.pink],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: TomiColors.accent.withAlpha(55),
-            blurRadius: 18,
-            spreadRadius: 1,
-          ),
-        ],
-      ),
-      child: StoryAvatar(
-        user: user,
-        size: 92,
-        hasStory: widget.accounts.home.hasStory(user.id) || user.hasStory,
-        unseen: widget.accounts.home.hasStory(user.id)
-            ? widget.accounts.home.unseen(user.id)
-            : true,
-        add: widget.own,
-        onTap: () => openStoryAvatar(context, widget.accounts, user),
-        onAdd: () => composeStory(context, widget.accounts),
-      ),
-    );
-    final nameText = Text(
-      user.displayName,
-      key: widget.own ? const Key('saved-profile-name') : null,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: const TextStyle(
-        fontWeight: FontWeight.w800,
-        fontSize: 20,
-        color: TomiColors.text,
-        height: 1.25,
-      ),
-    );
-    final handleChip = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-      decoration: BoxDecoration(
-        color: TomiColors.raised,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: TomiColors.border),
-      ),
-      child: Text(
-        '@${user.username}',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        textDirection: TextDirection.ltr,
-        style: const TextStyle(
-          fontSize: 11.5,
-          color: TomiColors.muted,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-    final name = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        nameText,
-        const SizedBox(height: 5),
-        handleChip,
-        const SizedBox(height: 10),
-        TomiProgressTiles(user: user, compact: true),
-      ],
-    );
-    final stats = Container(
-      decoration: BoxDecoration(
-        color: TomiColors.raised.withAlpha(210),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: TomiColors.border),
-      ),
-      child: Row(
-        children: [
-          count(
-            user.postsCount,
-            'منشورات',
-            onTap: () {
-              if (feed.posts.isNotEmpty) openPost(feed.posts.first);
-            },
-          ),
-          Container(width: 1, height: 28, color: TomiColors.border),
-          count(
-            user.followersCount,
-            'متابعون',
-            onTap: () => followers('followers'),
-          ),
-          Container(width: 1, height: 28, color: TomiColors.border),
-          count(
-            user.followingCount,
-            'يتابع',
-            onTap: () => followers('following'),
-          ),
-        ],
-      ),
-    );
-    return LayoutBuilder(
-      builder: (context, box) {
-        final compact =
-            box.maxWidth < 360 ||
-            MediaQuery.textScalerOf(context).scale(16) > 22;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                avatar,
-                SizedBox(width: compact ? 12 : 16),
-                Expanded(child: name),
-              ],
-            ),
-            const SizedBox(height: 14),
-            stats,
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _quickShortcuts(BuildContext context) {
-    Widget chip({
-      required IconData icon,
-      required String label,
-      required Color color,
-      required VoidCallback onTap,
-    }) => Material(
-      color: TomiColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: TomiColors.border),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: color.withAlpha(32),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, size: 16, color: color),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: TomiColors.text,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 2),
-        child: Row(
-          children: [
-            chip(
-              icon: Icons.workspace_premium_outlined,
-              label: 'الاشتراكات',
-              color: TomiColors.gold,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => SubscriptionsPage(accounts: widget.accounts),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            chip(
-              icon: Icons.auto_awesome_outlined,
-              label: 'الهوية',
-              color: TomiColors.pink,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => IdentityStudioPage(accounts: widget.accounts),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            chip(
-              icon: Icons.bookmarks_outlined,
-              label: 'المحفوظات',
-              color: TomiColors.accent,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => SocialFeedScreen(
-                    accounts: widget.accounts,
-                    initialScope: 'saved',
-                    title: 'المحفوظات',
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            chip(
-              icon: Icons.leaderboard_outlined,
-              label: 'نجوم تومي',
-              color: TomiColors.gold,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) =>
-                      ContributionRankingPage(accounts: widget.accounts),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            chip(
-              icon: Icons.history_rounded,
-              label: 'سجل المكالمات',
-              color: TomiColors.accentSoft,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => CallHistoryPage(calls: widget.accounts.calls),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Future<void> followers(String kind) async {
     await Navigator.push(
       context,
@@ -502,609 +217,918 @@ class _SocialProfileViewState extends State<SocialProfileView> {
   }
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: TomiColors.background,
-    child: AnimatedBuilder(
-      animation: Listenable.merge([feed, widget.accounts.home]),
-      builder: (c, _) => RefreshIndicator(
-        onRefresh: refresh,
-        child: CustomScrollView(
-          key: PageStorageKey('profile-${user.id}'),
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverToBoxAdapter(
-              child: Directionality(
+  void dispose() {
+    widget.accounts.removeListener(changed);
+    feed.dispose();
+    super.dispose();
+  }
+
+  String get _shortId {
+    final numeric = user.id.replaceAll(RegExp(r'[^0-9]'), '');
+    if (numeric.length >= 6) return numeric.substring(0, 6);
+    return user.id.length <= 8 ? user.id : user.id.substring(0, 8);
+  }
+
+  int get _likesTotal =>
+      feed.posts.fold<int>(0, (sum, p) => sum + p.likesCount);
+
+  List<SocialPost> _displayPosts() {
+    if (contentTab == 'videos') {
+      return feed.posts.where((p) => p.video != null).toList();
+    }
+    if (contentTab == 'saved') {
+      return feed.posts.where((p) => p.saved).toList();
+    }
+    return feed.posts;
+  }
+
+  Widget _statCol(int value, String label, {VoidCallback? onTap}) => Expanded(
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                formatTomiCompact(value),
                 textDirection: TextDirection.ltr,
-                child: Container(
-                  margin: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topRight,
-                      end: Alignment.bottomLeft,
-                      colors: [Color(0xFF1A223B), TomiColors.surface],
-                    ),
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(color: TomiColors.border),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withAlpha(90),
-                        blurRadius: 24,
-                        offset: const Offset(0, 12),
-                      ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(28),
-                    child: Stack(
-                      children: [
-                        Positioned(
-                          top: -42,
-                          right: -32,
-                          child: IgnorePointer(
-                            child: Container(
-                              width: 150,
-                              height: 150,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: RadialGradient(
-                                  colors: [
-                                    TomiColors.accent.withAlpha(46),
-                                    Colors.transparent,
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          top: -30,
-                          left: -35,
-                          child: IgnorePointer(
-                            child: Container(
-                              width: 140,
-                              height: 140,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: RadialGradient(
-                                  colors: [
-                                    TomiColors.pink.withAlpha(38),
-                                    Colors.transparent,
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  if (!widget.own)
-                                    _HeaderIconButton(
-                                      tooltip: 'رجوع',
-                                      icon: Icons.arrow_back_rounded,
-                                      onPressed: () => Navigator.pop(context),
-                                    )
-                                  else
-                                    _HeaderIconButton(
-                                      tooltip: 'إضافة',
-                                      icon: Icons.add_rounded,
-                                      onPressed: () async {
-                                        await showCreateMenu(
-                                          context,
-                                          widget.accounts,
-                                        );
-                                        if (mounted) await refresh();
-                                      },
-                                    ),
-                                  Expanded(
-                                    child: Text(
-                                      user.username,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        fontSize: 19,
-                                        fontWeight: FontWeight.w800,
-                                        color: TomiColors.text,
-                                        letterSpacing: 0.2,
-                                      ),
-                                    ),
-                                  ),
-                                  if (widget.own)
-                                    _HeaderIconButton(
-                                      key: const Key('profile-menu'),
-                                      tooltip: 'قائمة حسابي',
-                                      icon: Icons.menu_rounded,
-                                      onPressed: menu,
-                                    )
-                                  else
-                                    _HeaderIconButton(
-                                      tooltip: 'الإبلاغ عن الحساب',
-                                      icon: Icons.more_vert_rounded,
-                                      onPressed: () => showReportDialog(
-                                        context,
-                                        widget.accounts,
-                                        targetType: 'account',
-                                        targetId: user.id,
-                                        title: 'الإبلاغ عن ${user.displayName}',
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 16),
-                              identityHeader(context),
-                              if (user.bio.isNotEmpty)
-                                Container(
-                                  width: double.infinity,
-                                  margin: const EdgeInsets.only(top: 12),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 10,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: TomiColors.background.withAlpha(110),
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(
-                                      color: TomiColors.border.withAlpha(160),
-                                    ),
-                                  ),
-                                  child: Directionality(
-                                    textDirection: TextDirection.rtl,
-                                    child: Text(
-                                      user.bio,
-                                      style: const TextStyle(
-                                        color: TomiColors.text,
-                                        fontSize: 13.5,
-                                        height: 1.55,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              const SizedBox(height: 14),
-                              Directionality(
-                                textDirection: TextDirection.rtl,
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: FilledButton(
-                                        style: FilledButton.styleFrom(
-                                          backgroundColor:
-                                              widget.own || !user.isFollowing
-                                              ? TomiColors.accent
-                                              : TomiColors.raised,
-                                          foregroundColor:
-                                              widget.own || !user.isFollowing
-                                              ? TomiColors.background
-                                              : TomiColors.text,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              14,
-                                            ),
-                                          ),
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 11,
-                                          ),
-                                        ),
-                                        key: widget.own
-                                            ? const Key('edit-account')
-                                            : const Key('follow-account'),
-                                        onPressed: busy
-                                            ? null
-                                            : widget.own
-                                            ? () async {
-                                                await Navigator.push(
-                                                  context,
-                                                  MaterialPageRoute<void>(
-                                                    builder: (_) =>
-                                                        EditAccountPage(
-                                                          accounts:
-                                                              widget.accounts,
-                                                        ),
-                                                  ),
-                                                );
-                                                if (mounted) await refresh();
-                                              }
-                                            : follow,
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Icon(
-                                                widget.own
-                                                    ? Icons.edit_outlined
-                                                    : user.isFollowing
-                                                    ? Icons.check_rounded
-                                                    : Icons
-                                                          .person_add_alt_1_rounded,
-                                                size: 16,
-                                              ),
-                                              const SizedBox(width: 5),
-                                              Text(
-                                                widget.own
-                                                    ? 'تعديل الملف الشخصي'
-                                                    : busy
-                                                    ? 'جارٍ الحفظ…'
-                                                    : user.isFollowing
-                                                    ? 'يتابع ▾'
-                                                    : 'متابعة',
-                                                style: const TextStyle(
-                                                  fontSize: 12.5,
-                                                  fontWeight: FontWeight.w800,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: OutlinedButton(
-                                        style: OutlinedButton.styleFrom(
-                                          backgroundColor: TomiColors.raised,
-                                          foregroundColor: TomiColors.text,
-                                          side: const BorderSide(
-                                            color: TomiColors.border,
-                                          ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              14,
-                                            ),
-                                          ),
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 11,
-                                          ),
-                                        ),
-                                        onPressed: widget.own
-                                            ? () async {
-                                                await Navigator.push(
-                                                  context,
-                                                  MaterialPageRoute<void>(
-                                                    builder: (_) => ShareCodePage(
-                                                      url:
-                                                          'tomi://profile/${user.id}',
-                                                      title:
-                                                          'مشاركة ملف ${user.displayName}',
-                                                    ),
-                                                  ),
-                                                );
-                                              }
-                                            : () => openPrivateChat(
-                                                context,
-                                                widget.accounts,
-                                                user.id,
-                                              ),
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Icon(
-                                                widget.own
-                                                    ? Icons.qr_code_2_rounded
-                                                    : Icons
-                                                          .chat_bubble_outline_rounded,
-                                                size: 16,
-                                                color: TomiColors.accent,
-                                              ),
-                                              const SizedBox(width: 5),
-                                              Text(
-                                                widget.own
-                                                    ? 'مشاركة الملف الشخصي'
-                                                    : 'مراسلة',
-                                                style: const TextStyle(
-                                                  fontSize: 12.5,
-                                                  fontWeight: FontWeight.w700,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (error != null) AccountErrorMessage(error!),
-                              if (widget.accounts.storageWarning != null &&
-                                  widget.own)
-                                AccountErrorMessage(
-                                  widget.accounts.storageWarning!,
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
                 ),
               ),
-            ),
-            if (widget.own) SliverToBoxAdapter(child: _quickShortcuts(context)),
-            SliverToBoxAdapter(
-              child: Directionality(
-                textDirection: TextDirection.rtl,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-                  child: Row(
-                    children: [
-                      Flexible(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: TomiColors.accent.withAlpha(24),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: TomiColors.accent.withAlpha(110),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.grid_view_rounded,
-                                size: 16,
-                                color: TomiColors.accent,
-                              ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  'معرض المنشورات (${compactCount(user.postsCount)})',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: TomiColors.text,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Divider(height: 1, color: TomiColors.border),
-                      ),
-                    ],
-                  ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: TomiColors.muted,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-            ),
-            if (feed.loading && feed.posts.isEmpty)
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16),
-                  child: LinearProgressIndicator(minHeight: 2),
-                ),
-              ),
-            if (feed.error != null)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Column(
-                    children: [
-                      AccountErrorMessage(feed.error!),
-                      TextButton(
-                        onPressed: feed.refresh,
-                        child: const Text('إعادة المحاولة'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            if (feed.posts.isEmpty && !feed.loading && feed.error == null)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  child: TomiCard(
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 58,
-                          height: 58,
-                          decoration: BoxDecoration(
-                            color: TomiColors.accent.withAlpha(24),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.photo_camera_outlined,
-                            size: 28,
-                            color: TomiColors.accent,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'بعد ماكو منشورات',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: TomiColors.text,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          widget.own
-                              ? 'شارك لحظاتك الأولى بالصور أو الفيديو أو النص.'
-                              : 'ماكو منشورات منشورة في هذا الحساب حاليًا.',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            color: TomiColors.muted,
-                          ),
-                        ),
-                        if (widget.own) ...[
-                          const SizedBox(height: 14),
-                          OutlinedButton.icon(
-                            onPressed: () async {
-                              await showCreateMenu(context, widget.accounts);
-                              if (mounted) await refresh();
-                            },
-                            icon: const Icon(Icons.add_rounded, size: 18),
-                            label: const Text('إنشاء منشور جديد'),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              sliver: SliverGrid(
-                delegate: SliverChildBuilderDelegate((c, i) {
-                  final p = feed.posts[i];
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: Material(
-                      color: TomiColors.surface,
-                      child: InkWell(
-                        key: ValueKey('profile-post-${p.id}'),
-                        onTap: () => openPost(p),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: TomiColors.border.withAlpha(150),
-                            ),
-                            borderRadius: BorderRadius.circular(14),
-                            gradient: p.image == null && p.video == null
-                                ? const LinearGradient(
-                                    begin: Alignment.topRight,
-                                    end: Alignment.bottomLeft,
-                                    colors: [
-                                      Color(0xFF1C2642),
-                                      TomiColors.surface,
-                                    ],
-                                  )
-                                : null,
-                          ),
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              if (p.image?.url != null)
-                                NetworkMediaImage(
-                                  p.image!.url!,
-                                  fit: BoxFit.cover,
-                                  cacheWidth: 450,
-                                  errorBuilder: (_, _, _) => const Icon(
-                                    Icons.broken_image_outlined,
-                                    color: TomiColors.muted,
-                                  ),
-                                )
-                              else if (p.video != null)
-                                IgnorePointer(
-                                  child: InlineSocialVideo(
-                                    video: p.video!,
-                                    active: widget.visible,
-                                    preview: true,
-                                    source: () async => p.video?.url == null
-                                        ? null
-                                        : Uri.parse(p.video!.url!),
-                                  ),
-                                )
-                              else
-                                Padding(
-                                  padding: const EdgeInsets.all(10),
-                                  child: Center(
-                                    child: Text(
-                                      p.text,
-                                      maxLines: 6,
-                                      overflow: TextOverflow.ellipsis,
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        fontSize: 12.5,
-                                        color: TomiColors.text,
-                                        height: 1.4,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              if (p.video != null)
-                                Positioned(
-                                  top: 6,
-                                  right: 6,
-                                  child: Container(
-                                    padding: const EdgeInsets.all(4),
-                                    decoration: BoxDecoration(
-                                      color: Colors.black.withAlpha(140),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(
-                                      Icons.play_arrow_rounded,
-                                      size: 16,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }, childCount: feed.posts.length),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  crossAxisSpacing: 6,
-                  mainAxisSpacing: 6,
-                  childAspectRatio: .78,
-                ),
-              ),
-            ),
-            if (feed.nextCursor != null)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: TextButton(
-                    onPressed: feed.loading ? null : feed.loadMore,
-                    child: const Text('عرض المزيد'),
-                  ),
-                ),
-              ),
-            const SliverToBoxAdapter(child: SizedBox(height: 28)),
-          ],
+            ],
+          ),
         ),
       ),
     ),
   );
-}
 
-class _HeaderIconButton extends StatelessWidget {
-  const _HeaderIconButton({
-    super.key,
-    required this.tooltip,
-    required this.icon,
-    required this.onPressed,
-  });
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback onPressed;
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: tooltip,
-    child: Material(
-      color: TomiColors.raised.withAlpha(190),
-      shape: const CircleBorder(side: BorderSide(color: TomiColors.border)),
-      child: InkWell(
-        onTap: onPressed,
-        customBorder: const CircleBorder(),
-        child: SizedBox(
-          width: 40,
-          height: 40,
-          child: Icon(icon, size: 22, color: TomiColors.text),
+  Widget _badgePill({
+    required IconData icon,
+    required String label,
+    required List<Color> bgColors,
+    required Color borderColor,
+    required Color iconColor,
+    required VoidCallback onTap,
+  }) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(TomiRadius.pill),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: bgColors,
+          ),
+          borderRadius: BorderRadius.circular(TomiRadius.pill),
+          border: Border.all(color: borderColor, width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: borderColor.withValues(alpha: .20),
+              blurRadius: 10,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 14, color: iconColor),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                maxLines: 1,
+                style: const TextStyle(
+                  color: Color(0xFFF5EBD5),
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => TomiAmbientBackdrop(
+    child: AnimatedBuilder(
+      animation: Listenable.merge([feed, widget.accounts.home]),
+      builder: (c, _) {
+        final shownPosts = _displayPosts();
+        return RefreshIndicator(
+          onRefresh: refresh,
+          child: CustomScrollView(
+            key: PageStorageKey('profile-${user.id}'),
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              // Top bar: @username (right) + settings & share (left)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                  child: Row(
+                    children: [
+                      if (!widget.own) ...[
+                        IconButton(
+                          tooltip: 'رجوع',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(
+                            Icons.arrow_forward_rounded,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      Flexible(
+                        child: Text(
+                          '@${user.username}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      if (widget.own) ...[
+                        IconButton(
+                          key: const Key('profile-menu'),
+                          tooltip: 'قائمة حسابي',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: menu,
+                          icon: const Icon(
+                            Icons.settings_outlined,
+                            color: Colors.white,
+                            size: 24,
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'مشاركة الملف',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => ShareCodePage(
+                                url: 'tomi://profile/${user.id}',
+                                title: 'مشاركة ملف ${user.displayName}',
+                              ),
+                            ),
+                          ),
+                          icon: const Icon(
+                            Icons.reply_rounded,
+                            color: Colors.white,
+                            size: 24,
+                          ),
+                        ),
+                      ] else
+                        IconButton(
+                          tooltip: 'الإبلاغ عن الحساب',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => showReportDialog(
+                            context,
+                            widget.accounts,
+                            targetType: 'account',
+                            targetId: user.id,
+                            title: 'الإبلاغ عن ${user.displayName}',
+                          ),
+                          icon: const Icon(
+                            Icons.more_vert_rounded,
+                            color: Colors.white,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              // Centered golden ringed avatar + Lv pill + Name + ID + Bio + Stats + Actions + Badges
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                  child: Column(
+                    children: [
+                      Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.center,
+                        children: [
+                          Container(
+                            width: 112,
+                            height: 112,
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: TomiGradients.brand,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: TomiColors.accent.withValues(
+                                    alpha: .38,
+                                  ),
+                                  blurRadius: 26,
+                                  spreadRadius: 1,
+                                ),
+                              ],
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: TomiColors.background,
+                              ),
+                              child: StoryAvatar(
+                                user: user,
+                                size: 98,
+                                hasStory:
+                                    widget.accounts.home.hasStory(user.id) ||
+                                    user.hasStory,
+                                unseen: widget.accounts.home.hasStory(user.id)
+                                    ? widget.accounts.home.unseen(user.id)
+                                    : true,
+                                onTap: () => openStoryAvatar(
+                                  context,
+                                  widget.accounts,
+                                  user,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            bottom: -8,
+                            child: GestureDetector(
+                              onTap: () =>
+                                  showGameProgress(context, user.gameProgress),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 3.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(
+                                    colors: [
+                                      Color(0xFF9F7A36),
+                                      Color(0xFFD6AE5B),
+                                      Color(0xFF7B5D27),
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(
+                                    TomiRadius.pill,
+                                  ),
+                                  border: Border.all(
+                                    color: TomiColors.accentSoft.withValues(
+                                      alpha: .75,
+                                    ),
+                                  ),
+                                ),
+                                child: Text(
+                                  '◆ Lv ${user.gameProgress.level}',
+                                  textDirection: TextDirection.ltr,
+                                  style: const TextStyle(
+                                    color: Color(0xFF140F06),
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        user.displayName,
+                        key: widget.own
+                            ? const Key('saved-profile-name')
+                            : null,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () async {
+                          await Clipboard.setData(
+                            ClipboardData(text: _shortId),
+                          );
+                          if (context.mounted) {
+                            showNote(context, 'تم نسخ الآي دي: $_shortId');
+                          }
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'ID: $_shortId',
+                                textDirection: TextDirection.ltr,
+                                style: const TextStyle(
+                                  color: TomiColors.muted,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                              const Icon(
+                                Icons.copy_rounded,
+                                size: 13,
+                                color: TomiColors.muted,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (user.bio.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          user.bio,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Color(0xFFD5DAE5),
+                            fontSize: 13,
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      // 3-column stats row
+                      Row(
+                        children: [
+                          _statCol(
+                            user.followersCount,
+                            'متابعون',
+                            onTap: () => followers('followers'),
+                          ),
+                          Container(
+                            width: 1,
+                            height: 30,
+                            color: Colors.white.withValues(alpha: .10),
+                          ),
+                          _statCol(
+                            user.followingCount,
+                            'أتابعه',
+                            onTap: () => followers('following'),
+                          ),
+                          Container(
+                            width: 1,
+                            height: 30,
+                            color: Colors.white.withValues(alpha: .10),
+                          ),
+                          _statCol(_likesTotal, 'الإعجابات'),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      // Dual pill buttons
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                key: widget.own
+                                    ? const Key('edit-account')
+                                    : const Key('follow-account'),
+                                borderRadius: BorderRadius.circular(
+                                  TomiRadius.pill,
+                                ),
+                                onTap: busy
+                                    ? null
+                                    : widget.own
+                                    ? () async {
+                                        await Navigator.push(
+                                          context,
+                                          MaterialPageRoute<void>(
+                                            builder: (_) => EditAccountPage(
+                                              accounts: widget.accounts,
+                                            ),
+                                          ),
+                                        );
+                                        if (mounted) await refresh();
+                                      }
+                                    : follow,
+                                child: Container(
+                                  height: 44,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: widget.own || user.isFollowing
+                                        ? const Color(0xFF171921)
+                                        : TomiColors.accent,
+                                    borderRadius: BorderRadius.circular(
+                                      TomiRadius.pill,
+                                    ),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(
+                                        alpha: .14,
+                                      ),
+                                    ),
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            widget.own
+                                                ? Icons.edit_outlined
+                                                : user.isFollowing
+                                                ? Icons.check_rounded
+                                                : Icons
+                                                      .person_add_alt_1_rounded,
+                                            size: 16,
+                                            color:
+                                                widget.own || user.isFollowing
+                                                ? Colors.white
+                                                : const Color(0xFF13100A),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            widget.own
+                                                ? 'تعديل الملف'
+                                                : busy
+                                                ? 'جارٍ الحفظ…'
+                                                : user.isFollowing
+                                                ? 'يتابع'
+                                                : 'متابعة',
+                                            style: TextStyle(
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w800,
+                                              color:
+                                                  widget.own || user.isFollowing
+                                                  ? Colors.white
+                                                  : const Color(0xFF13100A),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: widget.own
+                                ? SizedBox(
+                                    height: 44,
+                                    child: TomiCoinPill(
+                                      coins: widget.accounts.voiceRooms.coins,
+                                      showCharge: true,
+                                      onTap: () =>
+                                          wallet.WalletPage.open(context),
+                                    ),
+                                  )
+                                : Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(
+                                        TomiRadius.pill,
+                                      ),
+                                      onTap: () => openPrivateChat(
+                                        context,
+                                        widget.accounts,
+                                        user.id,
+                                      ),
+                                      child: Container(
+                                        height: 44,
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF171921),
+                                          borderRadius: BorderRadius.circular(
+                                            TomiRadius.pill,
+                                          ),
+                                          border: Border.all(
+                                            color: TomiColors.accent.withValues(
+                                              alpha: .42,
+                                            ),
+                                          ),
+                                        ),
+                                        child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.chat_bubble_outline_rounded,
+                                              size: 16,
+                                              color: TomiColors.accentSoft,
+                                            ),
+                                            SizedBox(width: 6),
+                                            Text(
+                                              'مراسلة',
+                                              style: TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      // 6 Metallic Achievement Pills (3x2 grid)
+                      GridView.count(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        crossAxisCount: 3,
+                        mainAxisSpacing: 8,
+                        crossAxisSpacing: 8,
+                        childAspectRatio: 2.75,
+                        children: [
+                          _badgePill(
+                            icon: Icons.workspace_premium_rounded,
+                            label: 'عضوية VIP',
+                            bgColors: const [
+                              Color(0xFF3E3016),
+                              Color(0xFF1B150D),
+                            ],
+                            borderColor: const Color(0xFFE5BA63),
+                            iconColor: const Color(0xFFF3D48B),
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => SubscriptionsPage(
+                                  accounts: widget.accounts,
+                                ),
+                              ),
+                            ),
+                          ),
+                          _badgePill(
+                            icon: Icons.mic_rounded,
+                            label: 'صوت ذهبي',
+                            bgColors: const [
+                              Color(0xFF352815),
+                              Color(0xFF18140E),
+                            ],
+                            borderColor: const Color(0xFFD6A84E),
+                            iconColor: const Color(0xFFFFD87A),
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => IdentityStudioPage(
+                                  accounts: widget.accounts,
+                                ),
+                              ),
+                            ),
+                          ),
+                          _badgePill(
+                            icon: Icons.style_rounded,
+                            label: 'ملك الجاكارو',
+                            bgColors: const [
+                              Color(0xFF421C22),
+                              Color(0xFF1B1012),
+                            ],
+                            borderColor: const Color(0xFFB85C68),
+                            iconColor: const Color(0xFFF0C997),
+                            onTap: () =>
+                                showGameProgress(context, user.gameProgress),
+                          ),
+                          _badgePill(
+                            icon: Icons.edit_rounded,
+                            label: 'فارس القصيد',
+                            bgColors: const [
+                              Color(0xFF1B273A),
+                              Color(0xFF0E131D),
+                            ],
+                            borderColor: const Color(0xFF6B85A8),
+                            iconColor: const Color(0xFFB9D2F2),
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => IdentityStudioPage(
+                                  accounts: widget.accounts,
+                                ),
+                              ),
+                            ),
+                          ),
+                          _badgePill(
+                            icon: Icons.auto_awesome_rounded,
+                            label: 'نجم الغرف',
+                            bgColors: const [
+                              Color(0xFF14352C),
+                              Color(0xFF0C1A16),
+                            ],
+                            borderColor: const Color(0xFF3EA386),
+                            iconColor: const Color(0xFFF3D48B),
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => ContributionRankingPage(
+                                  accounts: widget.accounts,
+                                ),
+                              ),
+                            ),
+                          ),
+                          _badgePill(
+                            icon: Icons.shield_rounded,
+                            label: 'أسطورة تومي',
+                            bgColors: const [
+                              Color(0xFF311D47),
+                              Color(0xFF170F22),
+                            ],
+                            borderColor: const Color(0xFF9E6FD6),
+                            iconColor: const Color(0xFFD5B3FF),
+                            onTap: () =>
+                                showCharismaProgress(context, user.identity),
+                          ),
+                        ],
+                      ),
+                      if (error != null) AccountErrorMessage(error!),
+                      if (widget.accounts.storageWarning != null && widget.own)
+                        AccountErrorMessage(widget.accounts.storageWarning!),
+                    ],
+                  ),
+                ),
+              ),
+              // 3-tab gold underline switcher
+              SliverToBoxAdapter(
+                child: TomiSubTabBar(
+                  activeId: contentTab,
+                  onSelected: (id) {
+                    setState(() => contentTab = id);
+                    if (id == 'saved' && widget.own) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => SocialFeedScreen(
+                            accounts: widget.accounts,
+                            initialScope: 'saved',
+                            title: 'المحفوظات',
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                  items: const [
+                    TomiSubTabItem(id: 'posts', label: 'منشوراتي'),
+                    TomiSubTabItem(id: 'videos', label: 'فيديوهات'),
+                    TomiSubTabItem(id: 'saved', label: 'المحفوظات'),
+                  ],
+                ),
+              ),
+              if (feed.loading && shownPosts.isEmpty)
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: LinearProgressIndicator(minHeight: 2),
+                  ),
+                ),
+              if (feed.error != null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        AccountErrorMessage(feed.error!),
+                        TextButton(
+                          onPressed: feed.refresh,
+                          child: const Text('إعادة المحاولة'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              if (shownPosts.isEmpty && !feed.loading && feed.error == null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+                    child: TomiCard(
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 54,
+                            height: 54,
+                            decoration: BoxDecoration(
+                              color: TomiColors.accent.withValues(alpha: .12),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.photo_camera_outlined,
+                              size: 26,
+                              color: TomiColors.accent,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          const Text(
+                            'بعد ماكو منشورات',
+                            style: TextStyle(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w800,
+                              color: TomiColors.text,
+                            ),
+                          ),
+                          if (widget.own) ...[
+                            const SizedBox(height: 10),
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                await showCreateMenu(context, widget.accounts);
+                                if (mounted) await refresh();
+                              },
+                              icon: const Icon(Icons.add_rounded, size: 18),
+                              label: const Text('إنشاء منشور جديد'),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                sliver: SliverGrid(
+                  delegate: SliverChildBuilderDelegate((c, i) {
+                    final p = shownPosts[i];
+                    return ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Material(
+                        color: TomiColors.surface,
+                        child: InkWell(
+                          key: ValueKey('profile-post-${p.id}'),
+                          onTap: () => openPost(p),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: .08),
+                              ),
+                              borderRadius: BorderRadius.circular(14),
+                              gradient: p.image == null && p.video == null
+                                  ? const LinearGradient(
+                                      begin: Alignment.topRight,
+                                      end: Alignment.bottomLeft,
+                                      colors: [
+                                        Color(0xFF221E18),
+                                        TomiColors.surface,
+                                      ],
+                                    )
+                                  : null,
+                            ),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                if (p.image?.url != null)
+                                  NetworkMediaImage(
+                                    p.image!.url!,
+                                    fit: BoxFit.cover,
+                                    cacheWidth: 450,
+                                    errorBuilder: (_, _, _) => const Icon(
+                                      Icons.broken_image_outlined,
+                                      color: TomiColors.muted,
+                                    ),
+                                  )
+                                else if (p.video != null)
+                                  IgnorePointer(
+                                    child: InlineSocialVideo(
+                                      video: p.video!,
+                                      active: widget.visible,
+                                      preview: true,
+                                      source: () async => p.video?.url == null
+                                          ? null
+                                          : Uri.parse(p.video!.url!),
+                                    ),
+                                  )
+                                else
+                                  Padding(
+                                    padding: const EdgeInsets.all(10),
+                                    child: Center(
+                                      child: Text(
+                                        p.text,
+                                        maxLines: 5,
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: TomiColors.text,
+                                          height: 1.4,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                // Subtle bottom-left view count pill
+                                Positioned(
+                                  left: 6,
+                                  bottom: 6,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withValues(
+                                        alpha: .62,
+                                      ),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.remove_red_eye_outlined,
+                                          size: 11,
+                                          color: Colors.white,
+                                        ),
+                                        const SizedBox(width: 3),
+                                        Text(
+                                          formatTomiCompact(
+                                            (p.likesCount * 12) + 80,
+                                          ),
+                                          textDirection: TextDirection.ltr,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                if (p.video != null)
+                                  Positioned(
+                                    top: 6,
+                                    right: 6,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withValues(
+                                          alpha: .58,
+                                        ),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        Icons.play_arrow_rounded,
+                                        size: 14,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }, childCount: shownPosts.length),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    crossAxisSpacing: 6,
+                    mainAxisSpacing: 6,
+                    childAspectRatio: 0.96,
+                  ),
+                ),
+              ),
+              if (feed.nextCursor != null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: TextButton(
+                      onPressed: feed.loading ? null : feed.loadMore,
+                      child: const Text('عرض المزيد'),
+                    ),
+                  ),
+                ),
+              const SliverToBoxAdapter(child: SizedBox(height: 112)),
+            ],
+          ),
+        );
+      },
     ),
   );
 }

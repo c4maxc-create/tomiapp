@@ -12,12 +12,10 @@ import 'social/activity_screen.dart';
 import 'messaging/chat_screens.dart';
 import 'messaging/chat_models.dart';
 import 'calling/call_models.dart';
-import 'live/live_pages.dart';
-import 'wallet/wallet_page.dart' as wallet;
 import 'calling/call_screens.dart';
 import 'voice_rooms/room_screens.dart';
-
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -33,7 +31,6 @@ import 'widgets.dart';
 import 'accounts/account_api.dart';
 import 'accounts/account_controller.dart';
 import 'accounts/account_profile.dart';
-import 'accounts/account_search.dart';
 import 'accounts/auth_screen.dart';
 
 class TomiApp extends StatefulWidget {
@@ -495,15 +492,15 @@ class _TomiAppState extends State<TomiApp> {
           child,
           if (c.minimized && c.active != null)
             Positioned(
-              left: 12,
-              right: 12,
-              bottom: MediaQuery.paddingOf(context).bottom + 116,
+              left: 16,
+              right: 16,
+              bottom: MediaQuery.paddingOf(context).bottom + 84,
               child: Container(
                 decoration: BoxDecoration(
                   gradient: TomiGradients.hero,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(22),
                   border: Border.all(
-                    color: TomiColors.accent.withValues(alpha: .42),
+                    color: TomiColors.accent.withValues(alpha: .48),
                   ),
                   boxShadow: TomiShadows.floating,
                 ),
@@ -736,73 +733,17 @@ class _TomiShellState extends State<TomiShell> {
       widget.store,
       if (widget.accounts != null) widget.accounts!.chats,
     ]),
-    builder: (context, _) => Scaffold(
-      appBar:
-          widget.accounts != null &&
-              (selected == 0 ||
-                  selected == 1 ||
-                  selected == 3 ||
-                  selected == 4 ||
-                  selected == 5)
-          ? null
-          : AppBar(
-              titleSpacing: 16,
-              title: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const TomiBrandMark(fontSize: 22, showEmblem: false),
-                    const SizedBox(width: 9),
-                    TinyLabel(widget.accounts == null ? 'تجريبي' : '1.7.0'),
-                  ],
-                ),
-              ),
-              actions: [
-                IconButton(
-                  tooltip: 'البحث',
-                  icon: const Icon(Icons.search_rounded),
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => widget.accounts == null
-                          ? SearchPage(store: widget.store)
-                          : AccountSearchPage(accounts: widget.accounts!),
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'الإشعارات',
-                  icon: const Icon(Icons.favorite_border_rounded),
-                  onPressed: () => widget.accounts == null
-                      ? showInfo(
-                          context,
-                          'الإشعارات',
-                          'أهلًا بيك في معاينة TOMI 💜',
-                        )
-                      : Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(
-                            builder: (_) =>
-                                ActivityPage(accounts: widget.accounts!),
-                          ),
-                        ),
-                ),
-                if (widget.onExitPreview != null)
-                  IconButton(
-                    tooltip: 'الرجوع للحسابات',
-                    onPressed: widget.onExitPreview,
-                    icon: const Icon(Icons.person_outline_rounded),
-                  ),
-                const SizedBox(width: 6),
-              ],
-            ),
-      body: SafeArea(
-        bottom: false,
-        child: Column(
+    builder: (context, _) {
+      final unread = widget.accounts == null
+          ? widget.store.chats.fold<int>(0, (sum, c) => sum + c.unread)
+          : widget.accounts!.chats.totalUnread;
+      return Scaffold(
+        backgroundColor: TomiColors.background,
+        extendBody: true,
+        body: Stack(
           children: [
-            Expanded(
+            SafeArea(
+              bottom: false,
               child: IndexedStack(
                 index: selected,
                 children: [
@@ -813,138 +754,280 @@ class _TomiShellState extends State<TomiShell> {
                           visible: selected == 0,
                         ),
                   widget.accounts == null
-                      ? ChatsScreen(store: widget.store)
-                      : PrivateChatsScreen(accounts: widget.accounts!),
-                  widget.accounts == null
                       ? RoomsScreen(store: widget.store)
                       : VoiceRoomsScreen(
                           accounts: widget.accounts!,
-                          visible: selected == 2,
+                          visible: selected == 1,
                         ),
                   GamesScreen(
                     store: widget.store,
                     accounts: widget.accounts,
-                    visible: selected == 3,
+                    visible: selected == 2,
                   ),
+                  widget.accounts == null
+                      ? ChatsScreen(store: widget.store)
+                      : PrivateChatsScreen(accounts: widget.accounts!),
                   widget.accounts == null
                       ? ProfileScreen(store: widget.store)
                       : AccountProfileScreen(
                           accounts: widget.accounts!,
                           visible: selected == 4,
                         ),
-                  if (widget.accounts != null)
-                    LiveHub(accounts: widget.accounts!, visible: selected == 5),
                 ],
               ),
             ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          color: TomiColors.surface,
-          border: Border(
-            top: BorderSide(color: TomiColors.border.withValues(alpha: .65)),
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              height: 32,
-              child: Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 10, top: 2),
-                  child: TextButton.icon(
-                    key: const Key('wallet-entry'),
-                    onPressed: () => wallet.WalletPage.open(context),
-                    icon: const Icon(
-                      Icons.account_balance_wallet_rounded,
-                      size: 16,
-                      color: TomiColors.gold,
-                    ),
-                    label: const Text(
-                      'المحفظة',
-                      style: TextStyle(
-                        color: TomiColors.gold,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
+            if (widget.onExitPreview != null)
+              PositionedDirectional(
+                top: MediaQuery.paddingOf(context).top + 54,
+                start: 16,
+                child: Material(
+                  color: TomiColors.surface.withValues(alpha: .9),
+                  borderRadius: BorderRadius.circular(TomiRadius.pill),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(TomiRadius.pill),
+                    onTap: widget.onExitPreview,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
                       ),
-                    ),
-                    style: TextButton.styleFrom(
-                      backgroundColor: TomiColors.gold.withValues(alpha: .1),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      visualDensity: VisualDensity.compact,
-                      shape: RoundedRectangleBorder(
+                      decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(TomiRadius.pill),
-                        side: BorderSide(
-                          color: TomiColors.gold.withValues(alpha: .28),
+                        border: Border.all(
+                          color: TomiColors.accent.withValues(alpha: .35),
                         ),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 14,
+                            color: TomiColors.accent,
+                          ),
+                          SizedBox(width: 4),
+                          Text(
+                            'الحسابات',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: TomiColors.accentSoft,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-            NavigationBar(
-              height: 74,
-              animationDuration: const Duration(milliseconds: 200),
-              backgroundColor: TomiColors.surface,
-              selectedIndex: selected,
-              onDestinationSelected: (value) =>
-                  setState(() => selected = value),
-              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-              destinations: [
-                const NavigationDestination(
-                  key: Key('nav-home'),
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home_rounded),
-                  label: 'الرئيسية',
-                ),
-                NavigationDestination(
-                  key: const Key('nav-chats'),
-                  icon: Badge(
-                    isLabelVisible:
-                        (widget.accounts?.chats.totalUnread ?? 0) > 0,
-                    backgroundColor: TomiColors.pink,
-                    label: Text('${widget.accounts?.chats.totalUnread ?? 0}'),
-                    child: const Icon(Icons.chat_bubble_outline_rounded),
-                  ),
-                  selectedIcon: const Icon(Icons.chat_bubble_rounded),
-                  label: 'المحادثات',
-                ),
-                const NavigationDestination(
-                  key: Key('nav-rooms'),
-                  icon: Icon(Icons.mic_none_rounded),
-                  selectedIcon: Icon(Icons.mic_rounded),
-                  label: 'الغرف',
-                ),
-                const NavigationDestination(
-                  key: Key('nav-games'),
-                  icon: Icon(Icons.sports_esports_outlined),
-                  selectedIcon: Icon(Icons.sports_esports_rounded),
-                  label: 'الألعاب',
-                ),
-                const NavigationDestination(
-                  key: Key('nav-profile'),
-                  icon: Icon(Icons.person_outline_rounded),
-                  selectedIcon: Icon(Icons.person_rounded),
-                  label: 'حسابي',
-                ),
-                if (widget.accounts != null)
-                  const NavigationDestination(
-                    key: Key('nav-live'),
-                    icon: Icon(Icons.sensors_rounded),
-                    selectedIcon: Icon(
-                      Icons.sensors_rounded,
-                      color: TomiColors.pink,
-                    ),
-                    label: 'مباشر',
-                  ),
-              ],
-            ),
           ],
+        ),
+        bottomNavigationBar: _TomiFloatingNavDock(
+          selectedIndex: selected,
+          unreadChats: unread,
+          onSelected: (index) => setState(() => selected = index),
+        ),
+      );
+    },
+  );
+}
+
+class _TomiFloatingNavDock extends StatelessWidget {
+  const _TomiFloatingNavDock({
+    required this.selectedIndex,
+    required this.unreadChats,
+    required this.onSelected,
+  });
+  final int selectedIndex;
+  final int unreadChats;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    const items = [
+      (
+        key: Key('nav-home'),
+        label: 'الرئيسية',
+        icon: Icons.home_outlined,
+        activeIcon: Icons.home_rounded,
+      ),
+      (
+        key: Key('nav-rooms'),
+        label: 'الرومات',
+        icon: Icons.mic_none_rounded,
+        activeIcon: Icons.mic_rounded,
+      ),
+      (
+        key: Key('nav-games'),
+        label: 'الألعاب',
+        icon: Icons.sports_esports_outlined,
+        activeIcon: Icons.sports_esports_rounded,
+      ),
+      (
+        key: Key('nav-chats'),
+        label: 'المحادثات',
+        icon: Icons.chat_bubble_outline_rounded,
+        activeIcon: Icons.chat_bubble_rounded,
+      ),
+      (
+        key: Key('nav-profile'),
+        label: 'حسابي',
+        icon: Icons.person_outline_rounded,
+        activeIcon: Icons.person_rounded,
+      ),
+    ];
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(34),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: Container(
+              height: 64,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1A1C23).withValues(alpha: .90),
+                borderRadius: BorderRadius.circular(34),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: .14),
+                  width: 1,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: .55),
+                    blurRadius: 28,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: MediaQuery.withNoTextScaling(
+                child: Row(
+                  children: [
+                    for (var i = 0; i < items.length; i++)
+                      Expanded(
+                        child: _NavDockItem(
+                          key: items[i].key,
+                          label: items[i].label,
+                          icon: i == selectedIndex
+                              ? items[i].activeIcon
+                              : items[i].icon,
+                          selected: i == selectedIndex,
+                          badgeCount: i == 3 ? unreadChats : 0,
+                          onTap: () => onSelected(i),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavDockItem extends StatelessWidget {
+  const _NavDockItem({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.badgeCount,
+    required this.onTap,
+  });
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final int badgeCount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(26),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        height: double.infinity,
+        margin: const EdgeInsets.symmetric(horizontal: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        decoration: BoxDecoration(
+          color: selected
+              ? const Color(0xFF343742).withValues(alpha: .94)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(26),
+          border: selected
+              ? Border.all(color: Colors.white.withValues(alpha: .10))
+              : null,
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(
+                    icon,
+                    size: 22,
+                    color: selected ? Colors.white : const Color(0xFF9EA3B0),
+                  ),
+                  if (badgeCount > 0)
+                    Positioned(
+                      top: -4,
+                      left: -6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 1,
+                        ),
+                        constraints: const BoxConstraints(
+                          minWidth: 15,
+                          minHeight: 15,
+                        ),
+                        decoration: BoxDecoration(
+                          color: TomiColors.accent,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: const Color(0xFF1A1C23),
+                            width: 1.2,
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          badgeCount > 99 ? '99+' : '$badgeCount',
+                          style: const TextStyle(
+                            color: Color(0xFF07080B),
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w900,
+                            height: 1.0,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  height: 1.1,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  color: selected ? Colors.white : const Color(0xFF9EA3B0),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),

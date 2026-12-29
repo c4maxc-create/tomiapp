@@ -1,219 +1,410 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import 'design/tomi_scene_art.dart';
 import 'model.dart';
 import 'widgets.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, required this.store});
   final TomiStore store;
 
   @override
-  Widget build(BuildContext context) => ListView(
-    key: const PageStorageKey('profile-scroll'),
-    padding: const EdgeInsets.all(18),
-    children: [
-      SectionHeading(
-        'حسابي',
-        subtitle: 'قصتك تبدأ من هنا',
-        action: IconButton(
-          tooltip: 'معلومات النسخة',
-          icon: const Icon(Icons.settings_outlined),
-          onPressed: () => showInfo(
-            context,
-            'TOMI • معاينة 0.1',
-            'نسخة لتجربة التصميم والتنقل.\nالرسائل والمنشورات والأرصدة تجريبية، وتُعاد عند إغلاق التطبيق.\nلا يوجد تسجيل حساب حقيقي أو دفع أو اتصال فعلي في هذه النسخة.',
-          ),
-        ),
-      ),
-      TomiCard(
-        child: Column(
-          children: [
-            Avatar(store.displayName, size: 90, highlight: true),
-            const SizedBox(height: 14),
-            Text(
-              store.displayName,
-              style: const TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '@${store.username}',
-              textDirection: TextDirection.ltr,
-              style: const TextStyle(color: TomiColors.muted),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              store.bio,
-              textAlign: TextAlign.center,
-              style: const TextStyle(height: 1.6),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                _stat(
-                  '${store.posts.where((post) => post.isMine).length}',
-                  'منشوراتك',
-                ),
-                _stat('148', 'متابعون • تجريبي'),
-                _stat('${store.following.length}', 'تتابعهم'),
-              ],
-            ),
-            const SizedBox(height: 20),
-            OutlinedButton.icon(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => EditProfilePage(store: store),
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  String contentTab = 'posts';
+
+  @override
+  Widget build(BuildContext context) {
+    final store = widget.store;
+    return TomiAmbientBackdrop(
+      child: ListView(
+        key: const PageStorageKey('profile-scroll'),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+        children: [
+          // Top bar: @username (right) + settings & share (left)
+          Row(
+            children: [
+              Text(
+                '@${store.username}',
+                textDirection: TextDirection.ltr,
+                style: const TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
                 ),
               ),
-              icon: const Icon(Icons.edit_outlined),
-              label: const Text('تعديل الملف الشخصي'),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 16),
-      TomiCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.workspace_premium_outlined,
-                  color: TomiColors.gold,
+              const Spacer(),
+              IconButton(
+                tooltip: 'معلومات النسخة',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.settings_outlined, color: Colors.white),
+                onPressed: () => showInfo(
+                  context,
+                  'tomi • معاينة التصميم',
+                  'نسخة لتجربة التصميم والتنقل.\nالرسائل والمنشورات والأرصدة تجريبية.',
                 ),
-                const SizedBox(width: 10),
-                Text(
-                  'المستوى ${store.level}',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+              ),
+              IconButton(
+                tooltip: 'مشاركة الحساب',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.reply_rounded, color: Colors.white),
+                onPressed: () => showInfo(
+                  context,
+                  'مشاركة الملف',
+                  'مشاركة الملف الشخصي متاحة بالنسخة المتصلة.',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Center(
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  width: 112,
+                  height: 112,
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: TomiGradients.brand,
+                    boxShadow: [
+                      BoxShadow(
+                        color: TomiColors.accent.withValues(alpha: .36),
+                        blurRadius: 24,
+                      ),
+                    ],
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: TomiColors.background,
+                    ),
+                    child: Avatar(store.displayName, size: 96, highlight: true),
                   ),
                 ),
-                const Spacer(),
-                const TinyLabel('XP'),
+                Positioned(
+                  bottom: -8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 3.5,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF9F7A36), Color(0xFFD6AE5B)],
+                      ),
+                      borderRadius: BorderRadius.circular(TomiRadius.pill),
+                    ),
+                    child: Text(
+                      '◆ Lv ${store.level}',
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(
+                        color: Color(0xFF140F06),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
-            const SizedBox(height: 14),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                value: store.levelProgress,
-                minHeight: 8,
-                color: TomiColors.accent,
-                backgroundColor: TomiColors.raised,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              '${store.xp % 100} / 100 للمستوى التالي • جرّب تحدّي الأسئلة',
-              style: const TextStyle(color: TomiColors.muted, fontSize: 12),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 16),
-      Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        children: [
-          _balance(
-            context,
-            'عملة تومي',
-            '${store.coins}',
-            Icons.toll_rounded,
-            TomiColors.gold,
-            () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (_) => WalletPage(store: store)),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            store.displayName,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+              color: Colors.white,
             ),
           ),
-          _balance(
-            context,
-            'الكاريزما',
-            '${store.charisma}',
-            Icons.auto_awesome_rounded,
-            TomiColors.pink,
-            () => showGifts(context, store),
+          const SizedBox(height: 4),
+          Center(
+            child: InkWell(
+              onTap: () async {
+                await Clipboard.setData(const ClipboardData(text: '749321'));
+                if (context.mounted) showNote(context, 'تم نسخ الآي دي: 749321');
+              },
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'ID: 749321',
+                    textDirection: TextDirection.ltr,
+                    style: TextStyle(color: TomiColors.muted, fontSize: 12.5),
+                  ),
+                  SizedBox(width: 5),
+                  Icon(Icons.copy_rounded, size: 13, color: TomiColors.muted),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            store.bio,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Color(0xFFD5DAE5), fontSize: 13),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              _stat('12.4K', 'المتابعين'),
+              Container(
+                width: 1,
+                height: 28,
+                color: Colors.white.withValues(alpha: .10),
+              ),
+              _stat('${store.following.length}', 'أتابعه'),
+              Container(
+                width: 1,
+                height: 28,
+                color: Colors.white.withValues(alpha: .10),
+              ),
+              _stat('48.2K', 'الإعجابات'),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(TomiRadius.pill),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => EditProfilePage(store: store),
+                    ),
+                  ),
+                  child: Container(
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF171921),
+                      borderRadius: BorderRadius.circular(TomiRadius.pill),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: .14),
+                      ),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.edit_outlined,
+                            size: 16,
+                            color: Colors.white,
+                          ),
+                          SizedBox(width: 6),
+                          Text(
+                            'تعديل الملف',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: SizedBox(
+                  height: 44,
+                  child: TomiCoinPill(
+                    coins: store.coins,
+                    showCharge: true,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => WalletPage(store: store),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          GridView.count(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: 3,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            childAspectRatio: 2.75,
+            children: const [
+              _PreviewBadgePill(
+                Icons.workspace_premium_rounded,
+                'عضوية VIP',
+                Color(0xFF3E3016),
+                Color(0xFFE5BA63),
+              ),
+              _PreviewBadgePill(
+                Icons.mic_rounded,
+                'صوت ذهبي',
+                Color(0xFF352815),
+                Color(0xFFD6A84E),
+              ),
+              _PreviewBadgePill(
+                Icons.style_rounded,
+                'ملك الجاكارو',
+                Color(0xFF421C22),
+                Color(0xFFB85C68),
+              ),
+              _PreviewBadgePill(
+                Icons.edit_rounded,
+                'فارس القصيد',
+                Color(0xFF1B273A),
+                Color(0xFF6B85A8),
+              ),
+              _PreviewBadgePill(
+                Icons.auto_awesome_rounded,
+                'نجم الغرف',
+                Color(0xFF14352C),
+                Color(0xFF3EA386),
+              ),
+              _PreviewBadgePill(
+                Icons.shield_rounded,
+                'أسطورة تومي',
+                Color(0xFF311D47),
+                Color(0xFF9E6FD6),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TomiSubTabBar(
+            activeId: contentTab,
+            onSelected: (id) => setState(() => contentTab = id),
+            items: const [
+              TomiSubTabItem(id: 'posts', label: 'منشوراتي'),
+              TomiSubTabItem(id: 'videos', label: 'فيديوهات'),
+              TomiSubTabItem(id: 'saved', label: 'المحفوظات'),
+            ],
+          ),
+          const SizedBox(height: 12),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: 6,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              crossAxisSpacing: 6,
+              mainAxisSpacing: 6,
+              childAspectRatio: 0.96,
+            ),
+            itemBuilder: (_, i) {
+              const scenes = TomiRoomScene.values;
+              const views = ['1.2K', '3.5K', '2.1K', '4.2K', '1.8K', '980'];
+              return ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    TomiRoomSceneArt(scene: scenes[i % scenes.length]),
+                    Positioned(
+                      left: 6,
+                      bottom: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: .62),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '👁 ${views[i]}',
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
         ],
       ),
-      const SizedBox(height: 20),
-      const SectionHeading('منشوراتك'),
-      if (!store.posts.any((post) => post.isMine))
-        const TomiCard(
-          child: Text(
-            'ابدأ بنشر نص من زر + في الرئيسية 💜',
-            style: TextStyle(color: TomiColors.muted),
-          ),
-        ),
-      for (final post in store.posts.where((post) => post.isMine))
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: TomiCard(child: Text(post.text)),
-        ),
-      const SizedBox(height: 18),
-      const Center(child: TinyLabel('كل الأرصدة والأعداد تجريبية')),
-    ],
-  );
+    );
+  }
 
   Widget _stat(String value, String label) => Expanded(
     child: Column(
       children: [
         Text(
           value,
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+          textDirection: TextDirection.ltr,
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w900,
+            color: Colors.white,
+          ),
         ),
-        const SizedBox(height: 5),
+        const SizedBox(height: 2),
         Text(
           label,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 11, color: TomiColors.muted),
+          style: const TextStyle(fontSize: 12, color: TomiColors.muted),
         ),
       ],
     ),
   );
-
-  Widget _balance(
-    BuildContext context,
-    String label,
-    String value,
-    IconData icon,
-    Color color,
-    VoidCallback onTap,
-  ) {
-    final width = (MediaQuery.sizeOf(context).width - 48) / 2;
-    return SizedBox(
-      width: width,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
-        child: TomiCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, color: color, size: 28),
-              const SizedBox(height: 12),
-              Text(
-                value,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 25,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                style: const TextStyle(fontSize: 12, color: TomiColors.muted),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
+
+class _PreviewBadgePill extends StatelessWidget {
+  const _PreviewBadgePill(this.icon, this.label, this.bg, this.border);
+  final IconData icon;
+  final String label;
+  final Color bg;
+  final Color border;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(TomiRadius.pill),
+      border: Border.all(color: border),
+    ),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: border),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xFFF5EBD5),
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 
 class WalletPage extends StatelessWidget {
   const WalletPage({super.key, required this.store});

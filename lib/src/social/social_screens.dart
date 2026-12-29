@@ -8,6 +8,7 @@ import '../messaging/voice_note.dart' show voiceTime;
 import 'story_screens.dart';
 import 'social_media.dart';
 import 'activity_screen.dart';
+import '../wallet/wallet_page.dart' as wallet;
 
 import 'package:flutter/services.dart';
 
@@ -314,8 +315,7 @@ class _SocialFeedScreenState extends State<SocialFeedScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: socialBackground,
+  Widget build(BuildContext context) => TomiAmbientBackdrop(
     child: AnimatedBuilder(
       animation: Listenable.merge([feed, widget.accounts.home]),
       builder: (context, _) => RefreshIndicator(
@@ -324,124 +324,48 @@ class _SocialFeedScreenState extends State<SocialFeedScreen> {
           controller: scroll,
           key: PageStorageKey('social-${widget.userId ?? 'home'}'),
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: const EdgeInsets.only(bottom: 112),
           itemCount: feed.posts.length + 2,
           itemBuilder: (c, index) {
             if (index == 0)
               return Column(
                 children: [
                   if (widget.userId == null) ...[
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
-                        decoration: BoxDecoration(
-                          border: Border(
-                            bottom: BorderSide(
-                              color: TomiColors.border.withValues(alpha: .45),
-                            ),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              decoration: BoxDecoration(
-                                color: TomiColors.accent.withValues(alpha: .14),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: TomiColors.accent.withValues(
-                                    alpha: .35,
-                                  ),
-                                ),
-                              ),
-                              child: IconButton(
-                                key: const Key('compose-post'),
-                                tooltip: 'إضافة',
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () => compose(),
-                                icon: const Icon(
-                                  Icons.add_rounded,
-                                  size: 24,
-                                  color: TomiColors.accent,
-                                ),
-                              ),
-                            ),
-                            const Expanded(
-                              child: Center(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: TomiBrandMark(
-                                    fontSize: 25,
-                                    showEmblem: false,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: 'البحث',
-                              visualDensity: VisualDensity.compact,
-                              style: IconButton.styleFrom(
-                                backgroundColor: TomiColors.surface,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                  side: BorderSide(
-                                    color: TomiColors.border.withValues(
-                                      alpha: .65,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              onPressed: () => Navigator.push(
-                                context,
-                                MaterialPageRoute<void>(
-                                  builder: (_) => UnifiedSearchPage(
-                                    accounts: widget.accounts,
-                                  ),
-                                ),
-                              ),
-                              icon: const Icon(
-                                Icons.search_rounded,
-                                color: TomiColors.text,
-                                size: 22,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            IconButton(
-                              tooltip: 'الإشعارات',
-                              visualDensity: VisualDensity.compact,
-                              style: IconButton.styleFrom(
-                                backgroundColor: TomiColors.surface,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                  side: BorderSide(
-                                    color: TomiColors.border.withValues(
-                                      alpha: .65,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              onPressed: () => Navigator.push(
-                                context,
-                                MaterialPageRoute<void>(
-                                  builder: (_) =>
-                                      ActivityPage(accounts: widget.accounts),
-                                ),
-                              ),
-                              icon: Badge(
-                                isLabelVisible:
-                                    widget.accounts.home.unreadCount > 0,
-                                backgroundColor: TomiColors.pink,
-                                smallSize: 8,
-                                child: const Icon(
-                                  Icons.favorite_border_rounded,
-                                  size: 22,
-                                  color: TomiColors.text,
-                                ),
-                              ),
-                            ),
-                          ],
+                    TomiTopBar(
+                      coins: widget.accounts.voiceRooms.coins,
+                      onWalletTap: () => wallet.WalletPage.open(context),
+                      hasNotificationDot: widget.accounts.home.unreadCount > 0,
+                      onSearchTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              UnifiedSearchPage(accounts: widget.accounts),
                         ),
                       ),
+                      onNotificationsTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              ActivityPage(accounts: widget.accounts),
+                        ),
+                      ),
+                      actions: [
+                        IconButton(
+                          key: const Key('compose-post'),
+                          tooltip: 'إضافة',
+                          visualDensity: VisualDensity.compact,
+                          constraints: const BoxConstraints(
+                            minWidth: 36,
+                            minHeight: 36,
+                          ),
+                          onPressed: () => compose(),
+                          icon: const Icon(
+                            Icons.add_box_outlined,
+                            size: 23,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
                     ),
                     StoriesStrip(accounts: widget.accounts),
                   ] else
@@ -457,27 +381,23 @@ class _SocialFeedScreenState extends State<SocialFeedScreen> {
                     ),
                   if (widget.userId == null)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: SegmentedButton<String>(
-                          segments: const [
-                            ButtonSegment(
-                              value: 'following',
-                              icon: Icon(Icons.people_outline_rounded, size: 18),
-                              label: Text('أتابعهم'),
-                            ),
-                            ButtonSegment(
-                              value: 'explore',
-                              icon: Icon(Icons.explore_outlined, size: 18),
-                              label: Text('استكشاف'),
-                            ),
-                          ],
-                          selected: {
-                            feed.scope == 'following' ? 'following' : 'explore',
-                          },
-                          onSelectionChanged: (v) => feed.select(v.first),
-                        ),
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                      child: Wrap(
+                        spacing: 0,
+                        runSpacing: 8,
+                        children: [
+                          TomiFilterPill(
+                            label: 'استكشاف',
+                            selected: feed.scope != 'following',
+                            onTap: () => feed.select('explore'),
+                          ),
+                          const SizedBox(width: 8),
+                          TomiFilterPill(
+                            label: 'أتابعهم',
+                            selected: feed.scope == 'following',
+                            onTap: () => feed.select('following'),
+                          ),
+                        ],
                       ),
                     ),
                   if (feed.loading && feed.posts.isEmpty)
@@ -764,140 +684,141 @@ class RealPostCard extends StatelessWidget {
       showPostShareSheet(c, accounts, post.id);
   @override
   Widget build(BuildContext c) => Container(
-    margin: const EdgeInsets.fromLTRB(14, 0, 14, 16),
+    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
     decoration: BoxDecoration(
-      color: TomiColors.surface,
-      borderRadius: BorderRadius.circular(TomiRadius.card),
-      border: Border.all(color: TomiColors.border.withValues(alpha: .72)),
-      boxShadow: TomiShadows.card,
+      border: Border(
+        bottom: BorderSide(color: Colors.white.withValues(alpha: .07)),
+      ),
     ),
-    clipBehavior: Clip.antiAlias,
-    child: Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 6, 10),
-              child: Row(
-                children: [
-                  AnimatedBuilder(
-                    animation: accounts.home,
-                    builder: (c, _) => StoryAvatar(
-                      user: post.author.avatarUser,
-                      size: 40,
-                      hasStory:
-                          post.author.hasStory ||
-                          accounts.home.hasStory(post.author.id),
-                      unseen: accounts.home.hasStory(post.author.id)
-                          ? accounts.home.unseen(post.author.id)
-                          : true,
-                      onTap: () =>
-                          openStoryAvatar(c, accounts, post.author.avatarUser),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
-                      onTap: () => openAuthor(c, accounts, post.author),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(
+            children: [
+              AnimatedBuilder(
+                animation: accounts.home,
+                builder: (c, _) => StoryAvatar(
+                  user: post.author.avatarUser,
+                  size: 42,
+                  hasStory:
+                      post.author.hasStory ||
+                      accounts.home.hasStory(post.author.id),
+                  unseen: accounts.home.hasStory(post.author.id)
+                      ? accounts.home.unseen(post.author.id)
+                      : true,
+                  onTap: () =>
+                      openStoryAvatar(c, accounts, post.author.avatarUser),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => openAuthor(c, accounts, post.author),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        post.author.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14.5,
+                        ),
+                      ),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 2,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
-                            post.author.username,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: TomiColors.text,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14,
-                            ),
-                          ),
-                          Text(
-                            post.author.displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            relativeTime(post.createdAt),
                             style: const TextStyle(
                               color: TomiColors.muted,
                               fontSize: 11.5,
                             ),
                           ),
-                          const SizedBox(height: 2),
                           CharismaBadge(post.author.identity),
                         ],
                       ),
-                    ),
-                  ),
-                  PopupMenuButton<String>(
-                    tooltip: 'تخصيص الاستكشاف',
-                    icon: const Icon(
-                      Icons.tune_rounded,
-                      color: TomiColors.muted,
-                      size: 20,
-                    ),
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(
-                        value: 'post',
-                        child: Text('مو مهتم بهذا المنشور'),
-                      ),
-                      PopupMenuItem(
-                        value: 'user',
-                        child: Text('إخفاء هذا الحساب من الاستكشاف'),
-                      ),
                     ],
-                    onSelected: (kind) async {
-                      try {
-                        await accounts.chatRequest(
-                          'PUT',
-                          '/v1/me/explore-hidden',
-                          body: {
-                            'type': kind,
-                            'id': kind == 'post' ? post.id : post.author.id,
-                          },
-                        );
-                        if (c.mounted)
-                          showNote(
-                            c,
-                            'تم إخفاؤه من الاستكشاف؛ اسحب لتحديث القائمة.',
-                          );
-                      } on AccountFailure catch (f) {
-                        if (c.mounted) showNote(c, f.message);
-                      } catch (_) {
-                        if (c.mounted) showNote(c, 'تعذّر الحفظ.');
-                      }
-                    },
                   ),
-                  IconButton(
-                    key: post.isMine
-                        ? Key('delete-post-${post.id}')
-                        : ValueKey('report-post-${post.id}'),
-                    tooltip: post.isMine ? 'حذف المنشور' : 'إبلاغ الإدارة',
-                    onPressed: busy
-                        ? null
-                        : () => post.isMine
-                              ? confirmDelete(c)
-                              : showReportDialog(
-                                  c,
-                                  accounts,
-                                  targetType: 'post',
-                                  targetId: post.id,
-                                  title:
-                                      'الإبلاغ عن منشور ${post.author.displayName}',
-                                ),
-                    icon: const Icon(
-                      Icons.more_horiz_rounded,
-                      color: TomiColors.muted,
-                    ),
+                ),
+              ),
+              PopupMenuButton<String>(
+                tooltip: 'تخصيص الاستكشاف',
+                icon: const Icon(
+                  Icons.tune_rounded,
+                  color: TomiColors.muted,
+                  size: 20,
+                ),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: 'post',
+                    child: Text('مو مهتم بهذا المنشور'),
+                  ),
+                  PopupMenuItem(
+                    value: 'user',
+                    child: Text('إخفاء هذا الحساب من الاستكشاف'),
                   ),
                 ],
+                onSelected: (kind) async {
+                  try {
+                    await accounts.chatRequest(
+                      'PUT',
+                      '/v1/me/explore-hidden',
+                      body: {
+                        'type': kind,
+                        'id': kind == 'post' ? post.id : post.author.id,
+                      },
+                    );
+                    if (c.mounted) {
+                      showNote(
+                        c,
+                        'تم إخفاؤه من الاستكشاف؛ اسحب لتحديث القائمة.',
+                      );
+                    }
+                  } on AccountFailure catch (f) {
+                    if (c.mounted) showNote(c, f.message);
+                  } catch (_) {
+                    if (c.mounted) showNote(c, 'تعذّر الحفظ.');
+                  }
+                },
               ),
-            ),
+              IconButton(
+                key: post.isMine
+                    ? Key('delete-post-${post.id}')
+                    : ValueKey('report-post-${post.id}'),
+                tooltip: post.isMine ? 'حذف المنشور' : 'إبلاغ الإدارة',
+                visualDensity: VisualDensity.compact,
+                onPressed: busy
+                    ? null
+                    : () => post.isMine
+                          ? confirmDelete(c)
+                          : showReportDialog(
+                              c,
+                              accounts,
+                              targetType: 'post',
+                              targetId: post.id,
+                              title:
+                                  'الإبلاغ عن منشور ${post.author.displayName}',
+                            ),
+                icon: const Icon(
+                  Icons.more_horiz_rounded,
+                  color: TomiColors.muted,
+                ),
+              ),
+            ],
           ),
-          if (post.video != null)
-            InlineSocialVideo(
+        ),
+        if (post.video != null)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: InlineSocialVideo(
               video: post.video!,
               active: active && !accounts.liveAudioBusy,
               source: () async {
@@ -912,8 +833,11 @@ class RealPostCard extends StatelessWidget {
                 return url == null ? null : Uri.parse(url);
               },
             ),
-          if (post.image != null)
-            GestureDetector(
+          ),
+        if (post.image != null)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: GestureDetector(
               onDoubleTap: busy || post.liked ? null : onLike,
               onTap: () => Navigator.push(
                 c,
@@ -969,165 +893,179 @@ class RealPostCard extends StatelessWidget {
                       ),
               ),
             ),
-          if (post.image == null && post.video == null)
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-              decoration: BoxDecoration(
-                gradient: TomiGradients.subtleSurface,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: TomiColors.border.withValues(alpha: .5),
-                ),
-              ),
-              child: Text(
-                post.text,
-                style: const TextStyle(
-                  fontSize: 18.5,
-                  height: 1.68,
-                  color: TomiColors.text,
-                ),
+          ),
+        if (post.image == null && post.video == null)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            decoration: BoxDecoration(
+              color: const Color(0xFF111319),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white.withValues(alpha: .07)),
+            ),
+            child: Text(
+              post.text,
+              style: const TextStyle(
+                fontSize: 16.5,
+                height: 1.62,
+                color: Colors.white,
               ),
             ),
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
-              child: Row(
-                children: [
-                  IconButton(
-                    key: Key('like-${post.id}'),
-                    tooltip: post.liked ? 'إلغاء الإعجاب' : 'إعجاب',
-                    onPressed: busy ? null : onLike,
-                    icon: Icon(
+          ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            InkWell(
+              key: Key('like-${post.id}'),
+              borderRadius: BorderRadius.circular(12),
+              onTap: busy ? null : onLike,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
                       post.liked
                           ? Icons.favorite_rounded
                           : Icons.favorite_border_rounded,
-                      size: 25,
-                      color: post.liked ? TomiColors.pink : TomiColors.text,
-                    ),
-                  ),
-                  IconButton(
-                    key: Key('comments-${post.id}'),
-                    tooltip: 'التعليقات',
-                    onPressed: () => comments(c),
-                    icon: const Icon(
-                      Icons.mode_comment_outlined,
                       size: 23,
-                      color: TomiColors.text,
+                      color: post.liked ? TomiColors.pink : TomiColors.pink,
                     ),
-                  ),
-                  IconButton(
-                    tooltip: 'مشاركة المنشور',
-                    onPressed: () => share(c),
-                    icon: const Icon(
-                      Icons.send_rounded,
-                      size: 23,
-                      color: TomiColors.text,
-                    ),
-                  ),
-                  const Spacer(),
-                  if (post.isMine)
-                    IconButton(
-                      key: Key('edit-post-${post.id}'),
-                      tooltip: 'تعديل المنشور',
-                      onPressed: busy ? null : () => editPost(c),
-                      icon: const Icon(
-                        Icons.edit_outlined,
-                        color: TomiColors.muted,
-                        size: 21,
+                    const SizedBox(width: 5),
+                    Text(
+                      formatTomiCompact(post.likesCount),
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
                       ),
                     ),
-                  if (post.saved)
-                    IconButton(
-                      tooltip: 'أضف إلى مجموعة',
-                      icon: const Icon(
-                        Icons.create_new_folder_outlined,
-                        color: TomiColors.accent,
-                        size: 22,
-                      ),
-                      onPressed: () => Navigator.push(
-                        c,
-                        MaterialPageRoute<void>(
-                          builder: (_) => SavedCollectionsPage(
-                            accounts: accounts,
-                            postId: post.id,
-                          ),
-                        ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            InkWell(
+              key: Key('comments-${post.id}'),
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => comments(c),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.chat_bubble_outline_rounded,
+                      size: 21,
+                      color: Color(0xFFD5DAE5),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      formatTomiCompact(post.commentsCount),
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
                       ),
                     ),
-                  IconButton(
-                    key: Key('save-${post.id}'),
-                    tooltip: post.saved ? 'إلغاء الحفظ' : 'حفظ المنشور',
-                    onPressed: busy ? null : () => save(c),
-                    icon: Icon(
-                      post.saved
-                          ? Icons.bookmark_rounded
-                          : Icons.bookmark_border_rounded,
-                      size: 25,
-                      color: post.saved ? TomiColors.accent : TomiColors.text,
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            IconButton(
+              tooltip: 'مشاركة المنشور',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => share(c),
+              icon: const Icon(
+                Icons.send_rounded,
+                size: 21,
+                color: Color(0xFFD5DAE5),
+              ),
+            ),
+            const Spacer(),
+            if (post.isMine)
+              IconButton(
+                key: Key('edit-post-${post.id}'),
+                tooltip: 'تعديل المنشور',
+                visualDensity: VisualDensity.compact,
+                onPressed: busy ? null : () => editPost(c),
+                icon: const Icon(
+                  Icons.edit_outlined,
+                  color: TomiColors.muted,
+                  size: 20,
+                ),
+              ),
+            if (post.saved)
+              IconButton(
+                tooltip: 'أضف إلى مجموعة',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(
+                  Icons.create_new_folder_outlined,
+                  color: TomiColors.accent,
+                  size: 21,
+                ),
+                onPressed: () => Navigator.push(
+                  c,
+                  MaterialPageRoute<void>(
+                    builder: (_) => SavedCollectionsPage(
+                      accounts: accounts,
+                      postId: post.id,
                     ),
                   ),
+                ),
+              ),
+            IconButton(
+              key: Key('save-${post.id}'),
+              tooltip: post.saved ? 'إلغاء الحفظ' : 'حفظ المنشور',
+              visualDensity: VisualDensity.compact,
+              onPressed: busy ? null : () => save(c),
+              icon: Icon(
+                post.saved
+                    ? Icons.bookmark_rounded
+                    : Icons.bookmark_border_rounded,
+                size: 23,
+                color: post.saved ? TomiColors.accent : const Color(0xFFD5DAE5),
+              ),
+            ),
+          ],
+        ),
+        if (post.text.isNotEmpty && (post.image != null || post.video != null))
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '${post.author.displayName}  ',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                    ),
+                  ),
+                  TextSpan(text: post.text),
                 ],
+              ),
+              style: const TextStyle(
+                height: 1.5,
+                color: Color(0xFFD5DAE5),
+                fontSize: 13.5,
               ),
             ),
           ),
+        if (post.commentsCount > 0)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${post.likesCount} إعجاب',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: TomiColors.text,
-                    fontSize: 13,
-                  ),
-                ),
-                if (post.text.isNotEmpty &&
-                    (post.image != null || post.video != null))
-                  Padding(
-                    padding: const EdgeInsets.only(top: 5),
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: '${post.author.username}  ',
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                          TextSpan(text: post.text),
-                        ],
-                      ),
-                      style: const TextStyle(
-                        height: 1.55,
-                        color: TomiColors.text,
-                        fontSize: 13.5,
-                      ),
-                    ),
-                  ),
-                if (post.commentsCount > 0)
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      minimumSize: const Size(0, 30),
-                      foregroundColor: TomiColors.muted,
-                    ),
-                    onPressed: () => comments(c),
-                    child: Text(
-                      'عرض التعليقات (${post.commentsCount})',
-                      style: const TextStyle(fontSize: 12.5),
-                    ),
-                  ),
-                Text(
-                  relativeTime(post.createdAt),
-                  style: const TextStyle(color: TomiColors.muted, fontSize: 11),
-                ),
-              ],
+            padding: const EdgeInsets.only(top: 4),
+            child: GestureDetector(
+              onTap: () => comments(c),
+              child: Text(
+                'عرض جميع التعليقات (${post.commentsCount})',
+                style: const TextStyle(color: TomiColors.muted, fontSize: 12),
+              ),
             ),
           ),
-        ],
-      ),
+      ],
     ),
   );
 }

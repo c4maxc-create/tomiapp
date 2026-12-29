@@ -26,18 +26,18 @@ class ChatPalette {
   Color get surface => dark ? TomiColors.surface : Colors.white;
   Color get raised => dark ? TomiColors.raised : const Color(0xFFEDF0F4);
   Color get outgoing =>
-      dark ? const Color(0xFF14344D) : const Color(0xFFD8E8FF);
+      dark ? TomiColors.outgoing : const Color(0xFFD8E8FF);
   Color get outgoingBorder =>
-      dark ? const Color(0xFF235275) : const Color(0xFFBBD7FF);
+      dark ? const Color(0xFF4B3D22) : const Color(0xFFBBD7FF);
   Color get incoming => dark ? TomiColors.surface : Colors.white;
   Color get incomingBorder =>
-      dark ? TomiColors.border.withValues(alpha: .72) : const Color(0xFFE3E8F0);
+      dark ? TomiColors.border.withValues(alpha: .65) : const Color(0xFFE3E8F0);
   Color get text => dark ? TomiColors.text : const Color(0xFF17212D);
   Color get muted => dark ? TomiColors.muted : const Color(0xFF74808F);
   Color get line => dark ? TomiColors.border : const Color(0xFFE8ECF1);
   Color get accent => TomiColors.accent;
   Color get linkOutgoing =>
-      dark ? const Color(0xFF7EE7FA) : const Color(0xFF0A66C2);
+      dark ? TomiColors.accentSoft : const Color(0xFF0A66C2);
   Color get linkIncoming =>
       dark ? TomiColors.accent : const Color(0xFF0A66C2);
 }

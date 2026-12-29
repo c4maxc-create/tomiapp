@@ -11,7 +11,7 @@ void main() {
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: Color(0xFF131C2E),
+      systemNavigationBarColor: Color(0xFF07080B),
       systemNavigationBarIconBrightness: Brightness.light,
     ),
   );
