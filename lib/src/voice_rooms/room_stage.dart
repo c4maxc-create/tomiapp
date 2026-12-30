@@ -200,8 +200,8 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
       return;
     }
     final actions = <String>[
-      if (c.manage) r.seatLocked(index) ? 'فتح المايك' : 'قفل المايك',
-      if (c.manage) r.seatMuted(index) ? 'إلغاء كتم المقعد' : 'كتم الصوت',
+      if (c.manage) r.seatLocked(index) ? 'فتح قفل المقعد' : 'إغلاق المقعد (بدون إخفائه)',
+      if (c.manage) r.seatMuted(index) ? 'إلغاء كتم المقعد' : 'كتم المقعد',
       if (c.manage) 'الدعوة',
       if (c.manage && !c.isOwner && !r.seatLocked(index))
         'الانتقال إلى مقعد المايك هذا',
@@ -266,9 +266,9 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
       return;
     }
     final op = switch (choice) {
-      'فتح المايك' => 'unlock',
-      'قفل المايك' => 'lock',
-      'كتم الصوت' => 'mute',
+      'فتح قفل المقعد' || 'فتح المايك' => 'unlock',
+      'إغلاق المقعد (بدون إخفائه)' || 'قفل المايك' => 'lock',
+      'كتم المقعد' || 'كتم الصوت' => 'mute',
       _ => 'allow',
     };
     await c.action('seat-control', body: {'seat': index, 'operation': op});
@@ -402,6 +402,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                           child: _SpeakingMicBubbles(
                             key: Key('seat-speaking-bubbles-$index'),
                             tier: tier,
+                            frameRadius: frameSize / 2,
                           ),
                         ),
                       ),
@@ -750,23 +751,23 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
             builder: (context, box) {
               final enlarged = MediaQuery.textScalerOf(context).scale(14) > 20;
               final compact = box.maxWidth < 340;
-              final count = r.seatCount;
+              final count = r.visibleSeats;
               final dense = !enlarged && count > 12;
               final royalSize = enlarged
                   ? 60.0
                   : dense
-                  ? (compact ? 48.0 : 54.0)
+                  ? (compact ? 54.0 : 60.0)
                   : (compact ? 62.0 : 68.0);
               final vipSize = enlarged
                   ? 48.0
                   : dense
-                  ? (compact ? 38.0 : 43.0)
-                  : (compact ? 48.0 : 54.0);
+                  ? (compact ? 36.0 : 40.0)
+                  : (compact ? 46.0 : 52.0);
               final lowerSize = enlarged
                   ? 38.0
                   : dense
-                  ? (compact ? 28.0 : 32.0)
-                  : (compact ? 34.0 : 38.0);
+                  ? (compact ? 25.0 : 28.0)
+                  : (compact ? 32.0 : 35.0);
               final upperCount = math.min(count, 8);
               final lowerCount = math.max(0, count - 8);
 
@@ -793,99 +794,105 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                 upperRows.add([for (var i = start; i < end; i++) i]);
               }
 
-              final stageContent = Stack(
-                alignment: Alignment.topCenter,
-                children: [
-                  Container(
-                    margin: EdgeInsets.only(top: royalSize * (dense ? 0.44 : 0.5)),
-                    padding: EdgeInsets.fromLTRB(
-                      compact ? 5 : 8,
-                      royalSize * (dense ? 0.58 : 0.6) + (dense ? 18 : 16),
-                      compact ? 5 : 8,
-                      dense ? 7 : 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: p.isDark
-                          ? const Color(0xFF101521).withValues(alpha: .54)
-                          : p.surface.withValues(alpha: .66),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: p.isDark
-                            ? Colors.white.withValues(alpha: .18)
-                            : p.accent.withValues(alpha: .40),
-                        width: 1,
+              final stageContent = Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Stack(
+                  alignment: Alignment.topCenter,
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      margin: EdgeInsets.only(
+                        top: royalSize * (dense ? 0.46 : 0.50),
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(
-                            alpha: p.isDark ? .28 : .08,
-                          ),
-                          blurRadius: 14,
+                      padding: EdgeInsets.fromLTRB(
+                        compact ? 5 : 8,
+                        royalSize * (dense ? 0.62 : 0.62) + (dense ? 24 : 20),
+                        compact ? 5 : 8,
+                        dense ? 7 : 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: p.isDark
+                            ? const Color(0xFF101521).withValues(alpha: .54)
+                            : p.surface.withValues(alpha: .66),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: p.isDark
+                              ? Colors.white.withValues(alpha: .18)
+                              : p.accent.withValues(alpha: .40),
+                          width: 1,
                         ),
-                      ],
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (final rowIndices in upperRows)
-                          _vipSplitRow(
-                            r,
-                            rowIndices,
-                            seatSize: vipSize,
-                            compact: compact,
-                            dense: dense,
-                          ),
-                        if (lowerCount > 0) SizedBox(height: dense ? 2 : 5),
-                        for (final rowIndices in lowerRows)
-                          _lowerClusteredRow(
-                            r,
-                            rowIndices,
-                            seatSize: lowerSize,
-                            compact: compact,
-                            dense: dense,
-                          ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 0),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Flexible(
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxWidth: r.companionEnabled ? 128 : 164,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(
+                              alpha: p.isDark ? .28 : .08,
                             ),
-                            child: seat(
+                            blurRadius: 14,
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final rowIndices in upperRows)
+                            _vipSplitRow(
                               r,
-                              -1,
-                              special: true,
-                              tierOverride: _SeatTier.royal,
-                              avatarSize: royalSize,
+                              rowIndices,
+                              seatSize: vipSize,
+                              compact: compact,
+                              dense: dense,
                             ),
-                          ),
-                        ),
-                        if (r.companionEnabled) ...[
-                          SizedBox(width: compact ? 14 : 26),
+                          if (lowerCount > 0) SizedBox(height: dense ? 2 : 5),
+                          for (final rowIndices in lowerRows)
+                            _lowerClusteredRow(
+                              r,
+                              rowIndices,
+                              seatSize: lowerSize,
+                              compact: compact,
+                              dense: dense,
+                            ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 0),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Flexible(
                             child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 128),
+                              constraints: BoxConstraints(
+                                maxWidth: r.companionEnabled ? 132 : 164,
+                              ),
                               child: seat(
                                 r,
-                                -2,
+                                -1,
                                 special: true,
                                 tierOverride: _SeatTier.royal,
                                 avatarSize: royalSize,
                               ),
                             ),
                           ),
+                          if (r.companionEnabled) ...[
+                            SizedBox(width: compact ? 16 : 28),
+                            Flexible(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 132),
+                                child: seat(
+                                  r,
+                                  -2,
+                                  special: true,
+                                  tierOverride: _SeatTier.royal,
+                                  avatarSize: royalSize,
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               );
 
               if (maxGridHeight != null) {
@@ -2084,8 +2091,13 @@ class _SeatReactionBubble extends StatelessWidget {
 }
 
 class _SpeakingMicBubbles extends StatefulWidget {
-  const _SpeakingMicBubbles({super.key, required this.tier});
+  const _SpeakingMicBubbles({
+    super.key,
+    required this.tier,
+    required this.frameRadius,
+  });
   final _SeatTier tier;
+  final double frameRadius;
 
   @override
   State<_SpeakingMicBubbles> createState() => _SpeakingMicBubblesState();
@@ -2095,7 +2107,7 @@ class _SpeakingMicBubblesState extends State<_SpeakingMicBubbles>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1600),
+    duration: const Duration(milliseconds: 1700),
   )..repeat();
 
   @override
@@ -2111,6 +2123,7 @@ class _SpeakingMicBubblesState extends State<_SpeakingMicBubbles>
       painter: _SpeakingBubblesPainter(
         progress: _controller.value,
         royal: widget.tier == _SeatTier.royal,
+        frameRadius: widget.frameRadius,
       ),
     ),
   );
@@ -2120,65 +2133,37 @@ class _SpeakingBubblesPainter extends CustomPainter {
   const _SpeakingBubblesPainter({
     required this.progress,
     required this.royal,
+    required this.frameRadius,
   });
 
   final double progress;
   final bool royal;
+  final double frameRadius;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final frameRadius = (size.width - 14) / 2;
     final center = Offset(size.width / 2, size.height - frameRadius);
+    final spread = royal ? 9.5 : 7.5;
 
-    // 1. Three concentric golden soundwave arcs radiating from left & right sides (matching reference image).
-    for (var i = 0; i < 3; i++) {
-      final pulse = (progress + i * 0.22) % 1.0;
-      final r = frameRadius + 4.5 + i * 4.5 + pulse * 2.5;
-      final alpha = ((1.0 - i * 0.26) * (0.45 + 0.55 * math.sin(pulse * math.pi)))
-          .clamp(0.12, 0.92);
-      final arcPaint = Paint()
-        ..color = const Color(0xFFF3C653).withValues(alpha: alpha)
+    // Two clean, soft concentric golden ripple rings pulsing smoothly outward.
+    for (var i = 0; i < 2; i++) {
+      final t = (progress + i * 0.5) % 1.0;
+      final eased = Curves.easeOut.transform(t);
+      final radius = frameRadius + 1.5 + eased * spread;
+      final opacity = ((1.0 - t) * 0.58).clamp(0.0, 0.58);
+      final ringPaint = Paint()
+        ..color = const Color(0xFFF6D47A).withValues(alpha: opacity)
         ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = 2.1 - i * 0.4;
-      final arcRect = Rect.fromCircle(center: center, radius: r);
-      const span = 0.92;
-      // Right soundwave arc
-      canvas.drawArc(arcRect, -span / 2, span, false, arcPaint);
-      // Left soundwave arc
-      canvas.drawArc(arcRect, math.pi - span / 2, span, false, arcPaint);
-    }
-
-    // 2. Subtle expanding golden halo ring + luminous micro-bubbles.
-    final t = progress % 1.0;
-    final haloPaint = Paint()
-      ..color = const Color(0xFFF6D98E).withValues(alpha: (1.0 - t) * 0.48)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6;
-    canvas.drawCircle(center, frameRadius + 2.0 + t * 10.0, haloPaint);
-
-    const bubbleCount = 6;
-    for (var i = 0; i < bubbleCount; i++) {
-      final phase = (progress + i / bubbleCount) % 1.0;
-      final baseAngle = (i * 2 * math.pi / bubbleCount) - math.pi / 2;
-      final dist = frameRadius + 3.0 + phase * (royal ? 16.0 : 13.0);
-      final pos = Offset(
-        center.dx + math.cos(baseAngle) * dist,
-        center.dy + math.sin(baseAngle) * dist,
-      );
-      final bubbleRadius = (1.5 + (i % 2) * 0.65) * (1.0 - phase * 0.4);
-      final alpha = math.sin(phase * math.pi).clamp(0.0, 1.0) * 0.85;
-      canvas.drawCircle(
-        pos,
-        bubbleRadius,
-        Paint()..color = const Color(0xFFF6D98E).withValues(alpha: alpha),
-      );
+        ..strokeWidth = 1.7 - eased * 0.6;
+      canvas.drawCircle(center, radius, ringPaint);
     }
   }
 
   @override
   bool shouldRepaint(covariant _SpeakingBubblesPainter old) =>
-      old.progress != progress || old.royal != royal;
+      old.progress != progress ||
+      old.royal != royal ||
+      old.frameRadius != frameRadius;
 }
 
 class _RoomStars extends CustomPainter {

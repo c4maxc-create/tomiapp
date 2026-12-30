@@ -5,7 +5,20 @@ export const portableSchema=source=>source
  .replace(/kind IN\('uno','snakes'(?:,'jackaroo','camel')?\)/,"kind IN('uno','snakes','jackaroo','camel','wheel')")
  .replace(/CHECK\(seat_count BETWEEN 2 AND 8\)/,'CHECK(seat_count BETWEEN 2 AND 24)')
  .replace(/CHECK\(role IN \('owner','moderator','member'\)\)/,"CHECK(role IN ('owner','deputy','moderator','member'))")
- .replace(/CHECK\(seat BETWEEN -2 AND 7 AND seat<>-1\)/,'CHECK(seat BETWEEN -2 AND 23 AND seat<>-1)');
+ .replace(/CHECK\(seat BETWEEN -2 AND 7 AND seat<>-1\)/,'CHECK(seat BETWEEN -2 AND 23 AND seat<>-1)')+`
+CREATE TABLE IF NOT EXISTS tomi_room_seat_display (
+ room_id TEXT PRIMARY KEY REFERENCES tomi_voice_rooms(id) ON DELETE CASCADE,
+ visible_seats INTEGER NOT NULL CHECK(visible_seats BETWEEN 2 AND 24),
+ updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tomi_room_temp_kicks (
+ room_id TEXT NOT NULL REFERENCES tomi_voice_rooms(id) ON DELETE CASCADE,
+ user_id TEXT NOT NULL REFERENCES tomi_users(id) ON DELETE CASCADE,
+ kicked_by TEXT NOT NULL REFERENCES tomi_users(id) ON DELETE CASCADE,
+ expires_at TEXT NOT NULL,
+ PRIMARY KEY(room_id,user_id)
+);
+`;
 export function postgresSchema(source){
  return portableSchema(source).replace(/CREATE VIEW IF NOT EXISTS /g,'CREATE OR REPLACE VIEW ')+`
 DO $tomi_game_kinds$

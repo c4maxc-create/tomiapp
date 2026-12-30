@@ -110,15 +110,27 @@ void main() {
       final stageCtx = tester.element(find.byType(VoiceRoomPage));
       expect(Theme.of(stageCtx).brightness, Brightness.light);
 
-      // Verify 2 host seats + 22 guest seats = 24 total seats exist AND fit on
-      // screen WITHOUT scrolling (top host and last mic 22 both inside 915px).
-      expect(find.byKey(const ValueKey('room-seat--1')), findsOneWidget);
-      expect(find.byKey(const ValueKey('room-seat--2')), findsOneWidget);
-      expect(find.byKey(const ValueKey('room-seat-0')), findsOneWidget);
-      expect(find.byKey(const ValueKey('room-seat-7')), findsOneWidget);
-      expect(find.byKey(const ValueKey('room-seat-8')), findsOneWidget);
+      // Verify 2 host seats + 22 guest seats = 24 total seats exist, follow
+      // strict 3-tier sizing (hosts > 1-8 > 9-22), and fit on screen WITHOUT scrolling.
+      final hostSeat = find.byKey(const ValueKey('room-seat--1'));
+      final vipSeat = find.byKey(const ValueKey('room-seat-0'));
+      final lowerSeat = find.byKey(const ValueKey('room-seat-8'));
       final lastSeat = find.byKey(const ValueKey('room-seat-21'));
+      expect(hostSeat, findsOneWidget);
+      expect(find.byKey(const ValueKey('room-seat--2')), findsOneWidget);
+      expect(vipSeat, findsOneWidget);
+      expect(find.byKey(const ValueKey('room-seat-7')), findsOneWidget);
+      expect(lowerSeat, findsOneWidget);
       expect(lastSeat, findsOneWidget);
+      expect(tester.getTopLeft(hostSeat).dy, greaterThan(0));
+      expect(
+        tester.getSize(hostSeat).width,
+        greaterThan(tester.getSize(vipSeat).width),
+      );
+      expect(
+        tester.getSize(vipSeat).width,
+        greaterThan(tester.getSize(lowerSeat).width),
+      );
       final lastSeatBottom = tester.getBottomLeft(lastSeat).dy;
       expect(
         lastSeatBottom,
@@ -169,7 +181,8 @@ void main() {
       expect(phoenixSky, isNot(equals(royalSky)));
       expect(oceanSky, isNot(equals(royalSky)));
 
-      // Verify RoomSettingsPage also inherits Light Mode cleanly.
+      // Verify RoomSettingsPage single unified control selects Section 1 (1-8)
+      // and hides seats beyond 8 on VoiceRoomPage cleanly.
       await tester.pumpWidget(
         _themedApp(
           RoomSettingsPage(controller: c),
@@ -180,9 +193,38 @@ void main() {
       final settingsCtx = tester.element(find.byType(RoomSettingsPage));
       expect(Theme.of(settingsCtx).brightness, Brightness.light);
 
-      // Verify Room Levels Roadmap sheet inherits Light Mode cleanly.
-      showRoomLevelsRoadmapSheet(settingsCtx, c.active!);
+      final visibleSeatsRow = find.byKey(const Key('room-visible-seats-row'));
+      await tester.scrollUntilVisible(visibleSeatsRow, 150);
+      await tester.tap(visibleSeatsRow);
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('room-seat-section-sec1')));
+      await tester.pumpAndSettle();
+      expect(api.features['visibleSeats'], 8);
+
+      await tester.pumpWidget(
+        _themedApp(
+          VoiceRoomPage(controller: c),
+          light: true,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.byKey(const ValueKey('room-seat-7')), findsOneWidget);
+      expect(find.byKey(const ValueKey('room-seat-8')), findsNothing);
+
+      // Verify tapping an empty seat as staff exposes lock-without-hide & mute.
+      await tester.tap(find.byKey(const ValueKey('room-seat-7')));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.text('إغلاق المقعد (بدون إخفائه)'), findsOneWidget);
+      expect(find.text('كتم المقعد'), findsOneWidget);
+      Navigator.of(tester.element(find.text('كتم المقعد'))).pop();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      // Verify Room Levels Roadmap sheet inherits Light Mode cleanly.
+      showRoomLevelsRoadmapSheet(
+        tester.element(find.byType(VoiceRoomPage)),
+        c.active!,
+      );
+      await tester.pump(const Duration(milliseconds: 350));
       expect(find.textContaining('مستوى الغرفة'), findsWidgets);
       expect(tester.takeException(), isNull);
     },

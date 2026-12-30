@@ -491,3 +491,50 @@ test('Voice Rooms 2.1: daily room XP breakdown, red packet XP, levelRemaining, a
  assert.equal(snap.levelXp,95);
 });
 
+test('Voice Rooms 2.3: visible seat sections obey room level, seat lock vacates without hiding, and 10-minute temp-kick blocks rejoin',async t=>{
+ const api=await fixture(t);
+ const owner=await api.register('s23_owner'),dep=await api.register('s23_dep'),mod=await api.register('s23_mod'),mem=await api.register('s23_mem');
+ const r=await api.create(owner);
+ await api.act(owner,r,'join');await api.act(dep,r,'join');await api.act(mod,r,'join');await api.act(mem,r,'join');
+
+ // Level 1 has 4 unlocked seats: requesting 8 visibleSeats must fail with ROOM_LEVEL_REQUIRED.
+ assert.equal((await api.act(owner,r,'settings',{visibleSeats:8})).data.error.code,'ROOM_LEVEL_REQUIRED');
+
+ // Promote room to Level 10 (30,000,000 charisma -> 24 unlocked seats).
+ await api.db.query("INSERT INTO tomi_room_support(id,room_id,sender_id,recipient_id,request_id,gift_id,quantity,unit_price,total,created_at) VALUES(?,?,?,?,?,'rocket',1,150000000,150000000,?)",[randomUUID(),r.id,owner.user.id,mem.user.id,randomUUID(),new Date().toISOString()]);
+ await api.act(owner,r,'moderate',{targetId:dep.user.id,operation:'promote-deputy'});
+ await api.act(owner,r,'moderate',{targetId:mod.user.id,operation:'promote'});
+
+ // Seat member on seat 10, then narrow visibleSeats to Section 1 (8): member is lowered, seat 10 rejected, seat 7 works.
+ await api.act(mem,r,'request-mic');
+ assert.equal((await api.act(owner,r,'moderate',{targetId:mem.user.id,operation:'approve',seat:10})).status,200);
+ assert.equal((await api.act(owner,r,'settings',{visibleSeats:8})).status,200);
+ let snap=await api.get(owner,r);
+ assert.equal(snap.features.visibleSeats,8);
+ assert.equal(snap.members.find(m=>m.user.id===mem.user.id).seat,null);
+ assert.equal((await api.act(mod,r,'take-seat',{seat:10})).data.error.code,'ROOM_RESERVED_SEAT');
+ assert.equal((await api.act(mod,r,'take-seat',{seat:7})).status,200);
+
+ // Re-expanding to Section 2 (14) makes seat 10 available again.
+ assert.equal((await api.act(owner,r,'settings',{visibleSeats:14})).status,200);
+ assert.equal((await api.act(mod,r,'take-seat',{seat:10})).status,200);
+
+ // Locking an occupied seat vacates its occupant while keeping the seat locked (not hidden).
+ await api.act(mem,r,'request-mic');
+ assert.equal((await api.act(dep,r,'moderate',{targetId:mem.user.id,operation:'approve',seat:2})).status,200);
+ assert.equal((await api.act(dep,r,'seat-control',{seat:2,operation:'lock'})).status,200);
+ snap=await api.get(owner,r);
+ assert.equal(snap.members.find(m=>m.user.id===mem.user.id).seat,null);
+ assert.equal(snap.features.seats.find(s=>s.seat===2)?.locked,true);
+
+ // Moderator cannot temp-kick deputy (hierarchy enforced), but moderator CAN temp-kick regular member for 10 minutes.
+ assert.equal((await api.act(mod,r,'moderate',{targetId:dep.user.id,operation:'temp-kick'})).status,403);
+ assert.equal((await api.act(mod,r,'moderate',{targetId:mem.user.id,operation:'temp-kick'})).status,200);
+ const blockedRejoin=await api.act(mem,r,'join');
+ assert.equal(blockedRejoin.status,403);
+ assert.equal(blockedRejoin.data.error.code,'ROOM_TEMP_KICKED');
+
+ // Deputy lifting the restriction lets the member rejoin cleanly.
+ assert.equal((await api.act(dep,r,'administration',{targetId:mem.user.id,operation:'unban'})).status,200);
+ assert.equal((await api.act(mem,r,'join')).status,200);
+});

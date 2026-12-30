@@ -268,16 +268,21 @@ Future<void> _memberActions(
     'إرسال هدية',
     if (canMod && m.requestedAt != null) ...['قبول طلب المايك', 'رفض الطلب'],
     if (canMod && m.seat != null) ...[
-      if (room.seatMuted(m.seat!) == true) 'إلغاء كتم المقعد',
-      if (room.seatLocked(m.seat!) == true) 'فتح قفل المقعد',
+      'إنزال من المقعد فقط',
+      if (m.seat != -1)
+        room.seatMuted(m.seat!) ? 'إلغاء كتم المقعد' : 'كتم المقعد',
+      if (m.seat != -1)
+        room.seatLocked(m.seat!)
+            ? 'فتح قفل المقعد'
+            : 'إغلاق المقعد (بدون إخفائه)',
       m.micAllowed ? 'كتم المايك بالإدارة' : 'السماح بفتح المايك',
-      'إنزال إلى المستمعين',
     ],
     if (canMod && c.isOwner && room.advanced)
       m.role == 'deputy' ? 'إلغاء نائب الروم' : 'تعيين نائب روم',
     if (canMod && c.canManageModerators && room.advanced && m.role != 'deputy')
       m.role == 'moderator' ? 'إلغاء الإشراف' : 'تعيين مشرف',
-    if (canMod) 'إزالة من الغرفة',
+    if (canMod) 'طرد مؤقت 10 دقائق',
+    if (canMod) 'حظر من الغرفة',
   ];
   final choice = await _roomChoice(
     context,
@@ -302,13 +307,19 @@ Future<void> _memberActions(
       await _showRoomGifts(context, c, m.user.id);
     return;
   }
-  if (choice == 'إلغاء كتم المقعد' || choice == 'فتح قفل المقعد') {
+  if (choice == 'إلغاء كتم المقعد' ||
+      choice == 'كتم المقعد' ||
+      choice == 'فتح قفل المقعد' ||
+      choice == 'إغلاق المقعد (بدون إخفائه)') {
+    final op = switch (choice) {
+      'كتم المقعد' => 'mute',
+      'إلغاء كتم المقعد' => 'allow',
+      'إغلاق المقعد (بدون إخفائه)' => 'lock',
+      _ => 'unlock',
+    };
     await c.action(
       'seat-control',
-      body: {
-        'seat': m.seat,
-        'operation': choice == 'إلغاء كتم المقعد' ? 'allow' : 'unlock',
-      },
+      body: {'seat': m.seat, 'operation': op},
     );
     return;
   }
@@ -317,18 +328,40 @@ Future<void> _memberActions(
     'رفض الطلب' => 'reject',
     'كتم المايك بالإدارة' => 'mute',
     'السماح بفتح المايك' => 'allow-mic',
-    'إنزال إلى المستمعين' => 'lower',
+    'إنزال من المقعد فقط' || 'إنزال إلى المستمعين' => 'lower',
     'تعيين نائب روم' => 'promote-deputy',
     'إلغاء نائب الروم' => 'demote-deputy',
     'تعيين مشرف' => 'promote',
     'إلغاء الإشراف' => 'demote',
+    'طرد مؤقت 10 دقائق' => 'temp-kick',
     _ => 'kick',
   };
-  if (operation == 'kick') {
+  if (operation == 'temp-kick') {
     final yes = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text('إزالة ${m.user.displayName}؟'),
+        title: Text('طرد ${m.user.displayName} مؤقتًا (10 دقائق)؟'),
+        content: const Text(
+          'سيتم إخراجه من الغرفة ومنعه من الدخول لمدة 10 دقائق فقط ثم يعود بشكل طبيعي.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('رجوع'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('طرد 10 دقائق'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+  } else if (operation == 'kick') {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text('حظر ${m.user.displayName} من الغرفة؟'),
         content: const Text(
           'يبقى بالقائمة السوداء إلى أن تسمح الإدارة له بالرجوع.',
         ),
@@ -339,7 +372,7 @@ Future<void> _memberActions(
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('إزالة'),
+            child: const Text('حظر'),
           ),
         ],
       ),
@@ -2645,6 +2678,216 @@ class _RoomSettingsPageState extends State<RoomSettingsPage> {
     ),
   );
 
+  String _seatSectionSummary(VoiceRoom r) {
+    final v = r.visibleSeats;
+    if (v <= 8) return 'القسم 1 (1 – $v)';
+    if (v <= 14) return 'حتى القسم 2 (1 – $v)';
+    if (v <= 20) return 'حتى القسم 3 (1 – $v)';
+    return 'كل الأقسام (الكل $v مقعد)';
+  }
+
+  Future<void> chooseVisibleSeatSections(VoiceRoom r) async {
+    final maxSeats = r.seatCount;
+    final sections = <({
+      String id,
+      String title,
+      String range,
+      String desc,
+      int targetSeats,
+      int minLevel,
+      bool unlocked,
+    })>[
+      (
+        id: 'sec1',
+        title: 'القسم 1 • المقاعد الأساسية',
+        range: maxSeats < 8 ? '1 – $maxSeats' : '1 – 8',
+        desc: 'يُظهر المضيفين + مقاعد 1 إلى ${math.min(8, maxSeats)} ويُخفي باقي الأقسام',
+        targetSeats: math.min(8, maxSeats),
+        minLevel: 1,
+        unlocked: maxSeats >= 2,
+      ),
+      (
+        id: 'sec2',
+        title: 'القسم 2 • التوسيع المتوسط',
+        range: '9 – ${math.min(14, math.max(12, maxSeats))}',
+        desc: 'يُظهر القسم 1 + مقاعد 9 إلى ${math.min(14, maxSeats)} ويُخفي ما بعدها',
+        targetSeats: math.min(14, maxSeats),
+        minLevel: 6,
+        unlocked: maxSeats > 8,
+      ),
+      (
+        id: 'sec3',
+        title: 'القسم 3 • التوسيع الكبير',
+        range: '15 – ${math.min(20, math.max(18, maxSeats))}',
+        desc: 'يُظهر حتى مقعد ${math.min(20, maxSeats)} ويُخفي مقعدي 21 و 22',
+        targetSeats: math.min(20, maxSeats),
+        minLevel: 8,
+        unlocked: maxSeats > 14,
+      ),
+      (
+        id: 'sec4',
+        title: 'القسم 4 • السعة الكاملة',
+        range: '21 – 22 (الكل)',
+        desc: 'يُظهر كامل مقاعد المنصة المفتوحة ($maxSeats مقعد + المضيفان)',
+        targetSeats: maxSeats,
+        minLevel: 10,
+        unlocked: maxSeats > 20,
+      ),
+    ];
+    final current = r.visibleSeats;
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: TomiPalette.of(context).surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheet) {
+        final p = TomiPalette.of(sheet);
+        final goldBright = _goldBright(p);
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'تحديد أقسام المقاعد الظاهرة',
+                  style: TextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w900,
+                    color: goldBright,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'تحكّم بخيار واحد بالمقاعد الظاهرة في الروم حسب مستواه (المفتوح حاليًا: $maxSeats مقعد)، والمقاعد الأعلى تختفي تلقائيًا دون حذفها.',
+                  style: TextStyle(fontSize: 12, color: p.muted, height: 1.45),
+                ),
+                const SizedBox(height: 12),
+                for (final sec in sections)
+                  Builder(
+                    builder: (_) {
+                      final selected =
+                          sec.unlocked &&
+                          ((sec.id == 'sec1' && current <= 8) ||
+                              (sec.id == 'sec2' &&
+                                  current > 8 &&
+                                  current <= 14) ||
+                              (sec.id == 'sec3' &&
+                                  current > 14 &&
+                                  current <= 20) ||
+                              (sec.id == 'sec4' && current > 20));
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 9),
+                        child: InkWell(
+                          key: Key('room-seat-section-${sec.id}'),
+                          onTap: !sec.unlocked
+                              ? null
+                              : () => Navigator.pop(sheet, sec.targetSeats),
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? _gold.withValues(alpha: p.isDark ? .18 : .14)
+                                  : (p.isDark
+                                        ? const Color(0xFF131722)
+                                        : p.raised),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: selected
+                                    ? goldBright
+                                    : sec.unlocked
+                                    ? _gold.withValues(alpha: p.isDark ? .26 : .38)
+                                    : p.divider,
+                                width: selected ? 1.5 : 1,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: sec.unlocked
+                                        ? _gold.withValues(
+                                            alpha: selected ? .28 : .15,
+                                          )
+                                        : p.divider.withValues(alpha: .35),
+                                    borderRadius: BorderRadius.circular(11),
+                                  ),
+                                  child: Text(
+                                    sec.range,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: sec.unlocked ? goldBright : p.muted,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 11),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        sec.title,
+                                        style: TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: sec.unlocked ? p.text : p.muted,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        sec.unlocked
+                                            ? sec.desc
+                                            : 'يفتح تلقائيًا عند وصول الروم للمستوى ${sec.minLevel} 🔒',
+                                        style: TextStyle(
+                                          fontSize: 11.2,
+                                          color: p.muted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(
+                                  !sec.unlocked
+                                      ? Icons.lock_rounded
+                                      : selected
+                                      ? Icons.check_circle_rounded
+                                      : Icons.radio_button_unchecked_rounded,
+                                  color: !sec.unlocked
+                                      ? p.muted
+                                      : selected
+                                      ? goldBright
+                                      : p.muted,
+                                  size: 20,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (picked != null && mounted) {
+      await c.action('settings', body: {'visibleSeats': picked});
+    }
+  }
+
   Future<void> closeRoom() async {
     final yes = await showDialog<bool>(
       context: context,
@@ -3232,6 +3475,17 @@ class _RoomSettingsPageState extends State<RoomSettingsPage> {
                         leading: Icons.palette_outlined,
                       ),
                       Divider(color: p.divider, height: 1),
+                      KeyedSubtree(
+                        key: const Key('room-visible-seats-row'),
+                        child: row(
+                          p,
+                          'أقسام المقاعد الظاهرة',
+                          _seatSectionSummary(r),
+                          () => chooseVisibleSeatSections(r),
+                          leading: Icons.view_module_rounded,
+                        ),
+                      ),
+                      Divider(color: p.divider, height: 1),
                       row(
                         p,
                         'المقاعد المحمية',
@@ -3748,7 +4002,9 @@ String _auditLabel(String action) => switch (action) {
   'promote' => 'تعيين مشرف',
   'demote' => 'إلغاء الإشراف',
   'revoke-mod' => 'إلغاء إشراف عضو',
-  'kick' => 'إزالة عضو',
+  'kick' => 'حظر عضو',
+  'ban' => 'حظر عضو',
+  'temp-kick' => 'طرد مؤقت 10 دقائق',
   'unban' => 'السماح بالرجوع',
   'invite' => 'دعوة للمايك',
   _ => 'تحديث الغرفة',
@@ -3767,6 +4023,7 @@ String _auditDetail(String detail) {
     'password': 'كلمة المرور',
     'highQuality': 'جودة الصوت',
     'companionEnabled': 'مقعد جنب المالك',
+    'visibleSeats': 'أقسام المقاعد الظاهرة',
     'chatDisabled': 'الدردشة',
     'imagesDisabled': 'الصور',
   };

@@ -265,6 +265,11 @@ export function createVoiceRooms({database,provider,readJson,respond,limit,users
         const existing=await member(db,r,current,false);
         const previous=(await db.query('SELECT * FROM tomi_voice_members WHERE room_id=? AND user_id=?',[r.id,current.id])).rows[0];
         if(previous?.state==='kicked')fail(403,'ROOM_KICKED','أُزيل حسابك من هذه الغرفة.');
+        const tempKick=(await db.query('SELECT expires_at FROM tomi_room_temp_kicks WHERE room_id=? AND user_id=? AND expires_at>?',[r.id,current.id,stamp()])).rows[0];
+        if(tempKick){
+          const mins=Math.max(1,Math.ceil((Date.parse(tempKick.expires_at)-Date.now())/60000));
+          fail(403,'ROOM_TEMP_KICKED',`تم طردك مؤقتًا من هذه الغرفة؛ يمكنك الرجوع بعد ${mins} دقيقة.`);
+        }
         const presence=(await db.query('SELECT room_id FROM tomi_voice_presence WHERE user_id=?',[current.id])).rows[0];
         if(presence&&presence.room_id!==r.id)fail(409,'ROOM_BUSY','غادر غرفتك الحالية أولًا.');
         if((await db.query("SELECT 1 FROM tomi_lives WHERE user_id=? AND status='live'",[current.id])).rows.length)fail(409,'LIVE_BUSY','أنه البث قبل دخول الغرفة.');
@@ -321,7 +326,7 @@ export function createVoiceRooms({database,provider,readJson,respond,limit,users
         fields(d,[]);if(me.role!=='owner')fail(403,'ROOM_FORBIDDEN','إغلاق الغرفة للمالك فقط.');await closeRoom(db,r);
       }else if(action==='moderate'){
         fields(d,['targetId','operation','seat']);
-        if(!uuid(d.targetId)||!['approve','reject','lower','mute','allow-mic','promote','demote','promote-deputy','demote-deputy','kick'].includes(d.operation))fail(400,'VALIDATION','إجراء الإدارة غير صحيح.');
+        if(!uuid(d.targetId)||!['approve','reject','lower','mute','allow-mic','promote','demote','promote-deputy','demote-deputy','kick','ban','temp-kick'].includes(d.operation))fail(400,'VALIDATION','إجراء الإدارة غير صحيح.');
         if(!isRoomStaff(me.role))fail(403,'ROOM_FORBIDDEN','هذا الإجراء للإدارة فقط.');
         const target=(await db.query("SELECT * FROM tomi_voice_members WHERE room_id=? AND user_id=? AND state='active'",[r.id,d.targetId])).rows[0];
         if(!target)fail(404,'ROOM_MEMBER_NOT_FOUND','العضو غادر الغرفة.');
@@ -349,8 +354,13 @@ export function createVoiceRooms({database,provider,readJson,respond,limit,users
               await db.query("UPDATE tomi_voice_members SET role='member' WHERE room_id=? AND user_id=?",[r.id,target.user_id]);
             }
           }
-        }else if(d.operation==='kick')await remove(db,r,target,'kicked');
-        else if(d.operation==='approve'){
+        }else if(d.operation==='kick'||d.operation==='ban'){
+          await db.query('DELETE FROM tomi_room_temp_kicks WHERE room_id=? AND user_id=?',[r.id,target.user_id]);
+          await remove(db,r,target,'kicked');
+        }else if(d.operation==='temp-kick'){
+          await db.query('INSERT INTO tomi_room_temp_kicks(room_id,user_id,kicked_by,expires_at) VALUES(?,?,?,?) ON CONFLICT(room_id,user_id) DO UPDATE SET kicked_by=excluded.kicked_by,expires_at=excluded.expires_at',[r.id,target.user_id,current.id,stamp(10*60*1000)]);
+          await remove(db,r,target,'left');
+        }else if(d.operation==='approve'){
           if(!target.requested_at||target.seat!==null)fail(409,'ROOM_NO_REQUEST','لا يوجد طلب مايك لهذا العضو.');
           const seat=d.seat??await features.freeSeat(db,r),allowed=(await features.validateSeat(db,r,seat)).micAllowed;
           await db.query('UPDATE tomi_voice_members SET seat=?,mic_allowed=?,requested_at=NULL WHERE room_id=? AND user_id=?',[seat,allowed?1:0,r.id,target.user_id]);await job(db,r,target,allowed?1:0);

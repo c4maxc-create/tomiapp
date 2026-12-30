@@ -77,6 +77,11 @@ class VoiceRoom {
   String get ownerId => data['ownerId'] as String;
   int get capacity => (data['capacity'] as num?)?.toInt() ?? 30;
   int get seatCount => (data['seatCount'] as num).toInt();
+  int get visibleSeats {
+    final raw = (features['visibleSeats'] as num?)?.toInt();
+    if (raw == null) return seatCount;
+    return raw.clamp(2, seatCount);
+  }
   int get memberCount => (data['memberCount'] as num).toInt();
   int get revision => (data['revision'] as num).toInt();
   bool get closed => data['state'] != 'open';
