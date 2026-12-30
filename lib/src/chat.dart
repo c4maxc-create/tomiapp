@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
+import 'messaging/chat_widgets.dart';
 import 'messaging/tomi_notifications_bot_page.dart';
 import 'model.dart';
 import 'wallet/wallet_page.dart';
@@ -358,10 +360,199 @@ class _ChatPageState extends State<ChatPage> {
     input.clear();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && scroll.hasClients) {
-        scroll.animateTo(scroll.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 180), curve: Curves.easeOut);
+        scroll.animateTo(
+          scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+        );
       }
     });
+  }
+
+  Future<void> _chooseWallpaper() async {
+    var preview = widget.chat.wallpaper;
+    var useCustom = widget.chat.wallpaperImageBytes != null;
+    final chosen = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (sheetCtx, update) {
+          final p = TomiPalette.of(sheetCtx);
+          final previewImage =
+              useCustom && widget.chat.wallpaperImageBytes != null
+              ? MemoryImage(widget.chat.wallpaperImageBytes!)
+              : null;
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'خلفية المحادثة',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                      color: p.text,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: SizedBox(
+                      height: 140,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          ChatWallpaperBackdrop(
+                            presetIndex: preview,
+                            isDark: p.isDark,
+                            patternColor: p.text.withValues(
+                              alpha: p.isDark ? .04 : .05,
+                            ),
+                            imageProvider: previewImage,
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 7,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: p.isDark
+                                          ? TomiColors.outgoing
+                                          : const Color(0xFFF9EED4),
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(
+                                        color: p.isDark
+                                            ? const Color(0xFF4B3D22)
+                                            : const Color(0xFFDFC48B),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      'هلا، شلونك؟ ✨',
+                                      style: TextStyle(
+                                        color: p.text,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 7,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: p.surface,
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(color: p.border),
+                                    ),
+                                    child: Text(
+                                      'تمام، هاي معاينة الخلفية',
+                                      style: TextStyle(
+                                        color: p.text,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'الخلفيات المقترحة',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: p.accent,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final e in chatWallpaperPresets.asMap().entries)
+                        ChoiceChip(
+                          avatar: CircleAvatar(
+                            radius: 8,
+                            backgroundColor: e.value
+                                .colorsFor(p.isDark)
+                                .first,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: e.value.accent,
+                                  width: 1.4,
+                                ),
+                              ),
+                            ),
+                          ),
+                          label: Text(e.value.name),
+                          selected: !useCustom && preview == e.key,
+                          onSelected: (_) => update(() {
+                            useCustom = false;
+                            preview = e.key;
+                          }),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(sheetCtx, preview),
+                    child: const Text('حفظ الخلفية'),
+                  ),
+                  const SizedBox(height: 6),
+                  OutlinedButton.icon(
+                    onPressed: () => Navigator.pop(sheetCtx, -1),
+                    icon: const Icon(Icons.photo_library_outlined),
+                    label: const Text('صورة من الاستوديو'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (chosen == -1 && mounted) {
+      try {
+        final file = await ImagePicker().pickImage(
+          source: ImageSource.gallery,
+          maxWidth: 1600,
+          maxHeight: 2400,
+          imageQuality: 82,
+        );
+        if (file != null && mounted) {
+          final bytes = await file.readAsBytes();
+          widget.store.setChatWallpaperImage(widget.chat, bytes);
+        }
+      } catch (_) {}
+    } else if (chosen != null && mounted) {
+      widget.store.setChatWallpaper(widget.chat, chosen);
+    }
   }
 
   @override
@@ -394,6 +585,12 @@ class _ChatPageState extends State<ChatPage> {
           ),
           actions: [
             IconButton(
+              key: const Key('preview-chat-wallpaper'),
+              tooltip: 'خلفية المحادثة',
+              icon: Icon(Icons.wallpaper_rounded, color: p.accent),
+              onPressed: _chooseWallpaper,
+            ),
+            IconButton(
               tooltip: 'معاينة اتصال صوتي',
               icon: const Icon(Icons.call_outlined),
               onPressed: () => Navigator.push(
@@ -418,88 +615,107 @@ class _ChatPageState extends State<ChatPage> {
           ],
         ),
         body: SafeArea(
-          child: Column(
+          child: Stack(
             children: [
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: TinyLabel('معاينة محلية • الرسائل لا تُرسل إلى أشخاص'),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: ChatWallpaperBackdrop(
+                    presetIndex: widget.chat.wallpaper,
+                    isDark: p.isDark,
+                    patternColor: p.text.withValues(
+                      alpha: p.isDark ? .03 : .045,
+                    ),
+                    imageProvider: widget.chat.wallpaperImageBytes != null
+                        ? MemoryImage(widget.chat.wallpaperImageBytes!)
+                        : null,
+                  ),
+                ),
               ),
-              Expanded(
-                child: ListView.builder(
-                  controller: scroll,
-                  padding: const EdgeInsets.all(16),
-                  itemCount: widget.chat.messages.length,
-                  itemBuilder: (context, index) {
-                    final message = widget.chat.messages[index];
-                    return Align(
-                      alignment: message.mine
-                          ? Alignment.centerRight
-                          : Alignment.centerLeft,
-                      child: Container(
-                        constraints: BoxConstraints(
-                          maxWidth: MediaQuery.sizeOf(context).width * .78,
-                        ),
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.all(15),
-                        decoration: BoxDecoration(
-                          color: message.mine
-                              ? (p.isDark
-                                    ? TomiColors.outgoing
-                                    : const Color(0xFFF9EED4))
-                              : p.surface,
-                          border: Border.all(
-                            color: message.mine
-                                ? (p.isDark
-                                      ? const Color(0xFF4B3D22)
-                                      : const Color(0xFFDFC48B))
-                                : p.border,
+              Column(
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: TinyLabel('معاينة محلية • الرسائل لا تُرسل إلى أشخاص'),
+                  ),
+                  Expanded(
+                    child: ListView.builder(
+                      controller: scroll,
+                      padding: const EdgeInsets.all(16),
+                      itemCount: widget.chat.messages.length,
+                      itemBuilder: (context, index) {
+                        final message = widget.chat.messages[index];
+                        return Align(
+                          alignment: message.mine
+                              ? Alignment.centerRight
+                              : Alignment.centerLeft,
+                          child: Container(
+                            constraints: BoxConstraints(
+                              maxWidth: MediaQuery.sizeOf(context).width * .78,
+                            ),
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.all(15),
+                            decoration: BoxDecoration(
+                              color: message.mine
+                                  ? (p.isDark
+                                        ? TomiColors.outgoing
+                                        : const Color(0xFFF9EED4))
+                                  : p.surface.withValues(alpha: .94),
+                              border: Border.all(
+                                color: message.mine
+                                    ? (p.isDark
+                                          ? const Color(0xFF4B3D22)
+                                          : const Color(0xFFDFC48B))
+                                    : p.border,
+                              ),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              message.text,
+                              style: TextStyle(height: 1.6, color: p.text),
+                            ),
                           ),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          message.text,
-                          style: TextStyle(height: 1.6, color: p.text),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
-                child: Row(
-                  children: [
-                    IconButton(
-                      tooltip: 'الوسائط',
-                      icon: const Icon(Icons.add_circle_outline_rounded),
-                      onPressed: () => showInfo(
-                        context,
-                        'وسائط المحادثة',
-                        'الصور والفيديو والتسجيلات الصوتية تُضاف في مرحلة الوسائط.\nتقدر الآن تجرّب كتابة الرسائل ومظهر المحادثة.',
-                      ),
+                        );
+                      },
                     ),
-                    Expanded(
-                      child: TextField(
-                        key: const Key('message-input'),
-                        controller: input,
-                        minLines: 1,
-                        maxLines: 4,
-                        textInputAction: TextInputAction.send,
-                        onSubmitted: (_) => send(),
-                        decoration: const InputDecoration(
-                          hintText: 'اكتب رسالتك...',
+                  ),
+                  Container(
+                    color: p.surface.withValues(alpha: .94),
+                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          tooltip: 'الوسائط',
+                          icon: const Icon(Icons.add_circle_outline_rounded),
+                          onPressed: () => showInfo(
+                            context,
+                            'وسائط المحادثة',
+                            'الصور والفيديو والتسجيلات الصوتية تُضاف في مرحلة الوسائط.\nتقدر الآن تجرّب كتابة الرسائل ومظهر المحادثة.',
+                          ),
                         ),
-                      ),
+                        Expanded(
+                          child: TextField(
+                            key: const Key('message-input'),
+                            controller: input,
+                            minLines: 1,
+                            maxLines: 4,
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: (_) => send(),
+                            decoration: const InputDecoration(
+                              hintText: 'اكتب رسالتك...',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton.filled(
+                          key: const Key('send-message'),
+                          tooltip: 'إرسال',
+                          onPressed: send,
+                          icon: const Icon(Icons.send_rounded),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    IconButton.filled(
-                      key: const Key('send-message'),
-                      tooltip: 'إرسال',
-                      onPressed: send,
-                      icon: const Icon(Icons.send_rounded),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
           ),

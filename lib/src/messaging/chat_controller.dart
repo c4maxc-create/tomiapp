@@ -533,7 +533,7 @@ class ChatThreadController extends ChangeNotifier {
           await loadMedia(draftAttachment!);
         }
       }
-      wallpaper = ((d['wallpaper'] as num?)?.toInt() ?? 0).clamp(0, 5);
+      wallpaper = ((d['wallpaper'] as num?)?.toInt() ?? 0).clamp(0, 7);
       final wall = d['wallpaperImage'];
       if (wall is Map) {
         final bytes = await chats.accounts.draftStore.bytes(
@@ -752,7 +752,7 @@ class ChatThreadController extends ChangeNotifier {
   int wallpaper = 0;
   Future<void> setWallpaper(int value) async {
     await restored;
-    if (!current || value < 0 || value > 5) return;
+    if (!current || value < 0 || value > 7) return;
     wallpaper = value;
     wallpaperImage = null;
     notify();

@@ -1366,87 +1366,180 @@ class _PrivateChatPageState extends State<PrivateChatPage> with RouteAware {
 
   Future<void> chooseWallpaper() async {
     var preview = thread.wallpaper;
+    var useCustomPreview = thread.wallpaperImage != null;
     final chosen = await showModalBottomSheet<int>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
       builder: (context) => StatefulBuilder(
-        builder: (context, update) => SafeArea(
-          child: SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('معاينة خلفية المحادثة'),
-                  const SizedBox(height: 12),
-                  Container(
-                    constraints: const BoxConstraints(minHeight: 150),
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: [
-                        Theme.of(context).scaffoldBackgroundColor,
-                        const Color(0xff21172f),
-                        const Color(0xff102b3b),
-                        const Color(0xff142d25),
-                        const Color(0xff35202f),
-                        const Color(0xff17191d),
-                      ][preview],
-                      borderRadius: BorderRadius.circular(20),
+        builder: (context, update) {
+          final pal = ChatPalette.of(context);
+          final previewImage = useCustomPreview && thread.wallpaperImage != null
+              ? MemoryImage(thread.wallpaperImage!.bytes)
+              : null;
+          return SafeArea(
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'معاينة خلفية المحادثة',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        color: pal.text,
+                      ),
                     ),
-                    child: const Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                    const SizedBox(height: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: SizedBox(
+                        height: 156,
+                        width: double.infinity,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            ChatWallpaperBackdrop(
+                              presetIndex: preview,
+                              isDark: pal.dark,
+                              patternColor: pal.text.withValues(
+                                alpha: pal.dark ? .04 : .05,
+                              ),
+                              imageProvider: previewImage,
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 13,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: pal.outgoing,
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(
+                                          color: pal.outgoingBorder,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        'هلا، شلونك؟ ✨',
+                                        style: TextStyle(
+                                          color: pal.text,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 13,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: pal.incoming,
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(
+                                          color: pal.incomingBorder,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        'تمام، هاي معاينة الخلفية',
+                                        style: TextStyle(
+                                          color: pal.text,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'الخلفيات المقترحة',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: pal.accent,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
                       children: [
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: Chip(label: Text('هلا، شلونك؟')),
-                        ),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Chip(label: Text('تمام، هاي معاينة الخلفية')),
-                        ),
+                        for (final e in chatWallpaperPresets.asMap().entries)
+                          ChoiceChip(
+                            avatar: CircleAvatar(
+                              radius: 8,
+                              backgroundColor: e.value
+                                  .colorsFor(pal.dark)
+                                  .first,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: e.value.accent,
+                                    width: 1.5,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            label: Text(e.value.name),
+                            selected: !useCustomPreview && preview == e.key,
+                            onSelected: (_) => update(() {
+                              useCustomPreview = false;
+                              preview = e.key;
+                            }),
+                          ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 6,
-                    children: [
-                      for (final e in [
-                        'الافتراضية',
-                        'ليل بنفسجي',
-                        'محيط',
-                        'غابة',
-                        'وردي',
-                        'فحمي',
-                      ].asMap().entries)
-                        ChoiceChip(
-                          label: Text(e.value),
-                          selected: preview == e.key,
-                          onSelected: (_) => update(() => preview = e.key),
-                        ),
-                    ],
-                  ),
-                  const Text('محفوظة على جهازك لهذا الحساب فقط'),
-                  FilledButton(
-                    onPressed: () => Navigator.pop(context, preview),
-                    child: const Text('حفظ الخلفية'),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => Navigator.pop(context, -1),
-                    icon: const Icon(Icons.photo_library_outlined),
-                    label: const Text('صورة من الاستوديو'),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('إلغاء'),
-                  ),
-                ],
+                    const SizedBox(height: 10),
+                    Text(
+                      'محفوظة على جهازك لهذا الحساب فقط',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 11.5, color: pal.muted),
+                    ),
+                    const SizedBox(height: 10),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(context, preview),
+                      child: const Text('حفظ الخلفية'),
+                    ),
+                    const SizedBox(height: 6),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.pop(context, -1),
+                      icon: const Icon(Icons.photo_library_outlined),
+                      label: const Text('صورة من الاستوديو'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('إلغاء'),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
     if (chosen == -1 && mounted) {
@@ -3299,6 +3392,18 @@ class _PrivateChatPageState extends State<PrivateChatPage> with RouteAware {
                     ),
                   ),
                 ],
+                if (MediaQuery.sizeOf(context).width >= 360)
+                  IconButton(
+                    key: const Key('chat-wallpaper-quick'),
+                    tooltip: 'خلفية المحادثة',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: chooseWallpaper,
+                    icon: Icon(
+                      Icons.wallpaper_rounded,
+                      size: 20,
+                      color: p.accent,
+                    ),
+                  ),
                 PopupMenuButton<String>(
                   key: const Key('chat-thread-menu'),
                   tooltip: 'قائمة المحادثة',
@@ -3392,33 +3497,18 @@ class _PrivateChatPageState extends State<PrivateChatPage> with RouteAware {
                 children: [
                   Positioned.fill(
                     child: IgnorePointer(
-                      child: ColoredBox(
-                        color: [
-                          p.background,
-                          const Color(0xff21172f),
-                          const Color(0xff102b3b),
-                          const Color(0xff142d25),
-                          const Color(0xff35202f),
-                          const Color(0xff17191d),
-                        ][thread.wallpaper],
-                        child: CustomPaint(
-                          painter: ChatWallpaper(
-                            p.text.withValues(alpha: p.dark ? .025 : .035),
-                          ),
+                      child: ChatWallpaperBackdrop(
+                        presetIndex: thread.wallpaper,
+                        isDark: p.dark,
+                        patternColor: p.text.withValues(
+                          alpha: p.dark ? .03 : .045,
                         ),
+                        imageProvider: thread.wallpaperImage != null
+                            ? MemoryImage(thread.wallpaperImage!.bytes)
+                            : null,
                       ),
                     ),
                   ),
-                  if (thread.wallpaperImage != null)
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: Image.memory(
-                          thread.wallpaperImage!.bytes,
-                          fit: BoxFit.cover,
-                          gaplessPlayback: true,
-                        ),
-                      ),
-                    ),
                   Column(
                     children: [
                       if (thread.pinnedMessageId != null && h >= 360)

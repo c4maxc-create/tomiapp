@@ -404,6 +404,123 @@ class _StickerPainter extends CustomPainter {
   bool shouldRepaint(_StickerPainter old) => old.id != id;
 }
 
+class ChatWallpaperPreset {
+  const ChatWallpaperPreset({
+    required this.name,
+    required this.darkColors,
+    required this.lightColors,
+    required this.accent,
+  });
+
+  final String name;
+  final List<Color> darkColors;
+  final List<Color> lightColors;
+  final Color accent;
+
+  List<Color> colorsFor(bool isDark) => isDark ? darkColors : lightColors;
+}
+
+const chatWallpaperPresets = <ChatWallpaperPreset>[
+  ChatWallpaperPreset(
+    name: 'الافتراضية',
+    darkColors: [Color(0xFF0A0B0F), Color(0xFF10131B)],
+    lightColors: [Color(0xFFFAF7F2), Color(0xFFF3ECE0)],
+    accent: Color(0xFFE5BA63),
+  ),
+  ChatWallpaperPreset(
+    name: 'ليل بنفسجي',
+    darkColors: [Color(0xFF211338), Color(0xFF331B54), Color(0xFF140D24)],
+    lightColors: [Color(0xFFEDE0FC), Color(0xFFF5E9FC), Color(0xFFFAF4FF)],
+    accent: Color(0xFFA855F7),
+  ),
+  ChatWallpaperPreset(
+    name: 'محيط',
+    darkColors: [Color(0xFF0C2338), Color(0xFF13415E), Color(0xFF091A2B)],
+    lightColors: [Color(0xFFCDE7FC), Color(0xFFE2F2FE), Color(0xFFF3FAFF)],
+    accent: Color(0xFF38BDF8),
+  ),
+  ChatWallpaperPreset(
+    name: 'غابة',
+    darkColors: [Color(0xFF0C2B24), Color(0xFF154D40), Color(0xFF091E19)],
+    lightColors: [Color(0xFFC7EFE0), Color(0xFFE0F7EE), Color(0xFFF2FCF8)],
+    accent: Color(0xFF22C55E),
+  ),
+  ChatWallpaperPreset(
+    name: 'وردي',
+    darkColors: [Color(0xFF38192C), Color(0xFF56233E), Color(0xFF22111D)],
+    lightColors: [Color(0xFFFCD9E5), Color(0xFFFEEAF0), Color(0xFFFFF5F8)],
+    accent: Color(0xFFFF4D67),
+  ),
+  ChatWallpaperPreset(
+    name: 'فحمي',
+    darkColors: [Color(0xFF17191F), Color(0xFF232732), Color(0xFF111318)],
+    lightColors: [Color(0xFFE6E9F0), Color(0xFFF1F3F7), Color(0xFFF8F9FB)],
+    accent: Color(0xFF94A3B8),
+  ),
+  ChatWallpaperPreset(
+    name: 'ذهبي ملكي',
+    darkColors: [Color(0xFF2A200E), Color(0xFF473514), Color(0xFF15120C)],
+    lightColors: [Color(0xFFFAE5B4), Color(0xFFFDF0CE), Color(0xFFFFF9EA)],
+    accent: Color(0xFFE5BA63),
+  ),
+  ChatWallpaperPreset(
+    name: 'قهوة بغداد',
+    darkColors: [Color(0xFF261811), Color(0xFF432A1C), Color(0xFF16100D)],
+    lightColors: [Color(0xFFF0D9C2), Color(0xFFF7E9D9), Color(0xFFFDF6EE)],
+    accent: Color(0xFFD98A54),
+  ),
+];
+
+ChatWallpaperPreset chatWallpaperPreset(int index) =>
+    chatWallpaperPresets[index.clamp(0, chatWallpaperPresets.length - 1)];
+
+class ChatWallpaperBackdrop extends StatelessWidget {
+  const ChatWallpaperBackdrop({
+    super.key,
+    required this.presetIndex,
+    required this.isDark,
+    required this.patternColor,
+    this.imageProvider,
+  });
+
+  final int presetIndex;
+  final bool isDark;
+  final Color patternColor;
+  final ImageProvider<Object>? imageProvider;
+
+  @override
+  Widget build(BuildContext context) {
+    final preset = chatWallpaperPreset(presetIndex);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: preset.colorsFor(isDark),
+            ),
+          ),
+          child: CustomPaint(painter: ChatWallpaper(patternColor)),
+        ),
+        if (imageProvider != null) ...[
+          Image(
+            image: imageProvider!,
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+          ),
+          ColoredBox(
+            color: (isDark ? Colors.black : Colors.white).withValues(
+              alpha: isDark ? .26 : .14,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 class ChatWallpaper extends CustomPainter {
   ChatWallpaper(this.color);
   final Color color;

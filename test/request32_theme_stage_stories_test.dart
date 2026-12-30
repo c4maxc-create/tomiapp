@@ -110,13 +110,64 @@ void main() {
       final stageCtx = tester.element(find.byType(VoiceRoomPage));
       expect(Theme.of(stageCtx).brightness, Brightness.light);
 
-      // Verify 2 host seats + 22 guest seats = 24 total seats exist in the stage.
+      // Verify 2 host seats + 22 guest seats = 24 total seats exist AND fit on
+      // screen WITHOUT scrolling (top host and last mic 22 both inside 915px).
       expect(find.byKey(const ValueKey('room-seat--1')), findsOneWidget);
       expect(find.byKey(const ValueKey('room-seat--2')), findsOneWidget);
       expect(find.byKey(const ValueKey('room-seat-0')), findsOneWidget);
       expect(find.byKey(const ValueKey('room-seat-7')), findsOneWidget);
       expect(find.byKey(const ValueKey('room-seat-8')), findsOneWidget);
-      expect(find.byKey(const ValueKey('room-seat-21')), findsOneWidget);
+      final lastSeat = find.byKey(const ValueKey('room-seat-21'));
+      expect(lastSeat, findsOneWidget);
+      final lastSeatBottom = tester.getBottomLeft(lastSeat).dy;
+      expect(
+        lastSeatBottom,
+        lessThan(680),
+        reason: 'All 24 mics must be visible on screen without scrolling',
+      );
+
+      // Verify changing room background in Light Mode visibly changes the sky gradient.
+      List<Color> activeSkyColors() {
+        final container = tester.widget<Container>(
+          find
+              .descendant(
+                of: find.byType(VoiceRoomPage),
+                matching: find.byWidgetPredicate(
+                  (w) =>
+                      w is Container &&
+                      w.decoration is BoxDecoration &&
+                      (w.decoration! as BoxDecoration).gradient
+                          is LinearGradient,
+                ),
+              )
+              .first,
+        );
+        return ((container.decoration! as BoxDecoration).gradient!
+                as LinearGradient)
+            .colors;
+      }
+
+      api.features['background'] = 'ocean';
+      api.version++;
+      await c.tick();
+      await tester.pump(const Duration(milliseconds: 100));
+      final oceanSky = activeSkyColors();
+
+      api.features['background'] = 'company_phoenix';
+      api.version++;
+      await c.tick();
+      await tester.pump(const Duration(milliseconds: 100));
+      final phoenixSky = activeSkyColors();
+
+      api.features['background'] = 'company_royal';
+      api.version++;
+      await c.tick();
+      await tester.pump(const Duration(milliseconds: 100));
+      final royalSky = activeSkyColors();
+
+      expect(oceanSky, isNot(equals(phoenixSky)));
+      expect(phoenixSky, isNot(equals(royalSky)));
+      expect(oceanSky, isNot(equals(royalSky)));
 
       // Verify RoomSettingsPage also inherits Light Mode cleanly.
       await tester.pumpWidget(
@@ -138,7 +189,7 @@ void main() {
   );
 
   testWidgets(
-    'Private Chat, Call Preview, and Game Lobby all follow Light Mode cleanly',
+    'Private Chat wallpapers, Call Preview, and Game Lobby all follow Light Mode cleanly',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(390, 844);
@@ -166,6 +217,17 @@ void main() {
         Theme.of(tester.element(find.byType(ChatPage))).brightness,
         Brightness.light,
       );
+
+      // Open wallpaper picker, select curated 'ذهبي ملكي' (index 6) and save.
+      await tester.tap(find.byKey(const Key('preview-chat-wallpaper')));
+      await tester.pumpAndSettle();
+      expect(find.text('الخلفيات المقترحة'), findsOneWidget);
+      expect(find.text('صورة من الاستوديو'), findsOneWidget);
+      await tester.tap(find.text('ذهبي ملكي'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('حفظ الخلفية'));
+      await tester.pumpAndSettle();
+      expect(store.chats.first.wallpaper, 6);
 
       await tester.pumpWidget(
         _themedApp(

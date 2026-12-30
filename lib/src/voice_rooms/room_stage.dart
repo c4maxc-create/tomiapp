@@ -8,12 +8,32 @@ List<Color> _roomSkyFor(BuildContext context, VoiceRoom r) {
   final p = TomiPalette.of(context);
   if (p.isDark) return roomBackgroundSpec(r.background).colors;
   return switch (r.background) {
-    'aurora' => const [Color(0xFFF3F8FB), Color(0xFFE7F0F5), Color(0xFFFBF8F1)],
-    'diamond' => const [Color(0xFFF7F5FC), Color(0xFFEDE8F8), Color(0xFFFBF8F1)],
-    'royal' => const [Color(0xFFFFF8E8), Color(0xFFF4E6C4), Color(0xFFFBF8F1)],
-    'phoenix' => const [Color(0xFFFFF4EE), Color(0xFFF8E1D6), Color(0xFFFBF8F1)],
-    'rose' => const [Color(0xFFFFF3F6), Color(0xFFF7E1E8), Color(0xFFFBF8F1)],
-    _ => const [Color(0xFFFFFCF6), Color(0xFFF6EFE0), Color(0xFFEFE6D3)],
+    'ocean' => const [Color(0xFFC5E1FA), Color(0xFFE0F0FE), Color(0xFFF4F9FF)],
+    'dusk' => const [Color(0xFFE3C8FA), Color(0xFFF1D9EC), Color(0xFFFAF3FF)],
+    'forest' => const [Color(0xFFBEEBD8), Color(0xFFD9F5E8), Color(0xFFF2FBF7)],
+    'midnight' => const [Color(0xFFCAD5F7), Color(0xFFE0E7FA), Color(0xFFF3F6FF)],
+    'company_aurora' => const [
+      Color(0xFFB3ECEE),
+      Color(0xFFD2F5F1),
+      Color(0xFFECF4FF),
+    ],
+    'company_diamond' => const [
+      Color(0xFFC0D9FD),
+      Color(0xFFD8E6FE),
+      Color(0xFFEDE6FF),
+    ],
+    'company_royal' => const [
+      Color(0xFFF9E1A8),
+      Color(0xFFF4D38B),
+      Color(0xFFFFF7E3),
+    ],
+    'company_phoenix' => const [
+      Color(0xFFFBCAB6),
+      Color(0xFFF9DEC9),
+      Color(0xFFFFF2E8),
+    ],
+    'custom' => const [Color(0xFFEDE0F8), Color(0xFFF7ECF8), Color(0xFFFFFBF2)],
+    _ => const [Color(0xFFC5E1FA), Color(0xFFE0F0FE), Color(0xFFF4F9FF)],
   };
 }
 
@@ -363,15 +383,15 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
         borderRadius: BorderRadius.circular(frameSize / 2),
         child: Padding(
           padding: EdgeInsets.symmetric(
-            vertical: compact ? 2 : 3,
+            vertical: compact ? 1 : 2,
             horizontal: compact ? 1 : 2,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(
-                width: frameSize + 14,
-                height: frameSize + (special ? 15 : 6),
+                width: frameSize + (compact ? 10 : 14),
+                height: frameSize + (special ? 13 : (compact ? 2 : 4)),
                 child: Stack(
                   alignment: Alignment.bottomCenter,
                   clipBehavior: Clip.none,
@@ -613,11 +633,12 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
     List<int> indices, {
     required double seatSize,
     required bool compact,
+    bool dense = false,
   }) {
     final left = indices.take(2).toList();
     final right = indices.skip(2).take(2).toList();
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: EdgeInsets.only(top: dense ? 3 : 6),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -656,10 +677,11 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
     List<int> indices, {
     required double seatSize,
     required bool compact,
+    bool dense = false,
   }) {
     if (indices.length == 2) {
       return Padding(
-        padding: const EdgeInsets.only(top: 8),
+        padding: EdgeInsets.only(top: dense ? 3 : 6),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -689,7 +711,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
       pairs.add(indices.sublist(i, math.min(i + 2, indices.length)));
     }
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: EdgeInsets.only(top: dense ? 3 : 6),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -728,22 +750,23 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
             builder: (context, box) {
               final enlarged = MediaQuery.textScalerOf(context).scale(14) > 20;
               final compact = box.maxWidth < 340;
-              final royalSize = enlarged
-                  ? 64.0
-                  : compact
-                  ? 68.0
-                  : 76.0;
-              final vipSize = enlarged
-                  ? 50.0
-                  : compact
-                  ? 52.0
-                  : 58.0;
-              final lowerSize = enlarged
-                  ? 40.0
-                  : compact
-                  ? 36.0
-                  : 42.0;
               final count = r.seatCount;
+              final dense = !enlarged && count > 12;
+              final royalSize = enlarged
+                  ? 60.0
+                  : dense
+                  ? (compact ? 48.0 : 54.0)
+                  : (compact ? 62.0 : 68.0);
+              final vipSize = enlarged
+                  ? 48.0
+                  : dense
+                  ? (compact ? 38.0 : 43.0)
+                  : (compact ? 48.0 : 54.0);
+              final lowerSize = enlarged
+                  ? 38.0
+                  : dense
+                  ? (compact ? 28.0 : 32.0)
+                  : (compact ? 34.0 : 38.0);
               final upperCount = math.min(count, 8);
               final lowerCount = math.max(0, count - 8);
 
@@ -774,30 +797,30 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                 alignment: Alignment.topCenter,
                 children: [
                   Container(
-                    margin: EdgeInsets.only(top: royalSize * 0.52),
+                    margin: EdgeInsets.only(top: royalSize * (dense ? 0.44 : 0.5)),
                     padding: EdgeInsets.fromLTRB(
-                      compact ? 6 : 10,
-                      royalSize * 0.58 + 16,
-                      compact ? 6 : 10,
-                      12,
+                      compact ? 5 : 8,
+                      royalSize * (dense ? 0.58 : 0.6) + (dense ? 18 : 16),
+                      compact ? 5 : 8,
+                      dense ? 7 : 10,
                     ),
                     decoration: BoxDecoration(
                       color: p.isDark
-                          ? const Color(0xFF101521).withValues(alpha: .68)
-                          : p.surface.withValues(alpha: .88),
-                      borderRadius: BorderRadius.circular(22),
+                          ? const Color(0xFF101521).withValues(alpha: .54)
+                          : p.surface.withValues(alpha: .66),
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: p.isDark
-                            ? Colors.white.withValues(alpha: .16)
-                            : p.accent.withValues(alpha: .34),
+                            ? Colors.white.withValues(alpha: .18)
+                            : p.accent.withValues(alpha: .40),
                         width: 1,
                       ),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(
-                            alpha: p.isDark ? .32 : .06,
+                            alpha: p.isDark ? .28 : .08,
                           ),
-                          blurRadius: 16,
+                          blurRadius: 14,
                         ),
                       ],
                     ),
@@ -810,14 +833,16 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                             rowIndices,
                             seatSize: vipSize,
                             compact: compact,
+                            dense: dense,
                           ),
-                        if (lowerCount > 0) const SizedBox(height: 6),
+                        if (lowerCount > 0) SizedBox(height: dense ? 2 : 5),
                         for (final rowIndices in lowerRows)
                           _lowerClusteredRow(
                             r,
                             rowIndices,
                             seatSize: lowerSize,
                             compact: compact,
+                            dense: dense,
                           ),
                       ],
                     ),
@@ -863,7 +888,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                 ],
               );
 
-              if (maxGridHeight != null && count > 8) {
+              if (maxGridHeight != null) {
                 return ConstrainedBox(
                   constraints: BoxConstraints(maxHeight: maxGridHeight),
                   child: SingleChildScrollView(child: stageContent),
@@ -874,25 +899,28 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
           ),
           if (r.announcement.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: 5),
               child: InkWell(
                 onTap: info,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(13),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
+                    horizontal: 10,
+                    vertical: 6,
                   ),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: p.isDark
                           ? [
-                              const Color(0xFF1A1E2A).withValues(alpha: .90),
-                              const Color(0xFF111520).withValues(alpha: .94),
+                              const Color(0xFF1A1E2A).withValues(alpha: .86),
+                              const Color(0xFF111520).withValues(alpha: .90),
                             ]
-                          : [p.heroStart, p.surface],
+                          : [
+                              p.heroStart.withValues(alpha: .88),
+                              p.surface.withValues(alpha: .90),
+                            ],
                     ),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(13),
                     border: Border.all(
                       color: p.accent.withValues(alpha: .52),
                       width: 1,
@@ -902,10 +930,10 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                     children: [
                       Icon(
                         Icons.campaign_rounded,
-                        size: 18,
+                        size: 16,
                         color: p.accentSoft,
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       Expanded(
                         child: Text.rich(
                           TextSpan(
@@ -920,15 +948,15 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                               TextSpan(text: r.announcement),
                             ],
                           ),
-                          maxLines: 2,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 11.5, color: p.text),
+                          style: TextStyle(fontSize: 11, color: p.text),
                         ),
                       ),
                       const SizedBox(width: 4),
                       Icon(
                         Icons.chevron_left_rounded,
-                        size: 18,
+                        size: 16,
                         color: p.accentSoft,
                       ),
                     ],
@@ -936,7 +964,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                 ),
               ),
             ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
         ],
       ),
     );
@@ -1802,7 +1830,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                                   ),
                                   Container(
                                     color: p.background.withValues(
-                                      alpha: p.isDark ? .54 : .72,
+                                      alpha: p.isDark ? .34 : .26,
                                     ),
                                   ),
                                 ],
@@ -1824,7 +1852,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                               Expanded(
                                 child: LayoutBuilder(
                                   builder: (context, box) {
-                                    if (box.maxHeight < 440 ||
+                                    if (box.maxHeight < 460 ||
                                         MediaQuery.textScalerOf(
                                               context,
                                             ).scale(14) >
@@ -1839,10 +1867,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                                       );
                                     return Column(
                                       children: [
-                                        stage(
-                                          r,
-                                          maxGridHeight: box.maxHeight * .58,
-                                        ),
+                                        stage(r),
                                         Expanded(child: events(r)),
                                       ],
                                     );

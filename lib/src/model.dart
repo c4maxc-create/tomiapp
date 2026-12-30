@@ -37,6 +37,8 @@ class DemoChat {
   final String username;
   final List<DemoMessage> messages;
   int unread;
+  int wallpaper = 0;
+  Uint8List? wallpaperImageBytes;
 }
 
 class DemoRoom {
@@ -156,6 +158,17 @@ class TomiStore extends ChangeNotifier {
     final clean = text.trim();
     if (clean.isEmpty) return;
     chat.messages.add(DemoMessage(clean, mine: true));
+    notifyListeners();
+  }
+
+  void setChatWallpaper(DemoChat chat, int index) {
+    chat.wallpaper = index.clamp(0, 7);
+    chat.wallpaperImageBytes = null;
+    notifyListeners();
+  }
+
+  void setChatWallpaperImage(DemoChat chat, Uint8List bytes) {
+    chat.wallpaperImageBytes = bytes;
     notifyListeners();
   }
 
