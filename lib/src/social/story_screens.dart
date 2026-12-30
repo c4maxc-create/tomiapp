@@ -69,9 +69,9 @@ class StoryAvatar extends StatelessWidget {
                 ),
                 child: Container(
                   padding: EdgeInsets.all(hasStory ? 3 : 2),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: socialBackground,
+                    color: TomiPalette.of(context).background,
                   ),
                   child: IdentityDecoration(
                     identity: UserIdentity({
@@ -111,11 +111,22 @@ class StoryAvatar extends StatelessWidget {
                     width: 24,
                     height: 24,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: TomiPalette.of(context).isDark
+                          ? Colors.white
+                          : TomiPalette.of(context).text,
                       shape: BoxShape.circle,
-                      border: Border.all(color: socialBackground, width: 2),
+                      border: Border.all(
+                        color: TomiPalette.of(context).background,
+                        width: 2,
+                      ),
                     ),
-                    child: const Icon(Icons.add, color: Colors.black, size: 17),
+                    child: Icon(
+                      Icons.add,
+                      color: TomiPalette.of(context).isDark
+                          ? Colors.black
+                          : Colors.white,
+                      size: 17,
+                    ),
                   ),
                 ),
               ),
@@ -148,6 +159,7 @@ Future<void> openProfilePicture(BuildContext context, AccountUser user) async {
         backgroundColor: Colors.black,
         appBar: AppBar(
           backgroundColor: Colors.black,
+          foregroundColor: Colors.white,
           title: Text(user.username, textDirection: TextDirection.ltr),
         ),
         body: Center(
@@ -263,7 +275,7 @@ Future<void> composeStory(
 class StoriesStrip extends StatelessWidget {
   const StoriesStrip({super.key, required this.accounts});
   final AccountController accounts;
-  static const labelStyle = TextStyle(fontSize: 11, color: Colors.white);
+  static const labelStyle = TextStyle(fontSize: 11);
 
   double stripHeight(BuildContext context, Iterable<String> labels) {
     var style = DefaultTextStyle.of(context).style.merge(labelStyle);
@@ -293,6 +305,7 @@ class StoriesStrip extends StatelessWidget {
     builder: (c, _) {
       final me = accounts.user;
       if (me == null) return const SizedBox.shrink();
+      final p = TomiPalette.of(c);
       return Column(
         children: [
           SizedBox(
@@ -319,7 +332,7 @@ class StoriesStrip extends StatelessWidget {
               onPressed: accounts.home.loadStories,
               child: const Text('تعذّر تحميل الستوريات • إعادة المحاولة'),
             ),
-          Divider(height: 1, color: Colors.white.withValues(alpha: .07)),
+          Divider(height: 1, color: p.divider),
         ],
       );
     },
@@ -331,6 +344,7 @@ class StoriesStrip extends StatelessWidget {
     String label, {
     bool own = false,
   }) {
+    final p = TomiPalette.of(c);
     final activeUnseen =
         accounts.home.hasStory(u.id) && accounts.home.unseen(u.id);
     return Padding(
@@ -361,15 +375,12 @@ class StoriesStrip extends StatelessWidget {
                             ? null
                             : TomiGradients.storyRing,
                         border: own && !activeUnseen
-                            ? Border.all(
-                                color: Colors.white.withValues(alpha: .18),
-                                width: 1.5,
-                              )
+                            ? Border.all(color: p.border, width: 1.5)
                             : null,
                       ),
                       child: Container(
-                        decoration: const BoxDecoration(
-                          color: TomiColors.background,
+                        decoration: BoxDecoration(
+                          color: p.background,
                           shape: BoxShape.circle,
                         ),
                         padding: const EdgeInsets.all(2.5),
@@ -386,17 +397,19 @@ class StoriesStrip extends StatelessWidget {
                             width: 22,
                             height: 22,
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: p.isDark ? Colors.white : p.text,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: TomiColors.background,
+                                color: p.background,
                                 width: 2,
                               ),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.add_rounded,
                               size: 14,
-                              color: Color(0xFF0A0B0E),
+                              color: p.isDark
+                                  ? const Color(0xFF0A0B0E)
+                                  : Colors.white,
                             ),
                           ),
                         ),
@@ -410,7 +423,7 @@ class StoriesStrip extends StatelessWidget {
                 key: ValueKey('story-label-${u.id}'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: labelStyle,
+                style: labelStyle.copyWith(color: p.text),
               ),
             ],
           ),

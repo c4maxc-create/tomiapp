@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'activities/activity_center_page.dart';
 import 'model.dart';
 import 'wallet/wallet_page.dart';
 import 'widgets.dart';
@@ -9,92 +10,101 @@ class HomeScreen extends StatelessWidget {
   final TomiStore store;
 
   @override
-  Widget build(BuildContext context) => TomiAmbientBackdrop(
-    child: Column(
-      children: [
-        TomiTopBar(
-          coins: store.coins,
-          onWalletTap: () => WalletPage.open(context),
-          onSearchTap: () =>
-              showInfo(context, 'البحث', 'البحث عن الأشخاص متاح بالنسخة المتصلة.'),
-          onNotificationsTap: () =>
-              showInfo(context, 'الإشعارات', 'أهلًا بيك في معاينة tomi ✨'),
-          actions: [
-            IconButton(
-              key: const Key('compose-post'),
-              tooltip: 'نشر نص',
-              visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-              onPressed: () => composeText(context, store),
-              icon: const Icon(
-                Icons.add_box_outlined,
-                color: Colors.white,
-                size: 23,
-              ),
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return TomiAmbientBackdrop(
+      child: Column(
+        children: [
+          TomiTopBar(
+            coins: store.coins,
+            onWalletTap: () => WalletPage.open(context),
+            onSearchTap: () => showInfo(
+              context,
+              'البحث',
+              'البحث عن الأشخاص متاح بالنسخة المتصلة.',
             ),
-          ],
-        ),
-        Expanded(
-          child: ListView(
-            key: const PageStorageKey('home-scroll'),
-            padding: const EdgeInsets.fromLTRB(0, 6, 0, 110),
-            children: [
-              SizedBox(
-                height: 108,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  children: [
-                    StoryCircle(
-                      name: 'قصتك',
-                      add: true,
-                      onTap: () => store.myStories.isEmpty
-                          ? composeText(context, store, story: true)
-                          : Navigator.push(
-                              context,
-                              MaterialPageRoute<void>(
-                                builder: (_) => StoryPage(
-                                  name: store.displayName,
-                                  text: store.myStories.first,
-                                  onAdd: () =>
-                                      composeText(context, store, story: true),
+            onNotificationsTap: () => ActivityCenterPage.open(context),
+            actions: [
+              IconButton(
+                key: const Key('compose-post'),
+                tooltip: 'نشر نص',
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                onPressed: () => composeText(context, store),
+                icon: Icon(
+                  Icons.add_box_outlined,
+                  color: p.text,
+                  size: 23,
+                ),
+              ),
+            ],
+          ),
+          Expanded(
+            child: ListView(
+              key: const PageStorageKey('home-scroll'),
+              padding: const EdgeInsets.fromLTRB(0, 6, 0, 110),
+              children: [
+                SizedBox(
+                  height: 108,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    children: [
+                      StoryCircle(
+                        name: 'قصتك',
+                        add: true,
+                        onTap: () => store.myStories.isEmpty
+                            ? composeText(context, store, story: true)
+                            : Navigator.push(
+                                context,
+                                MaterialPageRoute<void>(
+                                  builder: (_) => StoryPage(
+                                    name: store.displayName,
+                                    text: store.myStories.first,
+                                    onAdd: () => composeText(
+                                      context,
+                                      store,
+                                      story: true,
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
-                    ),
-                    for (final (name, isLive) in const [
-                      ('أحمد', true),
-                      ('نور', false),
-                      ('مريم', false),
-                      ('ياسر', false),
-                    ])
-                      StoryCircle(
-                        name: name,
-                        live: isLive,
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(
-                            builder: (_) => StoryPage(
-                              name: name,
-                              text: 'لحظة حلوة، وأصدقاء أجمل ✨\nمعاينة ستوري tomi',
+                      ),
+                      for (final (name, isLive) in const [
+                        ('أحمد', true),
+                        ('نور', false),
+                        ('مريم', false),
+                        ('ياسر', false),
+                      ])
+                        StoryCircle(
+                          name: name,
+                          live: isLive,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => StoryPage(
+                                name: name,
+                                text:
+                                    'لحظة حلوة، وأصدقاء أجمل ✨\nمعاينة ستوري tomi',
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              Divider(height: 1, color: Colors.white.withValues(alpha: .07)),
-              for (final post in store.posts) ...[
-                PostCard(store: store, post: post),
-                Divider(height: 1, color: Colors.white.withValues(alpha: .07)),
+                Divider(height: 1, color: p.divider),
+                for (final post in store.posts) ...[
+                  PostCard(store: store, post: post),
+                  Divider(height: 1, color: p.divider),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 class StoryCircle extends StatelessWidget {
@@ -111,114 +121,116 @@ class StoryCircle extends StatelessWidget {
   final bool live;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.only(end: 12),
-    child: SizedBox(
-      width: 70,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SizedBox(
-              width: 66,
-              height: 66,
-              child: Stack(
-                alignment: Alignment.center,
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    padding: const EdgeInsets.all(2.5),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: add ? null : TomiGradients.storyRing,
-                      border: add
-                          ? Border.all(
-                              color: Colors.white.withValues(alpha: .22),
-                              width: 1.5,
-                            )
-                          : null,
-                    ),
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        color: TomiColors.background,
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 12),
+      child: SizedBox(
+        width: 70,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: 66,
+                height: 66,
+                child: Stack(
+                  alignment: Alignment.center,
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      padding: const EdgeInsets.all(2.5),
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
+                        gradient: add ? null : TomiGradients.storyRing,
+                        border: add
+                            ? Border.all(color: p.border, width: 1.5)
+                            : null,
                       ),
-                      padding: const EdgeInsets.all(2),
-                      child: Avatar(name, size: 52),
-                    ),
-                  ),
-                  if (add)
-                    Positioned(
-                      bottom: 0,
-                      left: 0,
                       child: Container(
-                        width: 22,
-                        height: 22,
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: p.background,
                           shape: BoxShape.circle,
-                          border: Border.all(
-                            color: TomiColors.background,
-                            width: 2,
-                          ),
                         ),
-                        child: const Icon(
-                          Icons.add_rounded,
-                          color: Color(0xFF0A0B0E),
-                          size: 14,
-                        ),
+                        padding: const EdgeInsets.all(2),
+                        child: Avatar(name, size: 52),
                       ),
                     ),
-                  if (live)
-                    Positioned(
-                      bottom: -4,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 1.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: TomiColors.pink,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: TomiColors.background,
-                            width: 1.4,
+                    if (add)
+                      Positioned(
+                        bottom: 0,
+                        left: 0,
+                        child: Container(
+                          width: 22,
+                          height: 22,
+                          decoration: BoxDecoration(
+                            color: p.isDark ? Colors.white : p.text,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: p.background,
+                              width: 2,
+                            ),
                           ),
-                        ),
-                        child: const Text(
-                          'مباشر',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 8.5,
-                            fontWeight: FontWeight.w900,
-                            height: 1.1,
+                          child: Icon(
+                            Icons.add_rounded,
+                            color: p.isDark
+                                ? const Color(0xFF0A0B0E)
+                                : Colors.white,
+                            size: 14,
                           ),
                         ),
                       ),
-                    ),
-                ],
+                    if (live)
+                      Positioned(
+                        bottom: -4,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: TomiColors.pink,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: p.background,
+                              width: 1.4,
+                            ),
+                          ),
+                          child: const Text(
+                            'مباشر',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w900,
+                              height: 1.1,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 12,
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
+              const SizedBox(height: 8),
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: p.text,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class PostCard extends StatelessWidget {
@@ -227,190 +239,192 @@ class PostCard extends StatelessWidget {
   final DemoPost post;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Avatar(post.isMine ? store.displayName : post.name, size: 42),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          post.isMine ? store.displayName : post.name,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14.5,
-                            color: Colors.white,
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    final secondaryIcon = p.isDark ? const Color(0xFFD5DAE5) : p.text;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Avatar(post.isMine ? store.displayName : post.name, size: 42),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            post.isMine ? store.displayName : post.name,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14.5,
+                              color: p.text,
+                            ),
                           ),
                         ),
-                      ),
-                      if (post.verified) ...[
-                        const SizedBox(width: 4),
-                        const Icon(
-                          Icons.verified_rounded,
-                          size: 15,
-                          color: TomiColors.accent,
-                        ),
+                        if (post.verified) ...[
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.verified_rounded,
+                            size: 15,
+                            color: p.accent,
+                          ),
+                        ],
                       ],
+                    ),
+                    Text(
+                      'منذ ساعتين',
+                      style: TextStyle(color: p.muted, fontSize: 11.5),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.more_horiz_rounded, color: p.muted),
+            ],
+          ),
+          if (post.kind != 'text') ...[
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: InkWell(
+                onTap: () => showInfo(
+                  context,
+                  'معاينة الوسائط',
+                  'هذا تصميم بطاقة ${post.kind == 'video' ? 'فيديو' : 'صورة'}.\nنشر وتشغيل ملفات الصور والفيديو متاحان بالنسخة المتصلة.',
+                ),
+                child: LandscapeArt(video: post.kind == 'video'),
+              ),
+            ),
+          ] else ...[
+            const SizedBox(height: 10),
+            Text(
+              post.text,
+              style: TextStyle(height: 1.65, fontSize: 15.5, color: p.text),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              InkWell(
+                key: Key('like-${post.id}'),
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => store.toggleLike(post),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 4,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        post.liked
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        color: TomiColors.pink,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        formatTomiCompact(post.likes),
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(
+                          color: p.text,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ],
                   ),
-                  const Text(
-                    'منذ ساعتين',
-                    style: TextStyle(color: TomiColors.muted, fontSize: 11.5),
+                ),
+              ),
+              const SizedBox(width: 14),
+              InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => showComments(context, store, post),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 4,
                   ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        size: 20,
+                        color: secondaryIcon,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        '${post.comments.length}',
+                        style: TextStyle(
+                          color: p.text,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Icon(Icons.send_rounded, size: 20, color: secondaryIcon),
+              const Spacer(),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                tooltip: 'حفظ المنشور',
+                onPressed: () => store.toggleSave(post),
+                icon: Icon(
+                  post.saved
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_border_rounded,
+                  color: post.saved ? p.accent : secondaryIcon,
+                  size: 22,
+                ),
+              ),
+            ],
+          ),
+          if (post.kind != 'text') ...[
+            const SizedBox(height: 4),
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '${post.isMine ? store.displayName : post.name}  ',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      color: p.text,
+                    ),
+                  ),
+                  TextSpan(text: post.text),
                 ],
               ),
-            ),
-            const Icon(Icons.more_horiz_rounded, color: TomiColors.muted),
-          ],
-        ),
-        if (post.kind != 'text') ...[
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: InkWell(
-              onTap: () => showInfo(
-                context,
-                'معاينة الوسائط',
-                'هذا تصميم بطاقة ${post.kind == 'video' ? 'فيديو' : 'صورة'}.\nنشر وتشغيل ملفات الصور والفيديو متاحان بالنسخة المتصلة.',
-              ),
-              child: LandscapeArt(video: post.kind == 'video'),
-            ),
-          ),
-        ] else ...[
-          const SizedBox(height: 10),
-          Text(
-            post.text,
-            style: const TextStyle(
-              height: 1.65,
-              fontSize: 15.5,
-              color: Colors.white,
-            ),
-          ),
-        ],
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            InkWell(
-              key: Key('like-${post.id}'),
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => store.toggleLike(post),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      post.liked
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
-                      color: post.liked ? TomiColors.pink : TomiColors.pink,
-                      size: 22,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      formatTomiCompact(post.likes),
-                      textDirection: TextDirection.ltr,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 14),
-            InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => showComments(context, store, post),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.chat_bubble_outline_rounded,
-                      size: 20,
-                      color: Color(0xFFD5DAE5),
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      '${post.comments.length}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 14),
-            const Icon(
-              Icons.send_rounded,
-              size: 20,
-              color: Color(0xFFD5DAE5),
-            ),
-            const Spacer(),
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              tooltip: 'حفظ المنشور',
-              onPressed: () => store.toggleSave(post),
-              icon: Icon(
-                post.saved
-                    ? Icons.bookmark_rounded
-                    : Icons.bookmark_border_rounded,
-                color: post.saved ? TomiColors.accent : const Color(0xFFD5DAE5),
-                size: 22,
+              style: TextStyle(
+                height: 1.5,
+                color: p.isDark ? const Color(0xFFD5DAE5) : p.text,
+                fontSize: 13.5,
               ),
             ),
           ],
-        ),
-        if (post.kind != 'text') ...[
           const SizedBox(height: 4),
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: '${post.isMine ? store.displayName : post.name}  ',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                  ),
-                ),
-                TextSpan(text: post.text),
-              ],
-            ),
-            style: const TextStyle(
-              height: 1.5,
-              color: Color(0xFFD5DAE5),
-              fontSize: 13.5,
+          GestureDetector(
+            onTap: () => showComments(context, store, post),
+            child: Text(
+              'عرض جميع التعليقات (${post.comments.length})',
+              style: TextStyle(color: p.muted, fontSize: 12),
             ),
           ),
         ],
-        const SizedBox(height: 4),
-        GestureDetector(
-          onTap: () => showComments(context, store, post),
-          child: Text(
-            'عرض جميع التعليقات (${post.comments.length})',
-            style: const TextStyle(color: TomiColors.muted, fontSize: 12),
-          ),
-        ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 Future<void> composeText(BuildContext context, TomiStore store, {bool story = false}) {

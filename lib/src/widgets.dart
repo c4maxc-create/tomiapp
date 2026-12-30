@@ -37,22 +37,89 @@ class TomiCard extends StatelessWidget {
   final Color? borderColor;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: gradient == null ? TomiColors.surface : null,
-      gradient: gradient,
-      borderRadius: BorderRadius.circular(TomiRadius.card),
-      border: Border.all(
-        color: borderColor ?? TomiColors.border.withValues(alpha: .72),
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: gradient == null ? p.surface : null,
+        gradient: gradient,
+        borderRadius: BorderRadius.circular(TomiRadius.card),
+        border: Border.all(
+          color: borderColor ?? p.border.withValues(alpha: p.isDark ? .72 : .9),
+        ),
+        boxShadow: p.isDark
+            ? TomiShadows.card
+            : [
+                BoxShadow(
+                  color: const Color(0xFF9C7A3C).withValues(alpha: .08),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
       ),
-      boxShadow: TomiShadows.card,
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(padding: padding, child: child),
+      ),
+    );
+  }
+}
+
+/// Geometric concentric gold diamond emblem used for Official TOMI notifications and rooms.
+class TomiEmblemLogo extends StatelessWidget {
+  const TomiEmblemLogo({super.key, this.size = 44, this.roundedSquare = false});
+  final double size;
+  final bool roundedSquare;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: const Color(0xFF0E111A),
+      shape: roundedSquare ? BoxShape.rectangle : BoxShape.circle,
+      borderRadius: roundedSquare ? BorderRadius.circular(size * .28) : null,
+      border: Border.all(
+        color: TomiColors.accent.withValues(alpha: .58),
+        width: 1.3,
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: TomiColors.accent.withValues(alpha: .22),
+          blurRadius: 10,
+        ),
+      ],
     ),
-    clipBehavior: Clip.antiAlias,
-    child: Material(
-      type: MaterialType.transparency,
-      child: Padding(padding: padding, child: child),
-    ),
+    child: CustomPaint(painter: _TomiEmblemPainter()),
   );
+}
+
+class _TomiEmblemPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final r = size.width * .32;
+    final p = Paint()
+      ..color = TomiColors.accent
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (size.width * .055).clamp(1.6, 3.0)
+      ..strokeJoin = StrokeJoin.round;
+
+    Path diamond(double radius) => Path()
+      ..moveTo(c.dx, c.dy - radius)
+      ..lineTo(c.dx + radius, c.dy)
+      ..lineTo(c.dx, c.dy + radius)
+      ..lineTo(c.dx - radius, c.dy)
+      ..close();
+
+    canvas.drawPath(diamond(r), p);
+    canvas.drawPath(diamond(r * .56), p..color = TomiColors.accentSoft);
+    canvas.drawCircle(c, size.width * .05, Paint()..color = TomiColors.gold);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 String formatTomiCoins(int value) {
@@ -91,6 +158,7 @@ class TomiBrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
     final wordmark = Text(
       'tomi',
       textDirection: TextDirection.ltr,
@@ -99,37 +167,14 @@ class TomiBrandMark extends StatelessWidget {
         fontWeight: FontWeight.w900,
         letterSpacing: showEmblem ? -.8 : -.6,
         height: 1.0,
-        color: Colors.white,
+        color: p.text,
       ),
     );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (showEmblem) ...[
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              gradient: TomiGradients.brand,
-              boxShadow: TomiShadows.accentGlow,
-            ),
-            child: Center(
-              child: Container(
-                width: 54,
-                height: 54,
-                decoration: BoxDecoration(
-                  color: TomiColors.background.withValues(alpha: .9),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: const Icon(
-                  Icons.blur_on_rounded,
-                  color: TomiColors.accent,
-                  size: 32,
-                ),
-              ),
-            ),
-          ),
+          const TomiEmblemLogo(size: 64, roundedSquare: true),
           const SizedBox(height: 14),
           ShaderMask(
             shaderCallback: (bounds) =>
@@ -144,8 +189,8 @@ class TomiBrandMark extends StatelessWidget {
           Text(
             subtitle!,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: TomiColors.muted,
+            style: TextStyle(
+              color: p.muted,
               fontSize: 13.5,
               height: 1.5,
             ),
@@ -193,81 +238,84 @@ class TomiCoinPill extends StatelessWidget {
   final bool showCharge;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.transparent,
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(TomiRadius.pill),
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: showCharge ? 12 : 10,
-          vertical: showCharge ? 7 : 5,
-        ),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-            colors: [Color(0xFF2B2314), Color(0xFF17140E)],
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(TomiRadius.pill),
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: showCharge ? 12 : 10,
+            vertical: showCharge ? 7 : 5,
           ),
-          borderRadius: BorderRadius.circular(TomiRadius.pill),
-          border: Border.all(
-            color: TomiColors.accent.withValues(alpha: .42),
-            width: 1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: TomiColors.accent.withValues(alpha: .14),
-              blurRadius: 12,
-              offset: const Offset(0, 2),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [p.coinBgStart, p.coinBgEnd],
             ),
-          ],
-        ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (showCharge) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: TomiColors.accent.withValues(alpha: .16),
-                    borderRadius: BorderRadius.circular(TomiRadius.pill),
-                    border: Border.all(
-                      color: TomiColors.accent.withValues(alpha: .35),
-                    ),
-                  ),
-                  child: const Text(
-                    '+ شحن',
-                    style: TextStyle(
-                      color: TomiColors.accentSoft,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
-              Text(
-                formatTomiCoins(coins),
-                textDirection: TextDirection.ltr,
-                style: const TextStyle(
-                  color: TomiColors.accentSoft,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
-                ),
+            borderRadius: BorderRadius.circular(TomiRadius.pill),
+            border: Border.all(
+              color: p.accent.withValues(alpha: p.isDark ? .42 : .55),
+              width: 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: p.accent.withValues(alpha: .14),
+                blurRadius: 12,
+                offset: const Offset(0, 2),
               ),
-              const SizedBox(width: 6),
-              const TomiCoinIcon(size: 16),
             ],
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (showCharge) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: p.accent.withValues(alpha: .16),
+                      borderRadius: BorderRadius.circular(TomiRadius.pill),
+                      border: Border.all(
+                        color: p.accent.withValues(alpha: .35),
+                      ),
+                    ),
+                    child: Text(
+                      '+ شحن',
+                      style: TextStyle(
+                        color: p.accentSoft,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Text(
+                  formatTomiCoins(coins),
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(
+                    color: p.accentSoft,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                const TomiCoinIcon(size: 16),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class TomiTopBar extends StatelessWidget {
@@ -290,72 +338,77 @@ class TomiTopBar extends StatelessWidget {
   final bool showWallet;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-    child: Row(
-      children: [
-        const Expanded(
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: TomiBrandMark(fontSize: 24, showEmblem: false),
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+      child: Row(
+        children: [
+          const Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: TomiBrandMark(fontSize: 24, showEmblem: false),
+              ),
             ),
           ),
-        ),
-        if (showWallet)
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: TomiCoinPill(coins: coins, onTap: onWalletTap),
+          if (showWallet)
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: TomiCoinPill(coins: coins, onTap: onWalletTap),
+              ),
             ),
-          ),
-        ...actions,
-        if (onSearchTap != null)
-          IconButton(
-            tooltip: 'البحث',
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
-            onPressed: onSearchTap,
-            icon: const Icon(
-              Icons.search_rounded,
-              color: TomiColors.text,
-              size: 24,
+          ...actions,
+          if (onSearchTap != null)
+            IconButton(
+              tooltip: 'البحث',
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+              onPressed: onSearchTap,
+              icon: Icon(
+                Icons.search_rounded,
+                color: p.text,
+                size: 24,
+              ),
             ),
-          ),
-        if (onNotificationsTap != null)
-          IconButton(
-            tooltip: 'الإشعارات',
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
-            onPressed: onNotificationsTap,
-            icon: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const Icon(
-                  Icons.notifications_none_rounded,
-                  color: TomiColors.text,
-                  size: 24,
-                ),
-                if (hasNotificationDot)
-                  Positioned(
-                    top: 1,
-                    left: 1,
-                    child: Container(
-                      width: 7,
-                      height: 7,
-                      decoration: const BoxDecoration(
-                        color: TomiColors.gold,
-                        shape: BoxShape.circle,
+          if (onNotificationsTap != null)
+            IconButton(
+              key: const Key('topbar-activity-center'),
+              tooltip: 'مركز الأنشطة',
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+              onPressed: onNotificationsTap,
+              icon: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(
+                    Icons.event_available_rounded,
+                    color: p.gold,
+                    size: 24,
+                  ),
+                  if (hasNotificationDot)
+                    Positioned(
+                      top: -1,
+                      left: -1,
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: TomiColors.pink,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: p.background, width: 1.2),
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 class TomiFilterPill extends StatelessWidget {
@@ -374,69 +427,72 @@ class TomiFilterPill extends StatelessWidget {
   final IconData? icon;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.transparent,
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(TomiRadius.pill),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? Colors.white : const Color(0xFF15171F),
-          borderRadius: BorderRadius.circular(TomiRadius.pill),
-          border: Border.all(
-            color: selected
-                ? Colors.white
-                : Colors.white.withValues(alpha: .12),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(
-                icon,
-                size: 14,
-                color: selected ? TomiColors.background : TomiColors.accent,
-              ),
-              const SizedBox(width: 5),
-            ],
-            Text(
-              label,
-              style: TextStyle(
-                color: selected
-                    ? const Color(0xFF0A0B0E)
-                    : const Color(0xFFE2E6EE),
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-              ),
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(TomiRadius.pill),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? p.pillActiveBg : p.pillInactiveBg,
+            borderRadius: BorderRadius.circular(TomiRadius.pill),
+            border: Border.all(
+              color: selected
+                  ? p.pillActiveBg
+                  : (p.isDark
+                      ? Colors.white.withValues(alpha: .12)
+                      : p.border),
             ),
-            if (badgeCount != null && badgeCount! > 0) ...[
-              const SizedBox(width: 7),
-              Container(
-                constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
-                padding: const EdgeInsets.symmetric(horizontal: 5),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: TomiColors.accent,
-                  borderRadius: BorderRadius.circular(TomiRadius.pill),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(
+                  icon,
+                  size: 14,
+                  color: selected ? p.pillActiveFg : p.accent,
                 ),
-                child: Text(
-                  '$badgeCount',
-                  style: const TextStyle(
-                    color: Color(0xFF0A0B0E),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w900,
+                const SizedBox(width: 5),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  color: selected ? p.pillActiveFg : p.pillInactiveFg,
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
+              if (badgeCount != null && badgeCount! > 0) ...[
+                const SizedBox(width: 7),
+                Container(
+                  constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: TomiColors.accent,
+                    borderRadius: BorderRadius.circular(TomiRadius.pill),
+                  ),
+                  child: Text(
+                    '$badgeCount',
+                    style: const TextStyle(
+                      color: Color(0xFF0A0B0E),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class TomiSubTabItem {
@@ -458,66 +514,65 @@ class TomiSubTabBar extends StatelessWidget {
   final ValueChanged<String> onSelected;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      border: Border(
-        bottom: BorderSide(color: Colors.white.withValues(alpha: .06)),
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: p.divider),
+        ),
       ),
-    ),
-    child: Row(
-      children: [
-        for (final item in items)
-          Expanded(
-            child: InkWell(
-              key: item.key,
-              onTap: () => onSelected(item.id),
-              child: Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      item.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: item.id == activeId
-                            ? Colors.white
-                            : TomiColors.muted,
-                        fontSize: 15,
-                        fontWeight: item.id == activeId
-                            ? FontWeight.w800
-                            : FontWeight.w600,
+      child: Row(
+        children: [
+          for (final item in items)
+            Expanded(
+              child: InkWell(
+                key: item.key,
+                onTap: () => onSelected(item.id),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        item.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: item.id == activeId ? p.text : p.muted,
+                          fontSize: 15,
+                          fontWeight: item.id == activeId
+                              ? FontWeight.w800
+                              : FontWeight.w600,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      height: 2.5,
-                      width: item.id == activeId ? 68 : 0,
-                      decoration: BoxDecoration(
-                        gradient: TomiGradients.brand,
-                        borderRadius: BorderRadius.circular(2),
-                        boxShadow: item.id == activeId
-                            ? [
-                                BoxShadow(
-                                  color: TomiColors.accent.withValues(
-                                    alpha: .65,
+                      const SizedBox(height: 10),
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        height: 2.5,
+                        width: item.id == activeId ? 68 : 0,
+                        decoration: BoxDecoration(
+                          gradient: TomiGradients.brand,
+                          borderRadius: BorderRadius.circular(2),
+                          boxShadow: item.id == activeId
+                              ? [
+                                  BoxShadow(
+                                    color: p.accent.withValues(alpha: .55),
+                                    blurRadius: 8,
                                   ),
-                                  blurRadius: 8,
-                                ),
-                              ]
-                            : null,
+                                ]
+                              : null,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 class TomiAmbientBackdrop extends StatelessWidget {
@@ -525,34 +580,41 @@ class TomiAmbientBackdrop extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: TomiColors.background,
-    child: Stack(
-      children: [
-        Positioned(
-          top: -90,
-          right: -60,
-          child: IgnorePointer(
-            child: Container(
-              width: 280,
-              height: 220,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    TomiColors.accent.withValues(alpha: .14),
-                    TomiColors.accent.withValues(alpha: .04),
-                    Colors.transparent,
-                  ],
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return ColoredBox(
+      color: p.background,
+      child: Stack(
+        children: [
+          Positioned(
+            top: -90,
+            right: -60,
+            child: IgnorePointer(
+              child: Container(
+                width: 280,
+                height: 220,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      TomiColors.accent.withValues(
+                        alpha: p.isDark ? .14 : .18,
+                      ),
+                      TomiColors.accent.withValues(
+                        alpha: p.isDark ? .04 : .05,
+                      ),
+                      Colors.transparent,
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-        child,
-      ],
-    ),
-  );
+          child,
+        ],
+      ),
+    );
+  }
 }
 
 class Avatar extends StatelessWidget {

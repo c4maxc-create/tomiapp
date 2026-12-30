@@ -607,32 +607,40 @@ class _TomiAppState extends State<TomiApp> {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'TOMI',
-    navigatorKey: navigator,
-    navigatorObservers: [chatRouteObserver],
-    debugShowCheckedModeBanner: false,
-    locale: const Locale('ar'),
-    supportedLocales: const [Locale('ar'), Locale('en')],
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    builder: (context, child) => ColoredBox(
-      color: TomiColors.background,
-      child: SafeArea(
-        child: Builder(
-          builder: (safeContext) {
-            final media = MediaQuery.of(safeContext);
-            return MediaQuery(
-              data: media.copyWith(
-                textScaler: widget.textScaler ?? media.textScaler,
-              ),
-              child: roomOverlay(child!),
-            );
-          },
-        ),
-      ),
+  Widget build(BuildContext context) => ValueListenableBuilder<ThemeMode>(
+    valueListenable: TomiThemeController.instance,
+    builder: (context, mode, _) => MaterialApp(
+      title: 'TOMI',
+      navigatorKey: navigator,
+      navigatorObservers: [chatRouteObserver],
+      debugShowCheckedModeBanner: false,
+      locale: const Locale('ar'),
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: (context, child) {
+        final p = TomiPalette.of(context);
+        return ColoredBox(
+          color: p.background,
+          child: SafeArea(
+            child: Builder(
+              builder: (safeContext) {
+                final media = MediaQuery.of(safeContext);
+                return MediaQuery(
+                  data: media.copyWith(
+                    textScaler: widget.textScaler ?? media.textScaler,
+                  ),
+                  child: roomOverlay(child!),
+                );
+              },
+            ),
+          ),
+        );
+      },
+      theme: TomiTheme.light(),
+      darkTheme: TomiTheme.dark(),
+      themeMode: mode,
+      home: accountHome(),
     ),
-    theme: TomiTheme.dark(),
-    home: accountHome(),
   );
 }
 
@@ -884,43 +892,55 @@ class _TomiFloatingNavDock extends StatelessWidget {
           borderRadius: BorderRadius.circular(34),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Container(
-              height: 64,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1A1C23).withValues(alpha: .90),
-                borderRadius: BorderRadius.circular(34),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: .14),
-                  width: 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: .55),
-                    blurRadius: 28,
-                    offset: const Offset(0, 10),
+            child: Builder(
+              builder: (context) {
+                final p = TomiPalette.of(context);
+                return Container(
+                  height: 64,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 5,
                   ),
-                ],
-              ),
-              child: MediaQuery.withNoTextScaling(
-                child: Row(
-                  children: [
-                    for (var i = 0; i < items.length; i++)
-                      Expanded(
-                        child: _NavDockItem(
-                          key: items[i].key,
-                          label: items[i].label,
-                          icon: i == selectedIndex
-                              ? items[i].activeIcon
-                              : items[i].icon,
-                          selected: i == selectedIndex,
-                          badgeCount: i == 3 ? unreadChats : 0,
-                          onTap: () => onSelected(i),
-                        ),
+                  decoration: BoxDecoration(
+                    color: p.dockBackground,
+                    borderRadius: BorderRadius.circular(34),
+                    border: Border.all(
+                      color: p.isDark
+                          ? Colors.white.withValues(alpha: .14)
+                          : p.border,
+                      width: 1,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: p.isDark
+                            ? Colors.black.withValues(alpha: .55)
+                            : const Color(0xFF8C6B2F).withValues(alpha: .16),
+                        blurRadius: 28,
+                        offset: const Offset(0, 10),
                       ),
-                  ],
-                ),
-              ),
+                    ],
+                  ),
+                  child: MediaQuery.withNoTextScaling(
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < items.length; i++)
+                          Expanded(
+                            child: _NavDockItem(
+                              key: items[i].key,
+                              label: items[i].label,
+                              icon: i == selectedIndex
+                                  ? items[i].activeIcon
+                                  : items[i].icon,
+                              selected: i == selectedIndex,
+                              badgeCount: i == 3 ? unreadChats : 0,
+                              onTap: () => onSelected(i),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ),
@@ -945,93 +965,100 @@ class _NavDockItem extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.transparent,
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(26),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
-        height: double.infinity,
-        margin: const EdgeInsets.symmetric(horizontal: 2),
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-        decoration: BoxDecoration(
-          color: selected
-              ? const Color(0xFF343742).withValues(alpha: .94)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(26),
-          border: selected
-              ? Border.all(color: Colors.white.withValues(alpha: .10))
-              : null,
-        ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Icon(
-                    icon,
-                    size: 22,
-                    color: selected ? Colors.white : const Color(0xFF9EA3B0),
-                  ),
-                  if (badgeCount > 0)
-                    Positioned(
-                      top: -4,
-                      left: -6,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 1,
-                        ),
-                        constraints: const BoxConstraints(
-                          minWidth: 15,
-                          minHeight: 15,
-                        ),
-                        decoration: BoxDecoration(
-                          color: TomiColors.accent,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: const Color(0xFF1A1C23),
-                            width: 1.2,
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    final activeFg = p.isDark ? Colors.white : const Color(0xFFFAF7F2);
+    final idleFg = p.isDark ? const Color(0xFF9EA3B0) : p.muted;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(26),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          height: double.infinity,
+          margin: const EdgeInsets.symmetric(horizontal: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          decoration: BoxDecoration(
+            color: selected ? p.dockActive : Colors.transparent,
+            borderRadius: BorderRadius.circular(26),
+            border: selected
+                ? Border.all(
+                    color: p.isDark
+                        ? Colors.white.withValues(alpha: .10)
+                        : TomiColors.accent.withValues(alpha: .35),
+                  )
+                : null,
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Icon(
+                      icon,
+                      size: 22,
+                      color: selected ? activeFg : idleFg,
+                    ),
+                    if (badgeCount > 0)
+                      Positioned(
+                        top: -4,
+                        left: -6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 1,
                           ),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          badgeCount > 99 ? '99+' : '$badgeCount',
-                          style: const TextStyle(
-                            color: Color(0xFF07080B),
-                            fontSize: 8.5,
-                            fontWeight: FontWeight.w900,
-                            height: 1.0,
+                          constraints: const BoxConstraints(
+                            minWidth: 15,
+                            minHeight: 15,
+                          ),
+                          decoration: BoxDecoration(
+                            color: TomiColors.accent,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: p.dockBackground,
+                              width: 1.2,
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            badgeCount > 99 ? '99+' : '$badgeCount',
+                            style: const TextStyle(
+                              color: Color(0xFF07080B),
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w900,
+                              height: 1.0,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 3),
-              Text(
-                label,
-                maxLines: 1,
-                softWrap: false,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  height: 1.1,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  color: selected ? Colors.white : const Color(0xFF9EA3B0),
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    height: 1.1,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected ? activeFg : idleFg,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class SearchPage extends StatefulWidget {

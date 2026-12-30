@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'chat_link_text.dart';
 import 'chat_widgets.dart';
+import 'tomi_notifications_bot_page.dart';
 import 'chat_groups.dart';
 import 'giphy_picker.dart';
 
@@ -249,6 +250,7 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
                 onRefresh: chats.refresh,
                 child: CustomScrollView(
                   key: const PageStorageKey('chat-inbox-scroll'),
+                  cacheExtent: 600,
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
                     SliverToBoxAdapter(
@@ -264,9 +266,9 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
                               backgroundColor: TomiColors.accent,
                               textColor: TomiColors.background,
                               label: Text('${chats.shareRequestsCount}'),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.edit_note_rounded,
-                                color: Colors.white,
+                                color: p.text,
                                 size: 26,
                               ),
                             ),
@@ -315,110 +317,125 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
                       ),
                     ),
                     SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'المحادثات',
-                              style: TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.w900,
-                                color: Colors.white,
-                                height: 1.15,
-                              ),
+                      child: Builder(
+                        builder: (context) {
+                          final shortHeight =
+                              MediaQuery.sizeOf(context).height < 500;
+                          return Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              16,
+                              shortHeight ? 2 : 4,
+                              16,
+                              shortHeight ? 4 : 8,
                             ),
-                            const SizedBox(height: 12),
-                            TextField(
-                              key: const Key('chat-inbox-search'),
-                              controller: input,
-                              onChanged: (_) => setState(() {}),
-                              decoration: InputDecoration(
-                                hintText: 'بحث في المحادثات...',
-                                prefixIcon: const Icon(
-                                  Icons.search_rounded,
-                                  color: TomiColors.muted,
-                                ),
-                                filled: true,
-                                fillColor: const Color(0xFF15171F),
-                                suffixIcon: input.text.isEmpty
-                                    ? null
-                                    : IconButton(
-                                        tooltip: 'مسح البحث',
-                                        onPressed: () {
-                                          input.clear();
-                                          setState(() {});
-                                        },
-                                        icon: const Icon(
-                                          Icons.close_rounded,
-                                          size: 20,
-                                        ),
-                                      ),
-                                isDense: true,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(18),
-                                  borderSide: BorderSide(
-                                    color: Colors.white.withValues(alpha: .10),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'المحادثات',
+                                  style: TextStyle(
+                                    fontSize: shortHeight ? 20 : 28,
+                                    fontWeight: FontWeight.w900,
+                                    color: p.text,
+                                    height: 1.12,
                                   ),
                                 ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(18),
-                                  borderSide: BorderSide(
-                                    color: Colors.white.withValues(alpha: .10),
+                                SizedBox(height: shortHeight ? 6 : 12),
+                                TextField(
+                                  key: const Key('chat-inbox-search'),
+                                  controller: input,
+                                  onChanged: (_) => setState(() {}),
+                                  decoration: InputDecoration(
+                                    hintText: 'بحث في المحادثات...',
+                                    prefixIcon: Icon(
+                                      Icons.search_rounded,
+                                      color: p.muted,
+                                    ),
+                                    filled: true,
+                                    fillColor: p.raised,
+                                    suffixIcon: input.text.isEmpty
+                                        ? null
+                                        : IconButton(
+                                            tooltip: 'مسح البحث',
+                                            onPressed: () {
+                                              input.clear();
+                                              setState(() {});
+                                            },
+                                            icon: const Icon(
+                                              Icons.close_rounded,
+                                              size: 20,
+                                            ),
+                                          ),
+                                    isDense: true,
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(18),
+                                      borderSide: BorderSide(color: p.line),
+                                    ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(18),
+                                      borderSide: BorderSide(color: p.line),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: [
-                                  TomiFilterPill(
-                                    key: const ValueKey('chat-filter-all'),
-                                    label: 'الكل',
-                                    selected: filter == 'all',
-                                    onTap: () =>
-                                        setState(() => filter = 'all'),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  TomiFilterPill(
-                                    key: const ValueKey('chat-filter-unread'),
-                                    label: 'غير مقروءة',
-                                    badgeCount: unreadCountTotal > 0
-                                        ? unreadCountTotal
-                                        : null,
-                                    selected: filter == 'unread',
-                                    onTap: () =>
-                                        setState(() => filter = 'unread'),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  TomiFilterPill(
-                                    key: const ValueKey('chat-filter-groups'),
-                                    label: 'المجموعات',
-                                    selected: filter == 'groups',
-                                    onTap: () =>
-                                        setState(() => filter = 'groups'),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  TomiFilterPill(
-                                    key: const ValueKey('chat-filter-archived'),
-                                    label: 'الأرشيف',
-                                    selected: filter == 'archived',
-                                    onTap: () =>
-                                        setState(() => filter = 'archived'),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (onlinePeers.isNotEmpty) ...[
-                              const SizedBox(height: 16),
-                              SizedBox(
-                                height: 62 + MediaQuery.textScalerOf(context).scale(22),
-                                child: ListView.separated(
+                                SizedBox(height: shortHeight ? 6 : 12),
+                                SingleChildScrollView(
                                   scrollDirection: Axis.horizontal,
-                                  itemCount: onlinePeers.length,
+                                  child: Row(
+                                    children: [
+                                      TomiFilterPill(
+                                        key: const ValueKey('chat-filter-all'),
+                                        label: 'الكل',
+                                        selected: filter == 'all',
+                                        onTap: () =>
+                                            setState(() => filter = 'all'),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      TomiFilterPill(
+                                        key: const ValueKey(
+                                          'chat-filter-unread',
+                                        ),
+                                        label: 'غير مقروءة',
+                                        badgeCount: unreadCountTotal > 0
+                                            ? unreadCountTotal
+                                            : null,
+                                        selected: filter == 'unread',
+                                        onTap: () =>
+                                            setState(() => filter = 'unread'),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      TomiFilterPill(
+                                        key: const ValueKey(
+                                          'chat-filter-groups',
+                                        ),
+                                        label: 'المجموعات',
+                                        selected: filter == 'groups',
+                                        onTap: () =>
+                                            setState(() => filter = 'groups'),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      TomiFilterPill(
+                                        key: const ValueKey(
+                                          'chat-filter-archived',
+                                        ),
+                                        label: 'الأرشيف',
+                                        selected: filter == 'archived',
+                                        onTap: () =>
+                                            setState(() => filter = 'archived'),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (onlinePeers.isNotEmpty && !shortHeight) ...[
+                                  const SizedBox(height: 16),
+                                  SizedBox(
+                                    height:
+                                        62 +
+                                        MediaQuery.textScalerOf(
+                                          context,
+                                        ).scale(22),
+                                    child: ListView.separated(
+                                      scrollDirection: Axis.horizontal,
+                                      itemCount: onlinePeers.length,
                                   separatorBuilder: (_, _) =>
                                       const SizedBox(width: 14),
                                   itemBuilder: (_, idx) {
@@ -448,8 +465,7 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
                                                       ),
                                                       shape: BoxShape.circle,
                                                       border: Border.all(
-                                                        color: TomiColors
-                                                            .background,
+                                                        color: p.background,
                                                         width: 2,
                                                       ),
                                                     ),
@@ -462,8 +478,8 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
                                               c.peer.displayName,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                color: Colors.white,
+                                              style: TextStyle(
+                                                color: p.text,
                                                 fontSize: 11.5,
                                                 fontWeight: FontWeight.w600,
                                               ),
@@ -527,8 +543,23 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
                                   ),
                                 ),
                               ),
+                            if (filter == 'all' && q.isEmpty) ...[
+                              SizedBox(height: shortHeight ? 4 : 6),
+                              TomiBotPinnedRow(
+                                unreadCount:
+                                    widget.accounts.home.unreadCount > 0
+                                    ? widget.accounts.home.unreadCount
+                                    : 3,
+                                onTap: () => TomiNotificationsBotPage.open(
+                                  context,
+                                  accounts: widget.accounts,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
+                      );
+                        },
                       ),
                     ),
                     if (rows.isEmpty)
@@ -597,7 +628,7 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
                         separatorBuilder: (_, _) => Divider(
                           height: 1,
                           indent: 66,
-                          color: Colors.white.withValues(alpha: .07),
+                          color: p.line.withValues(alpha: .55),
                         ),
                         itemBuilder: (context, i) {
                           final c = rows[i],
@@ -668,8 +699,7 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
                                                   ),
                                                   shape: BoxShape.circle,
                                                   border: Border.all(
-                                                    color:
-                                                        TomiColors.background,
+                                                    color: p.background,
                                                     width: 2,
                                                   ),
                                                 ),
@@ -694,7 +724,7 @@ class _PrivateChatsScreenState extends State<PrivateChatsScreen> {
                                                       TextOverflow.ellipsis,
                                                   style: TextStyle(
                                                     fontSize: 15.5,
-                                                    color: Colors.white,
+                                                    color: p.text,
                                                     fontWeight: highlight
                                                         ? FontWeight.w900
                                                         : FontWeight.w700,

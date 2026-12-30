@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'messaging/tomi_notifications_bot_page.dart';
 import 'model.dart';
 import 'wallet/wallet_page.dart';
 import 'widgets.dart';
@@ -24,6 +25,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
     final q = search.text.trim().toLowerCase();
     final unreadTotal = widget.store.chats.fold<int>(
       0,
@@ -53,9 +55,9 @@ class _ChatsScreenState extends State<ChatsScreen> {
                   'محادثة جديدة',
                   'إنشاء المجموعات والبحث الحقيقي متاحان بالنسخة المتصلة.',
                 ),
-                icon: const Icon(
+                icon: Icon(
                   Icons.edit_note_rounded,
-                  color: Colors.white,
+                  color: p.text,
                   size: 26,
                 ),
               ),
@@ -66,12 +68,12 @@ class _ChatsScreenState extends State<ChatsScreen> {
               key: const PageStorageKey('chats-scroll'),
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
               children: [
-                const Text(
+                Text(
                   'المحادثات',
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.w900,
-                    color: Colors.white,
+                    color: p.text,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -80,27 +82,20 @@ class _ChatsScreenState extends State<ChatsScreen> {
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     hintText: 'بحث في المحادثات...',
-                    prefixIcon: const Icon(
-                      Icons.search_rounded,
-                      color: TomiColors.muted,
-                    ),
+                    prefixIcon: Icon(Icons.search_rounded, color: p.muted),
                     filled: true,
-                    fillColor: const Color(0xFF15171F),
+                    fillColor: p.raised,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 12,
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide(
-                        color: Colors.white.withValues(alpha: .10),
-                      ),
+                      borderSide: BorderSide(color: p.border),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(18),
-                      borderSide: BorderSide(
-                        color: Colors.white.withValues(alpha: .10),
-                      ),
+                      borderSide: BorderSide(color: p.border),
                     ),
                   ),
                 ),
@@ -162,7 +157,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                                         color: const Color(0xFF22C55E),
                                         shape: BoxShape.circle,
                                         border: Border.all(
-                                          color: TomiColors.background,
+                                          color: p.background,
                                           width: 2,
                                         ),
                                       ),
@@ -173,8 +168,8 @@ class _ChatsScreenState extends State<ChatsScreen> {
                               const SizedBox(height: 5),
                               Text(
                                 name,
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: p.text,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -186,6 +181,11 @@ class _ChatsScreenState extends State<ChatsScreen> {
                   ),
                 ),
                 const SizedBox(height: 6),
+                if (filter == 'all' && q.isEmpty)
+                  TomiBotPinnedRow(
+                    unreadCount: 3,
+                    onTap: () => TomiNotificationsBotPage.open(context),
+                  ),
                 for (var i = 0; i < rows.length; i++) ...[
                   Material(
                     color: Colors.transparent,
@@ -215,7 +215,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                                           shape: BoxShape.circle,
                                           gradient: TomiGradients.goldBadge,
                                           border: Border.all(
-                                            color: TomiColors.accent.withValues(
+                                            color: p.accent.withValues(
                                               alpha: .55,
                                             ),
                                           ),
@@ -237,7 +237,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                                         color: const Color(0xFF22C55E),
                                         shape: BoxShape.circle,
                                         border: Border.all(
-                                          color: TomiColors.background,
+                                          color: p.background,
                                           width: 2,
                                         ),
                                       ),
@@ -252,10 +252,10 @@ class _ChatsScreenState extends State<ChatsScreen> {
                                 children: [
                                   Text(
                                     rows[i].name,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 15.5,
                                       fontWeight: FontWeight.w800,
-                                      color: Colors.white,
+                                      color: p.text,
                                     ),
                                   ),
                                   const SizedBox(height: 3),
@@ -265,8 +265,8 @@ class _ChatsScreenState extends State<ChatsScreen> {
                                         : rows[i].messages.last.text,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: TomiColors.muted,
+                                    style: TextStyle(
+                                      color: p.muted,
                                       fontSize: 13,
                                     ),
                                   ),
@@ -282,8 +282,8 @@ class _ChatsScreenState extends State<ChatsScreen> {
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: rows[i].unread > 0
-                                        ? TomiColors.accentSoft
-                                        : TomiColors.muted,
+                                        ? p.accentSoft
+                                        : p.muted,
                                   ),
                                 ),
                                 const SizedBox(height: 6),
@@ -311,10 +311,10 @@ class _ChatsScreenState extends State<ChatsScreen> {
                                     ),
                                   )
                                 else
-                                  const Icon(
+                                  Icon(
                                     Icons.done_all_rounded,
                                     size: 16,
-                                    color: TomiColors.muted,
+                                    color: p.muted,
                                   ),
                               ],
                             ),
@@ -323,10 +323,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                       ),
                     ),
                   ),
-                  Divider(
-                    height: 1,
-                    color: Colors.white.withValues(alpha: .07),
-                  ),
+                  Divider(height: 1, color: p.divider),
                 ],
               ],
             ),

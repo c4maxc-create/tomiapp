@@ -261,6 +261,7 @@ class _LiveHubState extends State<LiveHub> {
 
   @override
   Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
     final minutes = (battleDurationSeconds ~/ 60).clamp(1, 10);
     final progress = minCharisma <= 0
         ? 1.0
@@ -272,27 +273,23 @@ class _LiveHubState extends State<LiveHub> {
       child: ListView(
         padding: EdgeInsets.fromLTRB(16, 14, 16, widget.embedded ? 110 : 28),
         children: [
-          // Glowing Obsidian & Gold "Start Live" Banner
+          // Glowing "Start Live" Banner
           Container(
             padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 begin: Alignment.topRight,
                 end: Alignment.bottomLeft,
-                colors: [
-                  Color(0xFF211B13),
-                  Color(0xFF14151B),
-                  Color(0xFF101116),
-                ],
+                colors: [p.heroStart, p.heroEnd],
               ),
               borderRadius: BorderRadius.circular(22),
               border: Border.all(
-                color: TomiColors.accent.withValues(alpha: .48),
+                color: p.accent.withValues(alpha: .48),
                 width: 1.1,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: TomiColors.accent.withValues(alpha: .14),
+                  color: p.accent.withValues(alpha: .14),
                   blurRadius: 22,
                   offset: const Offset(0, 6),
                 ),
@@ -331,14 +328,14 @@ class _LiveHubState extends State<LiveHub> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'ابدأ بث مباشر',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 16.5,
                               fontWeight: FontWeight.w900,
-                              color: Colors.white,
+                              color: p.text,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -346,8 +343,8 @@ class _LiveHubState extends State<LiveHub> {
                             'شارك لحظتك مباشرة • جولات PK • $minutes دقائق',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: TomiColors.muted,
+                            style: TextStyle(
+                              color: p.muted,
                               fontSize: 11.5,
                             ),
                           ),

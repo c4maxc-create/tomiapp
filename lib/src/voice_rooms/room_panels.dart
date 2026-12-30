@@ -1319,12 +1319,61 @@ class _RoomInfo extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Top Row: Square Room Logo (Right) + Settings & Share Circles (Left)
+                // Top Row: Square Room Logo (Right) + Purple Heart, Settings & Share Circles (Left)
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _RoomPicture(r: r, size: 68),
                     const Spacer(),
+                    InkWell(
+                      onTap: c.preferenceBusy.contains(r.id)
+                          ? null
+                          : () => c.setPreference(
+                              r,
+                              following: !r.following,
+                              favorite: !r.following ? true : r.favorite,
+                            ),
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: r.following
+                              ? const LinearGradient(
+                                  colors: [
+                                    Color(0xFFA855F7),
+                                    Color(0xFF7E22CE),
+                                  ],
+                                )
+                              : null,
+                          color: r.following
+                              ? null
+                              : const Color(0xFF281D38),
+                          border: Border.all(
+                            color: const Color(
+                              0xFFC084FC,
+                            ).withValues(alpha: .72),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(
+                                0xFFA855F7,
+                              ).withValues(alpha: .35),
+                              blurRadius: 10,
+                            ),
+                          ],
+                        ),
+                        child: Icon(
+                          r.following
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          size: 19,
+                          color: const Color(0xFFE9D5FF),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     if (c.canEditRoomBasic) ...[
                       _infoCircleBtn(
                         tooltip: 'إعدادات الغرفة',

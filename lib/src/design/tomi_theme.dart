@@ -309,5 +309,235 @@ class TomiTheme {
       ),
     );
   }
+
+  /// Warm Ivory & Champagne Gold light theme mirroring the obsidian layout.
+  static ThemeData light() {
+    const p = TomiPalette.light;
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: p.accent,
+          brightness: Brightness.light,
+          surface: p.surface,
+        ).copyWith(
+          primary: p.accent,
+          onPrimary: Colors.white,
+          secondary: p.gold,
+          onSecondary: Colors.white,
+          tertiary: const Color(0xFF7C3AED),
+          surface: p.surface,
+          surfaceContainerHighest: p.raised,
+          onSurface: p.text,
+          onSurfaceVariant: p.muted,
+          outline: p.border,
+          outlineVariant: p.border.withValues(alpha: .7),
+          error: TomiColors.pink,
+          onError: Colors.white,
+        );
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(TomiRadius.control),
+    );
+    final subtleBorder = p.border.withValues(alpha: .85);
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.light,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: p.background,
+      canvasColor: p.surface,
+      dividerColor: subtleBorder,
+      splashFactory: InkSparkle.splashFactory,
+      dividerTheme: DividerThemeData(
+        color: subtleBorder,
+        thickness: 1,
+        space: 1,
+      ),
+      cardTheme: CardThemeData(
+        color: p.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(TomiRadius.card),
+          side: BorderSide(color: subtleBorder),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(26),
+          side: BorderSide(color: subtleBorder),
+        ),
+        titleTextStyle: TextStyle(
+          color: p.text,
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+        ),
+        contentTextStyle: TextStyle(
+          color: p.muted,
+          fontSize: 14,
+          height: 1.65,
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: p.accent,
+        textColor: p.text,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(TomiRadius.control),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        titleTextStyle: TextStyle(
+          color: p.text,
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+        ),
+        subtitleTextStyle: TextStyle(
+          color: p.muted,
+          fontSize: 12.5,
+          height: 1.5,
+        ),
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: p.background,
+        foregroundColor: p.text,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          color: p.text,
+          fontSize: 19,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return Colors.white;
+          return p.muted;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return p.accent;
+          return p.raised;
+        }),
+        trackOutlineColor: WidgetStateProperty.all(subtleBorder),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
+        dragHandleColor: p.border,
+        dragHandleSize: const Size(42, 4),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(TomiRadius.sheet),
+          ),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: p.raised,
+        hintStyle: TextStyle(color: p.muted),
+        labelStyle: TextStyle(color: p.muted),
+        floatingLabelStyle: TextStyle(
+          color: p.accent,
+          fontWeight: FontWeight.w600,
+        ),
+        prefixIconColor: p.muted,
+        suffixIconColor: p.muted,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(TomiRadius.control),
+          borderSide: BorderSide(color: subtleBorder),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(TomiRadius.control),
+          borderSide: BorderSide(color: subtleBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(TomiRadius.control),
+          borderSide: BorderSide(color: p.accent, width: 1.5),
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: p.accent,
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: p.raised,
+          disabledForegroundColor: p.muted,
+          elevation: 0,
+          shape: shape,
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+          textStyle: const TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: 15,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: p.text,
+          backgroundColor: p.surface,
+          shape: shape,
+          minimumSize: const Size(48, 46),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          side: BorderSide(color: subtleBorder),
+          textStyle: const TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: p.accent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: p.text,
+        contentTextStyle: TextStyle(
+          color: p.background,
+          fontWeight: FontWeight.w600,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(TomiRadius.control),
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: p.accent,
+        linearTrackColor: p.raised,
+      ),
+    );
+  }
 }
+
+/// Global Light / Dark appearance controller shared by all screens.
+class TomiThemeController extends ValueNotifier<ThemeMode> {
+  TomiThemeController._() : super(ThemeMode.dark);
+  static final instance = TomiThemeController._();
+
+  bool get isDark => value == ThemeMode.dark;
+  void setDark(bool dark) {
+    final next = dark ? ThemeMode.dark : ThemeMode.light;
+    if (value != next) value = next;
+  }
+
+  void toggle() => setDark(!isDark);
+}
+
 

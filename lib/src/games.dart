@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'activities/activity_center_page.dart';
 import 'design/tomi_scene_art.dart';
 import 'model.dart';
 import 'wallet/wallet_page.dart';
@@ -103,8 +104,7 @@ class _GamesScreenState extends State<GamesScreen> {
               'البحث',
               'البحث عن الطاولات متاح بالنسخة المتصلة.',
             ),
-            onNotificationsTap: () =>
-                showInfo(context, 'الإشعارات', 'أهلًا بيك في معاينة tomi ✨'),
+            onNotificationsTap: () => ActivityCenterPage.open(context),
           ),
           Expanded(
             child: ListView(

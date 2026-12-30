@@ -22,24 +22,25 @@ class ChatPalette {
       ChatPalette(Theme.of(c).brightness == Brightness.dark);
   final bool dark;
   Color get background =>
-      dark ? TomiColors.background : const Color(0xFFF2F4F7);
-  Color get surface => dark ? TomiColors.surface : Colors.white;
-  Color get raised => dark ? TomiColors.raised : const Color(0xFFEDF0F4);
+      dark ? TomiColors.background : TomiPalette.light.background;
+  Color get surface => dark ? TomiColors.surface : TomiPalette.light.surface;
+  Color get raised => dark ? TomiColors.raised : TomiPalette.light.raised;
   Color get outgoing =>
-      dark ? TomiColors.outgoing : const Color(0xFFD8E8FF);
+      dark ? TomiColors.outgoing : const Color(0xFFF9EED4);
   Color get outgoingBorder =>
-      dark ? const Color(0xFF4B3D22) : const Color(0xFFBBD7FF);
-  Color get incoming => dark ? TomiColors.surface : Colors.white;
-  Color get incomingBorder =>
-      dark ? TomiColors.border.withValues(alpha: .65) : const Color(0xFFE3E8F0);
-  Color get text => dark ? TomiColors.text : const Color(0xFF17212D);
-  Color get muted => dark ? TomiColors.muted : const Color(0xFF74808F);
-  Color get line => dark ? TomiColors.border : const Color(0xFFE8ECF1);
-  Color get accent => TomiColors.accent;
+      dark ? const Color(0xFF4B3D22) : const Color(0xFFDFC48B);
+  Color get incoming => dark ? TomiColors.surface : TomiPalette.light.surface;
+  Color get incomingBorder => dark
+      ? TomiColors.border.withValues(alpha: .65)
+      : TomiPalette.light.border;
+  Color get text => dark ? TomiColors.text : TomiPalette.light.text;
+  Color get muted => dark ? TomiColors.muted : TomiPalette.light.muted;
+  Color get line => dark ? TomiColors.border : TomiPalette.light.border;
+  Color get accent => dark ? TomiColors.accent : TomiPalette.light.accent;
   Color get linkOutgoing =>
-      dark ? TomiColors.accentSoft : const Color(0xFF0A66C2);
+      dark ? TomiColors.accentSoft : const Color(0xFF8C5F12);
   Color get linkIncoming =>
-      dark ? TomiColors.accent : const Color(0xFF0A66C2);
+      dark ? TomiColors.accent : const Color(0xFF9C6D1A);
 }
 
 class ChatSurface extends StatelessWidget {

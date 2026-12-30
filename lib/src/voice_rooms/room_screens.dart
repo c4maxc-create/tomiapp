@@ -1,7 +1,7 @@
 import 'room_badges.dart';
 import '../design/tomi_scene_art.dart';
+import '../activities/activity_center_page.dart';
 import '../live/live_pages.dart';
-import '../social/activity_screen.dart';
 import '../wallet/wallet_page.dart' as wallet;
 import '../preferences/network_media_image.dart';
 import '../experience/send_invitation_page.dart';
@@ -197,10 +197,10 @@ class _VoiceRoomsScreenState extends State<VoiceRoomsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: TomiTheme.dark(),
-    child: Material(
-      color: TomiColors.background,
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return Material(
+      color: p.background,
       child: AnimatedBuilder(
         animation: controller,
         builder: (context, _) {
@@ -213,12 +213,7 @@ class _VoiceRoomsScreenState extends State<VoiceRoomsScreen> {
                   onWalletTap: () => wallet.WalletPage.open(context),
                   onSearchTap: () =>
                       setState(() => showIdSearch = !showIdSearch),
-                  onNotificationsTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => ActivityPage(accounts: widget.accounts),
-                    ),
-                  ),
+                  onNotificationsTap: () => ActivityCenterPage.open(context),
                   actions: [
                     IconButton(
                       tooltip: 'متجر الإطارات والدخول',
@@ -228,9 +223,9 @@ class _VoiceRoomsScreenState extends State<VoiceRoomsScreen> {
                         minHeight: 36,
                       ),
                       onPressed: () => _showRoomShop(context, controller),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.auto_awesome_outlined,
-                        color: TomiColors.gold,
+                        color: p.gold,
                         size: 21,
                       ),
                     ),
@@ -280,7 +275,7 @@ class _VoiceRoomsScreenState extends State<VoiceRoomsScreen> {
                                 ),
                                 const SizedBox(height: 12),
                               ],
-                              // Glowing Obsidian & Gold Create Room Banner
+                              // Glowing Create Room Banner
                               _createRoomBanner(context),
                               const SizedBox(height: 14),
                               // Horizontal Filter Pills
@@ -355,14 +350,12 @@ class _VoiceRoomsScreenState extends State<VoiceRoomsScreen> {
                                     horizontal: 12,
                                     vertical: 6,
                                   ),
-                                  borderColor: TomiColors.gold.withValues(
-                                    alpha: .45,
-                                  ),
+                                  borderColor: p.gold.withValues(alpha: .45),
                                   child: ListTile(
                                     contentPadding: EdgeInsets.zero,
-                                    leading: const Icon(
+                                    leading: Icon(
                                       Icons.pending_actions,
-                                      color: TomiColors.gold,
+                                      color: p.gold,
                                     ),
                                     title: const Text('طلب إنشاء محفوظ'),
                                     subtitle: const Text(
@@ -375,7 +368,9 @@ class _VoiceRoomsScreenState extends State<VoiceRoomsScreen> {
                               if (controller.loading)
                                 const Padding(
                                   padding: EdgeInsets.only(top: 10),
-                                  child: LinearProgressIndicator(minHeight: 2.5),
+                                  child: LinearProgressIndicator(
+                                    minHeight: 2.5,
+                                  ),
                                 ),
                               if (controller.error != null)
                                 AccountErrorMessage(controller.error!),
@@ -404,9 +399,9 @@ class _VoiceRoomsScreenState extends State<VoiceRoomsScreen> {
                                             Text(
                                               saved.value['title'] as String? ??
                                                   'غرفة محفوظة',
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontWeight: FontWeight.w700,
-                                                color: TomiColors.text,
+                                                color: p.text,
                                               ),
                                             ),
                                             const SizedBox(height: 4),
@@ -414,8 +409,8 @@ class _VoiceRoomsScreenState extends State<VoiceRoomsScreen> {
                                               kind == 'gift'
                                                   ? 'هدية محفوظة تنتظر التحقق'
                                                   : 'رسالة محفوظة تنتظر التحقق',
-                                              style: const TextStyle(
-                                                color: TomiColors.muted,
+                                              style: TextStyle(
+                                                color: p.muted,
                                                 fontSize: 12.5,
                                               ),
                                             ),
@@ -472,7 +467,6 @@ class _VoiceRoomsScreenState extends State<VoiceRoomsScreen> {
                                   controller.configured &&
                                   !controller.loading)
                                 TomiCard(
-                                  gradient: TomiGradients.subtleSurface,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 20,
                                     vertical: 34,
@@ -484,14 +478,14 @@ class _VoiceRoomsScreenState extends State<VoiceRoomsScreen> {
                                         height: 64,
                                         decoration: BoxDecoration(
                                           shape: BoxShape.circle,
-                                          color: TomiColors.accent.withValues(
+                                          color: p.accent.withValues(
                                             alpha: .14,
                                           ),
                                         ),
-                                        child: const Icon(
+                                        child: Icon(
                                           Icons.spatial_audio_off_rounded,
                                           size: 34,
-                                          color: TomiColors.accent,
+                                          color: p.accent,
                                         ),
                                       ),
                                       const SizedBox(height: 14),
@@ -500,9 +494,7 @@ class _VoiceRoomsScreenState extends State<VoiceRoomsScreen> {
                                             ? 'بعد ماكو غرف. افتح أول غرفة لأصدقائك!'
                                             : 'بعد ماكو غرف محفوظة بهالقائمة.',
                                         textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          color: TomiColors.muted,
-                                        ),
+                                        style: TextStyle(color: p.muted),
                                       ),
                                       const SizedBox(height: 12),
                                       FilledButton.icon(
@@ -563,113 +555,117 @@ class _VoiceRoomsScreenState extends State<VoiceRoomsScreen> {
           );
         },
       ),
-    ),
-  );
+    );
+  }
 
-  Widget _createRoomBanner(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        begin: Alignment.topRight,
-        end: Alignment.bottomLeft,
-        colors: [Color(0xFF211C13), Color(0xFF14151B), Color(0xFF101116)],
-      ),
-      borderRadius: BorderRadius.circular(22),
-      border: Border.all(
-        color: TomiColors.accent.withValues(alpha: .52),
-        width: 1.1,
-      ),
-      boxShadow: [
-        BoxShadow(
-          color: TomiColors.accent.withValues(alpha: .16),
-          blurRadius: 22,
-          offset: const Offset(0, 6),
+  Widget _createRoomBanner(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [p.heroStart, p.heroEnd],
         ),
-      ],
-    ),
-    child: Row(
-      children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: const RadialGradient(
-              colors: [Color(0xFF3E3018), Color(0xFF1B1710)],
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: p.accent.withValues(alpha: p.isDark ? .52 : .60),
+          width: 1.1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: p.accent.withValues(alpha: .16),
+            blurRadius: 22,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: p.accent.withValues(alpha: p.isDark ? .20 : .15),
+              border: Border.all(
+                color: p.accent.withValues(alpha: .70),
+                width: 1.4,
+              ),
             ),
-            border: Border.all(
-              color: TomiColors.accent.withValues(alpha: .70),
-              width: 1.4,
+            child: Icon(
+              Icons.mic_external_on_rounded,
+              color: p.accentSoft,
+              size: 24,
             ),
           ),
-          child: const Icon(
-            Icons.mic_external_on_rounded,
-            color: TomiColors.accentSoft,
-            size: 24,
-          ),
-        ),
-        const SizedBox(width: 12),
-        const Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'إنشاء روم جديد',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16.5,
-                  fontWeight: FontWeight.w900,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'إنشاء روم جديد',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: p.text,
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
-              ),
-              SizedBox(height: 2),
-              Text(
-                'افتح غرفتك الصوتية وادعُ أصدقائك',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: TomiColors.muted, fontSize: 11.5),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        Material(
-          color: Colors.transparent,
-          child: InkWell(
-            key: const Key('create-voice-room'),
-            borderRadius: BorderRadius.circular(TomiRadius.pill),
-            onTap: controller.busy || openingCreation ? null : create,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-              decoration: BoxDecoration(
-                gradient: TomiGradients.brand,
-                borderRadius: BorderRadius.circular(TomiRadius.pill),
-                boxShadow: TomiShadows.accentGlow,
-              ),
-              child: controller.busy
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: TomiColors.background,
-                      ),
-                    )
-                  : const Text(
-                      '+ إنشاء',
-                      style: TextStyle(
-                        color: Color(0xFF13100A),
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
+                const SizedBox(height: 2),
+                Text(
+                  'افتح غرفتك الصوتية وادعُ أصدقائك',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: p.muted, fontSize: 11.5),
+                ),
+              ],
             ),
           ),
-        ),
-      ],
-    ),
-  );
+          const SizedBox(width: 8),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: const Key('create-voice-room'),
+              borderRadius: BorderRadius.circular(TomiRadius.pill),
+              onTap: controller.busy || openingCreation ? null : create,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 15,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  gradient: TomiGradients.brand,
+                  borderRadius: BorderRadius.circular(TomiRadius.pill),
+                  boxShadow: TomiShadows.accentGlow,
+                ),
+                child: controller.busy
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: TomiColors.background,
+                        ),
+                      )
+                    : const Text(
+                        '+ إنشاء',
+                        style: TextStyle(
+                          color: Color(0xFF13100A),
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _roomCard(BuildContext context, VoiceRoom room, int index) {
     final scene = roomSceneFor(

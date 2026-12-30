@@ -6,8 +6,8 @@ import '../accounts/account_widgets.dart';
 import '../design/tomi_scene_art.dart';
 import '../identity/identity_models.dart';
 import '../identity/progress_cards.dart';
+import '../activities/activity_center_page.dart';
 import '../roulette/live_sheet.dart';
-import '../social/activity_screen.dart';
 import '../wallet/wallet_page.dart' as wallet;
 import '../widgets.dart';
 import 'game_controller.dart';
@@ -84,34 +84,39 @@ class _GameHubState extends State<GameHub> {
     String label,
     Color color, {
     VoidCallback? onTap,
-  }) => Material(
-    color: TomiColors.surface,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(TomiRadius.pill),
-      side: BorderSide(color: color.withValues(alpha: .35)),
-    ),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(TomiRadius.pill),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 15, color: color),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w800,
-                color: TomiColors.text,
-              ),
-            ),
-          ],
+  }) => Builder(
+    builder: (context) {
+      final p = TomiPalette.of(context);
+      return Material(
+        color: p.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(TomiRadius.pill),
+          side: BorderSide(color: color.withValues(alpha: .35)),
         ),
-      ),
-    ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(TomiRadius.pill),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 15, color: color),
+                const SizedBox(width: 5),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: p.text,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
   );
 
   Widget _gridCard({
@@ -417,12 +422,7 @@ class _GameHubState extends State<GameHub> {
                   builder: (_) => AccountSearchPage(accounts: widget.accounts),
                 ),
               ),
-              onNotificationsTap: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => ActivityPage(accounts: widget.accounts),
-                ),
-              ),
+              onNotificationsTap: () => ActivityCenterPage.open(context),
             ),
             Expanded(
               child: RefreshIndicator(

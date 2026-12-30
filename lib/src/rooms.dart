@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'activities/activity_center_page.dart';
 import 'design/tomi_scene_art.dart';
 import 'model.dart';
 import 'profile.dart';
@@ -68,8 +69,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
               'البحث',
               'البحث عن الغرف متاح بالنسخة المتصلة.',
             ),
-            onNotificationsTap: () =>
-                showInfo(context, 'الإشعارات', 'أهلًا بيك في معاينة tomi ✨'),
+            onNotificationsTap: () => ActivityCenterPage.open(context),
           ),
           TomiSubTabBar(
             activeId: subTab,
@@ -94,18 +94,19 @@ class _RoomsScreenState extends State<RoomsScreen> {
                       vertical: 15,
                     ),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
+                      gradient: LinearGradient(
                         begin: Alignment.topRight,
                         end: Alignment.bottomLeft,
                         colors: [
-                          Color(0xFF211C13),
-                          Color(0xFF14151B),
-                          Color(0xFF101116),
+                          TomiPalette.of(context).heroStart,
+                          TomiPalette.of(context).heroEnd,
                         ],
                       ),
                       borderRadius: BorderRadius.circular(22),
                       border: Border.all(
-                        color: TomiColors.accent.withValues(alpha: .52),
+                        color: TomiPalette.of(
+                          context,
+                        ).accent.withValues(alpha: .52),
                       ),
                     ),
                     child: Row(
@@ -115,25 +116,29 @@ class _RoomsScreenState extends State<RoomsScreen> {
                           height: 48,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: const Color(0xFF2B2214),
+                            color: TomiPalette.of(
+                              context,
+                            ).accent.withValues(alpha: .16),
                             border: Border.all(
-                              color: TomiColors.accent.withValues(alpha: .7),
+                              color: TomiPalette.of(
+                                context,
+                              ).accent.withValues(alpha: .7),
                             ),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.mic_external_on_rounded,
-                            color: TomiColors.accentSoft,
+                            color: TomiPalette.of(context).accentSoft,
                           ),
                         ),
                         const SizedBox(width: 12),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 'إنشاء روم جديد',
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  color: TomiPalette.of(context).text,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w900,
                                 ),
@@ -143,7 +148,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: TomiColors.muted,
+                                  color: TomiPalette.of(context).muted,
                                   fontSize: 11.5,
                                 ),
                               ),

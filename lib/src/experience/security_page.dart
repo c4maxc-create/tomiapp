@@ -77,14 +77,15 @@ class _SecurityProtectionPageState extends State<SecurityProtectionPage> {
 
   @override
   Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
     final enabled = status?['enabled'] == true;
     return Scaffold(
-      backgroundColor: TomiColors.background,
+      backgroundColor: p.background,
       appBar: AppBar(
-        backgroundColor: TomiColors.background,
-        title: const Text(
+        backgroundColor: p.background,
+        title: Text(
           'حماية الحساب',
-          style: TextStyle(fontWeight: FontWeight.w900),
+          style: TextStyle(fontWeight: FontWeight.w900, color: p.text),
         ),
       ),
       body: TomiAmbientBackdrop(
@@ -94,14 +95,14 @@ class _SecurityProtectionPageState extends State<SecurityProtectionPage> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
+                gradient: LinearGradient(
                   begin: Alignment.topRight,
                   end: Alignment.bottomLeft,
-                  colors: [Color(0xFF231D12), Color(0xFF11131A)],
+                  colors: [p.heroStart, p.heroEnd],
                 ),
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(
-                  color: TomiColors.accent.withValues(alpha: .42),
+                  color: p.accent.withValues(alpha: .42),
                 ),
               ),
               child: Column(
@@ -111,31 +112,31 @@ class _SecurityProtectionPageState extends State<SecurityProtectionPage> {
                     width: 54,
                     height: 54,
                     decoration: BoxDecoration(
-                      color: TomiColors.accent.withValues(alpha: .16),
+                      color: p.accent.withValues(alpha: .16),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: TomiColors.accent.withValues(alpha: .48),
+                        color: p.accent.withValues(alpha: .48),
                       ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.verified_user_outlined,
                       size: 30,
-                      color: TomiColors.accentSoft,
+                      color: p.accentSoft,
                     ),
                   ),
                   const SizedBox(height: 12),
                   Text(
                     enabled ? 'التحقق بخطوتين مفعّل' : 'التحقق بخطوتين',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w900,
-                      color: Colors.white,
+                      color: p.text,
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'استخدم تطبيق مصادقة على جهازك. احتفظ برموز الاحتياط بمكان آمن خارج التطبيق. كل رمز احتياط يعمل مرة واحدة.',
-                    style: TextStyle(color: TomiColors.muted, height: 1.45),
+                    style: TextStyle(color: p.muted, height: 1.45),
                   ),
                 ],
               ),
@@ -164,19 +165,19 @@ class _SecurityProtectionPageState extends State<SecurityProtectionPage> {
                 padding: const EdgeInsets.all(14),
                 margin: const EdgeInsets.only(bottom: 14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF11131A),
+                  color: p.card,
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
-                    color: TomiColors.accent.withValues(alpha: .45),
+                    color: p.accent.withValues(alpha: .45),
                   ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'احفظ هذه الرموز الآن؛ لن تظهر مرة ثانية:',
                       style: TextStyle(
-                        color: TomiColors.accentSoft,
+                        color: p.accentSoft,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -194,10 +195,10 @@ class _SecurityProtectionPageState extends State<SecurityProtectionPage> {
                 padding: const EdgeInsets.all(14),
                 margin: const EdgeInsets.only(bottom: 14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF11131A),
+                  color: p.card,
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
-                    color: TomiColors.accent.withValues(alpha: .35),
+                    color: p.accent.withValues(alpha: .35),
                   ),
                 ),
                 child: Column(
@@ -209,9 +210,9 @@ class _SecurityProtectionPageState extends State<SecurityProtectionPage> {
                     const SizedBox(height: 6),
                     SelectableText(secret!, textDirection: TextDirection.ltr),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'بعد إضافة المفتاح أدخل الرمز لتأكيد التفعيل. ينتهي الإعداد بعد 10 دقائق.',
-                      style: TextStyle(color: TomiColors.muted),
+                      style: TextStyle(color: p.muted),
                     ),
                   ],
                 ),
@@ -221,11 +222,9 @@ class _SecurityProtectionPageState extends State<SecurityProtectionPage> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF11131A),
+                  color: p.card,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: .10),
-                  ),
+                  border: Border.all(color: p.border),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -308,36 +307,34 @@ class _SecurityProtectionPageState extends State<SecurityProtectionPage> {
               ),
             if (busy) ...[
               const SizedBox(height: 10),
-              const LinearProgressIndicator(color: TomiColors.accent),
+              LinearProgressIndicator(color: p.accent),
             ],
             const SizedBox(height: 18),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(6, 0, 6, 8),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
               child: Text(
                 'سجل أمان حسابك',
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w800,
-                  color: TomiColors.accentSoft,
+                  color: p.accentSoft,
                 ),
               ),
             ),
             Material(
-              color: const Color(0xFF11131A),
+              color: p.card,
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(18),
-                side: BorderSide(
-                  color: Colors.white.withValues(alpha: .08),
-                ),
+                side: BorderSide(color: p.border),
               ),
               child: Column(
                 children: [
                   for (final e in status?['events'] as List? ?? [])
                     ListTile(
-                      leading: const Icon(
+                      leading: Icon(
                         Icons.shield_outlined,
-                        color: TomiColors.accentSoft,
+                        color: p.accentSoft,
                       ),
                       title: Text(switch (e['kind']) {
                         'login' => 'تسجيل دخول',
