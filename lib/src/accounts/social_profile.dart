@@ -1938,129 +1938,134 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: TomiColors.background,
-    appBar: AppBar(
-      backgroundColor: TomiColors.background,
-      title: const Text('الاشتراكات'),
-    ),
-    body: ListView(
-      padding: const EdgeInsets.all(18),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topRight,
-              end: Alignment.bottomLeft,
-              colors: [Color(0xFF332613), TomiColors.surface],
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return Scaffold(
+      backgroundColor: p.background,
+      appBar: AppBar(
+        backgroundColor: p.background,
+        title: const Text('الاشتراكات'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: p.isDark
+                    ? const [Color(0xFF332613), TomiColors.surface]
+                    : [p.heroStart, p.surface],
+              ),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: p.gold.withAlpha(110)),
             ),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: TomiColors.gold.withAlpha(110)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.workspace_premium_rounded,
+                      color: p.gold,
+                      size: 28,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'خدمات TOMI',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                          color: p.text,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'راح تتوفر التفاصيل والمزايا والأسعار عند إطلاق كل خدمة.',
+                  style: TextStyle(color: p.muted, height: 1.5),
+                ),
+              ],
+            ),
           ),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.workspace_premium_rounded,
-                    color: TomiColors.gold,
-                    size: 28,
+          const SizedBox(height: 16),
+          if (loading) const LinearProgressIndicator(minHeight: 2),
+          if (error != null) ...[
+            AccountErrorMessage(error!),
+            TextButton(onPressed: load, child: const Text('إعادة المحاولة')),
+          ],
+          for (final service in services)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: TomiCard(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
                   ),
-                  SizedBox(width: 10),
-                  Expanded(
+                  leading: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: p.gold.withAlpha(30),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      service['id'] == 'username'
+                          ? Icons.alternate_email_rounded
+                          : Icons.workspace_premium_outlined,
+                      color: p.gold,
+                    ),
+                  ),
+                  title: Text(
+                    service['name'] as String,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  subtitle: Text(
+                    service['description'] as String,
+                    style: TextStyle(color: p.muted),
+                  ),
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: p.gold.withAlpha(24),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: p.gold.withAlpha(90)),
+                    ),
                     child: Text(
-                      'خدمات TOMI',
+                      'قريبًا',
                       style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
-                        color: TomiColors.text,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: p.gold,
                       ),
                     ),
                   ),
-                ],
-              ),
-              SizedBox(height: 8),
-              Text(
-                'راح تتوفر التفاصيل والمزايا والأسعار عند إطلاق كل خدمة.',
-                style: TextStyle(color: TomiColors.muted, height: 1.5),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        if (loading) const LinearProgressIndicator(minHeight: 2),
-        if (error != null) ...[
-          AccountErrorMessage(error!),
-          TextButton(onPressed: load, child: const Text('إعادة المحاولة')),
-        ],
-        for (final service in services)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: TomiCard(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                leading: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: TomiColors.gold.withAlpha(30),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    service['id'] == 'username'
-                        ? Icons.alternate_email_rounded
-                        : Icons.workspace_premium_outlined,
-                    color: TomiColors.gold,
-                  ),
-                ),
-                title: Text(
-                  service['name'] as String,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-                subtitle: Text(
-                  service['description'] as String,
-                  style: const TextStyle(color: TomiColors.muted),
-                ),
-                trailing: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: TomiColors.gold.withAlpha(24),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: TomiColors.gold.withAlpha(90)),
-                  ),
-                  child: const Text(
-                    'قريبًا',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: TomiColors.gold,
-                    ),
-                  ),
-                ),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => SubscriptionDetailsPage(
-                      accounts: widget.accounts,
-                      service: service,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => SubscriptionDetailsPage(
+                        accounts: widget.accounts,
+                        service: service,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 class SubscriptionDetailsPage extends StatefulWidget {
@@ -2109,86 +2114,89 @@ class _SubscriptionDetailsPageState extends State<SubscriptionDetailsPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: TomiColors.background,
-    appBar: AppBar(
-      backgroundColor: TomiColors.background,
-      title: Text(widget.service['name'] as String),
-    ),
-    body: ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        TomiCard(
-          child: Column(
-            children: [
-              Container(
-                width: 76,
-                height: 76,
-                decoration: BoxDecoration(
-                  color: TomiColors.gold.withAlpha(28),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.workspace_premium_outlined,
-                  size: 42,
-                  color: TomiColors.gold,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                widget.service['name'] as String,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 10),
-              const Text(
-                'الخدمة قيد التجهيز. راح تنضاف التفاصيل والأسعار وطريقة الاشتراك عند الإطلاق.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: TomiColors.muted, height: 1.6),
-              ),
-            ],
-          ),
-        ),
-        if (widget.service['id'] == 'username') ...[
-          const SizedBox(height: 16),
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return Scaffold(
+      backgroundColor: p.background,
+      appBar: AppBar(
+        backgroundColor: p.background,
+        title: Text(widget.service['name'] as String),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
           TomiCard(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextField(
-                  controller: name,
-                  textDirection: TextDirection.ltr,
-                  decoration: const InputDecoration(
-                    labelText: 'اليوزر المطلوب',
-                    prefixText: '@',
+                Container(
+                  width: 76,
+                  height: 76,
+                  decoration: BoxDecoration(
+                    color: p.gold.withAlpha(28),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.workspace_premium_outlined,
+                    size: 42,
+                    color: p.gold,
                   ),
                 ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: busy ? null : check,
-                  child: Text(busy ? 'جارٍ التحقق…' : 'فحص توفر اليوزر'),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'فحص التوفر لا يحجز اليوزر ولا ينفّذ عملية شراء.',
-                  style: TextStyle(fontSize: 12, color: TomiColors.muted),
-                ),
-                if (message != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text(
-                      message!,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
+                const SizedBox(height: 16),
+                Text(
+                  widget.service['name'] as String,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w900,
                   ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'الخدمة قيد التجهيز. راح تنضاف التفاصيل والأسعار وطريقة الاشتراك عند الإطلاق.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: p.muted, height: 1.6),
+                ),
               ],
             ),
           ),
+          if (widget.service['id'] == 'username') ...[
+            const SizedBox(height: 16),
+            TomiCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: name,
+                    textDirection: TextDirection.ltr,
+                    decoration: const InputDecoration(
+                      labelText: 'اليوزر المطلوب',
+                      prefixText: '@',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: busy ? null : check,
+                    child: Text(busy ? 'جارٍ التحقق…' : 'فحص توفر اليوزر'),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'فحص التوفر لا يحجز اليوزر ولا ينفّذ عملية شراء.',
+                    style: TextStyle(fontSize: 12, color: p.muted),
+                  ),
+                  if (message != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        message!,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }

@@ -453,11 +453,12 @@ class _ComposeSheetState extends State<ComposeSheet> {
       child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(widget.story ? 'ستوري نصية' : 'نشر نص',
-            style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
+            style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: TomiPalette.of(context).text)),
           const SizedBox(height: 6),
-          const Text('نشر تجريبي داخل جلسة التطبيق.', style: TextStyle(color: TomiColors.muted)),
+          Text('نشر تجريبي داخل جلسة التطبيق.', style: TextStyle(color: TomiPalette.of(context).muted)),
           const SizedBox(height: 18),
           TextField(key: const Key('post-input'), controller: controller,
+            style: TextStyle(color: TomiPalette.of(context).text),
             minLines: 3, maxLines: 6, maxLength: 500,
             decoration: const InputDecoration(hintText: 'شنو تحب تشارك اليوم؟')),
           const SizedBox(height: 12),
@@ -526,18 +527,69 @@ class StoryPage extends StatelessWidget {
   final VoidCallback? onAdd;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(name), actions: [
-      if (onAdd != null) IconButton(tooltip: 'ستوري جديدة', onPressed: onAdd, icon: const Icon(Icons.add)),
-    ]),
-    body: Padding(padding: const EdgeInsets.all(18), child: Container(
-      width: double.infinity,
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(28),
-        gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
-          colors: [Color(0xFF655095), Color(0xFF2C264C), Color(0xFF252E51)])),
-      child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(28), child:
-        Text(text, textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 27, height: 1.7, fontWeight: FontWeight.w700)))),
-    )),
-  );
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return Scaffold(
+      backgroundColor: p.background,
+      appBar: AppBar(
+        backgroundColor: p.background,
+        title: Text(name, style: TextStyle(color: p.text, fontWeight: FontWeight.w800)),
+        actions: [
+          if (onAdd != null)
+            IconButton(
+              tooltip: 'ستوري جديدة',
+              onPressed: onAdd,
+              icon: Icon(Icons.add, color: p.text),
+            ),
+        ],
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(
+              color: p.accent.withValues(alpha: p.isDark ? .35 : .48),
+              width: 1.2,
+            ),
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: p.isDark
+                  ? const [Color(0xFF3E2D5C), Color(0xFF1F1C36), Color(0xFF121626)]
+                  : const [Color(0xFFFFFBF2), Color(0xFFF6E7C8), Color(0xFFECD7B0)],
+            ),
+          ),
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+                decoration: BoxDecoration(
+                  color: p.isDark
+                      ? Colors.black.withValues(alpha: .36)
+                      : Colors.white.withValues(alpha: .82),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(
+                    color: p.accent.withValues(alpha: p.isDark ? .42 : .5),
+                  ),
+                ),
+                child: Text(
+                  text,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 25,
+                    height: 1.65,
+                    fontWeight: FontWeight.w800,
+                    color: p.isDark ? Colors.white : p.text,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

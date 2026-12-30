@@ -1232,7 +1232,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       gift = await showModalBottomSheet<int>(
         context: context,
         showDragHandle: true,
-        backgroundColor: TomiColors.surface,
+        backgroundColor: TomiPalette.of(context).surface,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
         ),
@@ -1386,15 +1386,16 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     final giftsCoins = (live['giftsCoins'] as num?)?.toInt() ?? 0;
     final isPkPlaying = battle?['state'] == 'playing';
 
+    final p = TomiPalette.of(context);
     return PopScope(
       canPop: disposed,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) unawaited(leave());
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFF070B14),
+        backgroundColor: p.isDark ? const Color(0xFF070B14) : p.background,
         appBar: AppBar(
-          backgroundColor: const Color(0xFF0B111E),
+          backgroundColor: p.isDark ? const Color(0xFF0B111E) : p.surface,
           leading: IconButton(
             onPressed: leave,
             icon: const Icon(Icons.close_rounded),
@@ -1422,9 +1423,10 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                   live['title'] as String,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15.5,
                     fontWeight: FontWeight.w800,
+                    color: p.text,
                   ),
                 ),
               ),
@@ -1450,9 +1452,9 @@ class _LiveRoomPageState extends State<LiveRoomPage>
               IconButton(
                 tooltip: 'دعوة لجولة PK (3 دقائق)',
                 onPressed: invite,
-                icon: const Icon(
+                icon: Icon(
                   Icons.flash_on_rounded,
-                  color: TomiColors.gold,
+                  color: p.gold,
                 ),
               ),
           ],
@@ -1461,7 +1463,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
           children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              color: const Color(0xFF0F172A),
+              color: p.isDark ? const Color(0xFF0F172A) : p.raised,
               child: Row(
                 children: [
                   Expanded(
@@ -1470,8 +1472,8 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                           'مذيع تومي',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: TomiColors.text,
+                      style: TextStyle(
+                        color: p.text,
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
                       ),
@@ -1480,13 +1482,13 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                   _StatPill(
                     icon: Icons.remove_red_eye_outlined,
                     value: '$viewers',
-                    color: TomiColors.accent,
+                    color: p.accent,
                   ),
                   const SizedBox(width: 8),
                   _StatPill(
                     icon: Icons.card_giftcard_rounded,
                     value: '$giftsCoins',
-                    color: TomiColors.gold,
+                    color: p.gold,
                   ),
                 ],
               ),
@@ -1497,9 +1499,11 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                 children: [
                   tracks.isEmpty
                       ? Container(
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             gradient: RadialGradient(
-                              colors: [Color(0xFF1F1634), Color(0xFF070B14)],
+                              colors: p.isDark
+                                  ? const [Color(0xFF1F1634), Color(0xFF070B14)]
+                                  : [p.heroStart, p.background],
                             ),
                           ),
                           child: Center(
@@ -1510,8 +1514,10 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                                     child: Text(
                                       error ?? 'بانتظار صورة البث…',
                                       textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        color: Colors.white70,
+                                      style: TextStyle(
+                                        color: p.isDark
+                                            ? Colors.white70
+                                            : p.muted,
                                       ),
                                     ),
                                   ),
@@ -1565,7 +1571,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
             ),
             if (error != null)
               Container(
-                color: TomiColors.surface,
+                color: p.surface,
                 child: ListTile(
                   dense: true,
                   title: Text(
@@ -1582,11 +1588,11 @@ class _LiveRoomPageState extends State<LiveRoomPage>
               Container(
                 key: const Key('live-pk-hud'),
                 padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-                decoration: const BoxDecoration(
-                  color: TomiColors.surface,
+                decoration: BoxDecoration(
+                  color: p.surface,
                   border: Border(
-                    top: BorderSide(color: TomiColors.border),
-                    bottom: BorderSide(color: TomiColors.border),
+                    top: BorderSide(color: p.border),
+                    bottom: BorderSide(color: p.border),
                   ),
                 ),
                 child: Column(
@@ -1612,10 +1618,10 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                               decoration: BoxDecoration(
                                 color: isPkPlaying && seconds <= 30
                                     ? const Color(0xFFFB3C7C)
-                                    : TomiColors.raised,
+                                    : p.raised,
                                 borderRadius: BorderRadius.circular(999),
                                 border: Border.all(
-                                  color: TomiColors.gold.withAlpha(130),
+                                  color: p.gold.withAlpha(130),
                                 ),
                               ),
                               child: Text(
@@ -1630,8 +1636,10 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                                     : 'دعوة جولة • 3 دقائق',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: isPkPlaying && seconds <= 30
+                                      ? Colors.white
+                                      : p.text,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -1641,8 +1649,8 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                         ),
                         Text(
                           '$bScore',
-                          style: const TextStyle(
-                            color: TomiColors.accent,
+                          style: TextStyle(
+                            color: p.accent,
                             fontSize: 18,
                             fontWeight: FontWeight.w900,
                           ),
@@ -1715,7 +1723,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                                         : TomiColors.accent,
                                     foregroundColor: side == 'aId'
                                         ? Colors.white
-                                        : TomiColors.background,
+                                        : const Color(0xFF1A1204),
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 12,
                                       vertical: 8,
@@ -1743,9 +1751,9 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                                           battle![side] as String,
                                           sendGift: true,
                                         ),
-                                  icon: const Icon(
+                                  icon: Icon(
                                     Icons.card_giftcard_rounded,
-                                    color: TomiColors.gold,
+                                    color: p.gold,
                                     size: 19,
                                   ),
                                 ),
@@ -1755,10 +1763,10 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                       ),
                     ],
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       'التكبيسة = نقطة • الهدية = قيمتها بالكوينز التجريبية • مدة الجولة 3 دقائق',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: TomiColors.muted, fontSize: 11),
+                      style: TextStyle(color: p.muted, fontSize: 11),
                     ),
                   ],
                 ),
@@ -1767,23 +1775,23 @@ class _LiveRoomPageState extends State<LiveRoomPage>
               Container(
                 key: const Key('live-direct-gift'),
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-                color: TomiColors.surface,
+                color: p.surface,
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.card_giftcard_rounded,
-                        color: TomiColors.gold,
+                        color: p.gold,
                         size: 18,
                       ),
                       const SizedBox(width: 8),
-                      const Text(
+                      Text(
                         'ادعم المذيع:',
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w800,
-                          color: TomiColors.text,
+                          color: p.text,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -1795,7 +1803,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                               vertical: 6,
                             ),
                             side: BorderSide(
-                              color: TomiColors.gold.withAlpha(110),
+                              color: p.gold.withAlpha(110),
                             ),
                           ),
                           onPressed: gifting
@@ -1803,8 +1811,8 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                               : () => sendDirectGift(amount),
                           child: Text(
                             '🎁 $amount',
-                            style: const TextStyle(
-                              color: TomiColors.gold,
+                            style: TextStyle(
+                              color: p.gold,
                               fontWeight: FontWeight.w800,
                               fontSize: 12,
                             ),
@@ -1819,7 +1827,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
             if (mine)
               Container(
                 padding: const EdgeInsets.symmetric(vertical: 6),
-                color: TomiColors.surface,
+                color: p.surface,
                 child: Wrap(
                   spacing: 10,
                   alignment: WrapAlignment.center,
@@ -1831,9 +1839,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                         microphoneOn
                             ? Icons.mic_rounded
                             : Icons.mic_off_rounded,
-                        color: microphoneOn
-                            ? TomiColors.accent
-                            : TomiColors.pink,
+                        color: microphoneOn ? p.accent : TomiColors.pink,
                       ),
                     ),
                     IconButton.filledTonal(
@@ -1843,22 +1849,22 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                         cameraOn
                             ? Icons.videocam_rounded
                             : Icons.videocam_off_rounded,
-                        color: cameraOn ? TomiColors.accent : TomiColors.pink,
+                        color: cameraOn ? p.accent : TomiColors.pink,
                       ),
                     ),
                     IconButton.filledTonal(
                       onPressed: () => control('flip'),
                       tooltip: 'تبديل الكاميرا',
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.cameraswitch_rounded,
-                        color: Colors.white,
+                        color: p.text,
                       ),
                     ),
                     FilledButton.tonalIcon(
                       onPressed: invite,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.flash_on_rounded,
-                        color: TomiColors.gold,
+                        color: p.gold,
                         size: 18,
                       ),
                       label: const Text('جولة PK'),
@@ -1866,13 +1872,13 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                   ],
                 ),
               ),
-            const SafeArea(
+            SafeArea(
               top: false,
               child: Padding(
-                padding: EdgeInsets.all(6),
+                padding: const EdgeInsets.all(6),
                 child: Text(
                   'HD • جودة متكيفة مع الشبكة',
-                  style: TextStyle(color: TomiColors.muted, fontSize: 11),
+                  style: TextStyle(color: p.muted, fontSize: 11),
                 ),
               ),
             ),

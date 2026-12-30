@@ -87,160 +87,163 @@ class _EditAccountPageState extends State<EditAccountPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: TomiColors.background,
-    appBar: AppBar(
-      backgroundColor: TomiColors.background,
-      title: const Text('تعديل الملف الشخصي'),
-    ),
-    body: Form(
-      key: form,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-        children: [
-          TomiCard(
-            child: Column(
-              children: [
-                if (widget.accounts.user != null)
-                  Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        colors: [TomiColors.accent, TomiColors.pink],
-                      ),
-                    ),
-                    child: AccountAvatar(widget.accounts.user!, size: 92),
-                  ),
-                const SizedBox(height: 14),
-                OutlinedButton(
-                  key: const Key('edit-photo-gallery'),
-                  onPressed: busy
-                      ? null
-                      : () async {
-                          await Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  AvatarEditorPage(accounts: widget.accounts),
-                            ),
-                          );
-                          if (mounted && widget.accounts.user != null)
-                            setState(() {
-                              avatar = widget.accounts.user!.avatarPreset;
-                            });
-                        },
-                  child: const FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.add_photo_alternate_outlined),
-                        SizedBox(width: 8),
-                        Text('اختيار صورة من الاستوديو'),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                const Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    'اختَر صورتك',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: TomiColors.text,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final entry in avatarSymbols.entries)
-                      ChoiceChip(
-                        label: Text(
-                          entry.value.isEmpty ? 'حروف اسمي' : entry.value,
-                        ),
-                        selected: avatar == entry.key,
-                        onSelected: busy
-                            ? null
-                            : (_) => setState(() => avatar = entry.key),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          TomiCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextFormField(
-                  key: const Key('edit-account-name'),
-                  controller: name,
-                  enabled: !busy,
-                  maxLength: 30,
-                  validator: nameError,
-                  decoration: const InputDecoration(
-                    labelText: 'الاسم',
-                    prefixIcon: Icon(Icons.person_outline_rounded),
-                    errorMaxLines: 3,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  key: const Key('edit-account-username'),
-                  controller: username,
-                  enabled: !busy,
-                  textDirection: TextDirection.ltr,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  validator: usernameError,
-                  decoration: const InputDecoration(
-                    labelText: 'اليوزر',
-                    prefixText: '@',
-                    prefixIcon: Icon(Icons.alternate_email_rounded),
-                    errorMaxLines: 3,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  key: const Key('edit-account-bio'),
-                  controller: bio,
-                  enabled: !busy,
-                  minLines: 2,
-                  maxLines: 4,
-                  maxLength: 140,
-                  validator: (value) => (value ?? '').trim().runes.length > 140
-                      ? 'النبذة بحد أقصى 140 حرفًا'
-                      : null,
-                  decoration: const InputDecoration(
-                    labelText: 'النبذة',
-                    prefixIcon: Icon(Icons.notes_rounded),
-                    errorMaxLines: 3,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (error != null) ...[
-            const SizedBox(height: 12),
-            AccountErrorMessage(error!),
-          ],
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            key: const Key('save-account'),
-            onPressed: busy ? null : save,
-            icon: const Icon(Icons.check_rounded),
-            label: Text(busy ? 'جارٍ الحفظ…' : 'حفظ التعديلات'),
-          ),
-        ],
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return Scaffold(
+      backgroundColor: p.background,
+      appBar: AppBar(
+        backgroundColor: p.background,
+        title: const Text('تعديل الملف الشخصي'),
       ),
-    ),
-  );
+      body: Form(
+        key: form,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+          children: [
+            TomiCard(
+              child: Column(
+                children: [
+                  if (widget.accounts.user != null)
+                    Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          colors: [TomiColors.accent, TomiColors.pink],
+                        ),
+                      ),
+                      child: AccountAvatar(widget.accounts.user!, size: 92),
+                    ),
+                  const SizedBox(height: 14),
+                  OutlinedButton(
+                    key: const Key('edit-photo-gallery'),
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    AvatarEditorPage(accounts: widget.accounts),
+                              ),
+                            );
+                            if (mounted && widget.accounts.user != null)
+                              setState(() {
+                                avatar = widget.accounts.user!.avatarPreset;
+                              });
+                          },
+                    child: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.add_photo_alternate_outlined),
+                          SizedBox(width: 8),
+                          Text('اختيار صورة من الاستوديو'),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      'اختَر صورتك',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: p.text,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final entry in avatarSymbols.entries)
+                        ChoiceChip(
+                          label: Text(
+                            entry.value.isEmpty ? 'حروف اسمي' : entry.value,
+                          ),
+                          selected: avatar == entry.key,
+                          onSelected: busy
+                              ? null
+                              : (_) => setState(() => avatar = entry.key),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            TomiCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextFormField(
+                    key: const Key('edit-account-name'),
+                    controller: name,
+                    enabled: !busy,
+                    maxLength: 30,
+                    validator: nameError,
+                    decoration: const InputDecoration(
+                      labelText: 'الاسم',
+                      prefixIcon: Icon(Icons.person_outline_rounded),
+                      errorMaxLines: 3,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    key: const Key('edit-account-username'),
+                    controller: username,
+                    enabled: !busy,
+                    textDirection: TextDirection.ltr,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    validator: usernameError,
+                    decoration: const InputDecoration(
+                      labelText: 'اليوزر',
+                      prefixText: '@',
+                      prefixIcon: Icon(Icons.alternate_email_rounded),
+                      errorMaxLines: 3,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    key: const Key('edit-account-bio'),
+                    controller: bio,
+                    enabled: !busy,
+                    minLines: 2,
+                    maxLines: 4,
+                    maxLength: 140,
+                    validator: (value) => (value ?? '').trim().runes.length > 140
+                        ? 'النبذة بحد أقصى 140 حرفًا'
+                        : null,
+                    decoration: const InputDecoration(
+                      labelText: 'النبذة',
+                      prefixIcon: Icon(Icons.notes_rounded),
+                      errorMaxLines: 3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (error != null) ...[
+              const SizedBox(height: 12),
+              AccountErrorMessage(error!),
+            ],
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              key: const Key('save-account'),
+              onPressed: busy ? null : save,
+              icon: const Icon(Icons.check_rounded),
+              label: Text(busy ? 'جارٍ الحفظ…' : 'حفظ التعديلات'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class ChangePasswordPage extends StatefulWidget {
@@ -305,80 +308,83 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: TomiColors.background,
-    appBar: AppBar(
-      backgroundColor: TomiColors.background,
-      title: const Text('تغيير كلمة المرور'),
-    ),
-    body: Form(
-      key: form,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-        children: [
-          const TomiCard(
-            child: Row(
-              children: [
-                Icon(Icons.shield_outlined, color: TomiColors.gold, size: 28),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'بعد التغيير تنتهي جلساتك القديمة ونجهّز لك رمز استرجاع جديد.',
-                    style: TextStyle(height: 1.6, color: TomiColors.muted),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          TomiCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                PasswordField(
-                  controller: current,
-                  label: hasPassword
-                      ? 'كلمة المرور الحالية'
-                      : 'يتم تأكيد حساب المزوّد عند المتابعة',
-                  enabled: !busy && hasPassword,
-                  validator: (value) => hasPassword && (value ?? '').isEmpty
-                      ? 'اكتب كلمة المرور الحالية'
-                      : null,
-                ),
-                const SizedBox(height: 16),
-                PasswordField(
-                  controller: next,
-                  label: 'كلمة المرور الجديدة',
-                  enabled: !busy,
-                  isNew: true,
-                  validator: passwordError,
-                ),
-                const SizedBox(height: 16),
-                PasswordField(
-                  controller: confirmation,
-                  label: 'تأكيد كلمة المرور',
-                  enabled: !busy,
-                  isNew: true,
-                  validator: (value) =>
-                      value == next.text ? null : 'كلمتا المرور مختلفتان',
-                ),
-              ],
-            ),
-          ),
-          if (error != null) ...[
-            const SizedBox(height: 12),
-            AccountErrorMessage(error!),
-          ],
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: busy ? null : save,
-            icon: const Icon(Icons.lock_reset_rounded),
-            label: Text(busy ? 'جارٍ التغيير…' : 'حفظ كلمة المرور'),
-          ),
-        ],
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return Scaffold(
+      backgroundColor: p.background,
+      appBar: AppBar(
+        backgroundColor: p.background,
+        title: const Text('تغيير كلمة المرور'),
       ),
-    ),
-  );
+      body: Form(
+        key: form,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+          children: [
+            TomiCard(
+              child: Row(
+                children: [
+                  Icon(Icons.shield_outlined, color: p.gold, size: 28),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'بعد التغيير تنتهي جلساتك القديمة ونجهّز لك رمز استرجاع جديد.',
+                      style: TextStyle(height: 1.6, color: p.muted),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            TomiCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  PasswordField(
+                    controller: current,
+                    label: hasPassword
+                        ? 'كلمة المرور الحالية'
+                        : 'يتم تأكيد حساب المزوّد عند المتابعة',
+                    enabled: !busy && hasPassword,
+                    validator: (value) => hasPassword && (value ?? '').isEmpty
+                        ? 'اكتب كلمة المرور الحالية'
+                        : null,
+                  ),
+                  const SizedBox(height: 16),
+                  PasswordField(
+                    controller: next,
+                    label: 'كلمة المرور الجديدة',
+                    enabled: !busy,
+                    isNew: true,
+                    validator: passwordError,
+                  ),
+                  const SizedBox(height: 16),
+                  PasswordField(
+                    controller: confirmation,
+                    label: 'تأكيد كلمة المرور',
+                    enabled: !busy,
+                    isNew: true,
+                    validator: (value) =>
+                        value == next.text ? null : 'كلمتا المرور مختلفتان',
+                  ),
+                ],
+              ),
+            ),
+            if (error != null) ...[
+              const SizedBox(height: 12),
+              AccountErrorMessage(error!),
+            ],
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: busy ? null : save,
+              icon: const Icon(Icons.lock_reset_rounded),
+              label: Text(busy ? 'جارٍ التغيير…' : 'حفظ كلمة المرور'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class UserAccountPage extends StatelessWidget {
@@ -390,14 +396,17 @@ class UserAccountPage extends StatelessWidget {
   final AccountController accounts;
   final AccountUser initialUser;
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: TomiColors.background,
-    body: SafeArea(
-      child: SocialProfileView(
-        accounts: accounts,
-        initialUser: initialUser,
-        own: initialUser.id == accounts.user?.id,
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return Scaffold(
+      backgroundColor: p.background,
+      body: SafeArea(
+        child: SocialProfileView(
+          accounts: accounts,
+          initialUser: initialUser,
+          own: initialUser.id == accounts.user?.id,
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

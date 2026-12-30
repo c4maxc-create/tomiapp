@@ -3,7 +3,19 @@ part of 'room_screens.dart';
 const _roomGold = TomiColors.gold,
     _roomPink = TomiColors.pink,
     _roomCyan = TomiColors.accent;
-List<Color> _roomSky(VoiceRoom r) => roomBackgroundSpec(r.background).colors;
+
+List<Color> _roomSkyFor(BuildContext context, VoiceRoom r) {
+  final p = TomiPalette.of(context);
+  if (p.isDark) return roomBackgroundSpec(r.background).colors;
+  return switch (r.background) {
+    'aurora' => const [Color(0xFFF3F8FB), Color(0xFFE7F0F5), Color(0xFFFBF8F1)],
+    'diamond' => const [Color(0xFFF7F5FC), Color(0xFFEDE8F8), Color(0xFFFBF8F1)],
+    'royal' => const [Color(0xFFFFF8E8), Color(0xFFF4E6C4), Color(0xFFFBF8F1)],
+    'phoenix' => const [Color(0xFFFFF4EE), Color(0xFFF8E1D6), Color(0xFFFBF8F1)],
+    'rose' => const [Color(0xFFFFF3F6), Color(0xFFF7E1E8), Color(0xFFFBF8F1)],
+    _ => const [Color(0xFFFFFCF6), Color(0xFFF6EFE0), Color(0xFFEFE6D3)],
+  };
+}
 
 class VoiceRoomPage extends StatefulWidget {
   const VoiceRoomPage({super.key, required this.controller});
@@ -90,7 +102,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: TomiColors.surface,
+    backgroundColor: TomiPalette.of(context).surface,
     showDragHandle: true,
     builder: (_) => _RoomInfo(c: c),
   );
@@ -101,7 +113,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
     showDragHandle: true,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: TomiColors.surface,
+    backgroundColor: TomiPalette.of(context).surface,
     builder: (_) => _RoomMembers(c: c, requests: requests),
   );
   Future<void> settings() async {
@@ -202,7 +214,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
       final target = await showModalBottomSheet<VoiceMember>(
         context: context,
         showDragHandle: true,
-        backgroundColor: TomiColors.surface,
+        backgroundColor: TomiPalette.of(context).surface,
         builder: (sheet) => SafeArea(
           child: ListView(
             shrinkWrap: true,
@@ -294,6 +306,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
     _SeatTier? tierOverride,
     double? avatarSize,
   }) {
+    final p = TomiPalette.of(context);
     final m = r.seated(index),
         owner = index == -1,
         person = m?.user ?? (owner ? r.owner : null),
@@ -316,9 +329,9 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
           _SeatTier.silverGold => 42.0,
         };
     final innerDiameter = switch (tier) {
-      _SeatTier.royal => frameSize * 0.72,
-      _SeatTier.vipGold => frameSize * 0.80,
-      _SeatTier.silverGold => frameSize * 0.82,
+      _SeatTier.royal => frameSize * 0.84,
+      _SeatTier.vipGold => frameSize * 0.85,
+      _SeatTier.silverGold => frameSize * 0.84,
     };
     final compact = tier == _SeatTier.silverGold && frameSize <= 48;
     final roleColor = m?.role == 'deputy'
@@ -326,11 +339,17 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
         : m?.role == 'moderator'
         ? _roomCyan
         : null;
-    final micIconColor = switch (tier) {
-      _SeatTier.royal => const Color(0xFFF6D98E),
-      _SeatTier.vipGold => const Color(0xFFF3D48B),
-      _SeatTier.silverGold => const Color(0xFFD6CEC0),
-    };
+    final micIconColor = p.isDark
+        ? switch (tier) {
+            _SeatTier.royal => const Color(0xFFF6D98E),
+            _SeatTier.vipGold => const Color(0xFFD5B36A),
+            _SeatTier.silverGold => const Color(0xFFC5A866),
+          }
+        : switch (tier) {
+            _SeatTier.royal => const Color(0xFFB58425),
+            _SeatTier.vipGold => const Color(0xFF9F7420),
+            _SeatTier.silverGold => const Color(0xFF8C6620),
+          };
     final emptyLabel = special
         ? (owner ? 'المضيف 1' : 'المضيف 2')
         : (index < 8 ? '${index + 1}' : 'ميك ${index + 1}');
@@ -351,8 +370,8 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
             mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(
-                width: frameSize + 10,
-                height: frameSize + (special ? 12 : 6),
+                width: frameSize + 14,
+                height: frameSize + (special ? 15 : 6),
                 child: Stack(
                   alignment: Alignment.bottomCenter,
                   clipBehavior: Clip.none,
@@ -367,12 +386,11 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                         ),
                       ),
                     if (special)
-                      const Positioned(
-                        top: -3,
-                        child: Icon(
-                          Icons.workspace_premium_rounded,
-                          size: 16,
-                          color: Color(0xFFFDE047),
+                      Positioned(
+                        top: -2,
+                        child: CustomPaint(
+                          size: const Size(24, 15),
+                          painter: _RoyalCrownPainter(),
                         ),
                       ),
                     AnimatedContainer(
@@ -385,7 +403,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                           if (active)
                             BoxShadow(
                               color: const Color(0xFFF5C96B).withValues(
-                                alpha: .52,
+                                alpha: p.isDark ? .55 : .42,
                               ),
                               blurRadius: 16,
                               spreadRadius: 1.5,
@@ -393,18 +411,18 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                           else if (tier == _SeatTier.royal)
                             BoxShadow(
                               color: const Color(0xFFE5B35C).withValues(
-                                alpha: .38,
+                                alpha: p.isDark ? .42 : .32,
                               ),
-                              blurRadius: 18,
+                              blurRadius: 16,
                               spreadRadius: 1,
                             )
-                          else if (tier == _SeatTier.vipGold)
+                          else if (person != null && tier == _SeatTier.vipGold)
                             BoxShadow(
-                              color: const Color(0xFFE5B35C).withValues(
-                                alpha: .24,
-                              ),
-                              blurRadius: 10,
-                              spreadRadius: .5,
+                              color: (p.isDark
+                                      ? const Color(0xFFE5B35C)
+                                      : const Color(0xFFB58425))
+                                  .withValues(alpha: .18),
+                              blurRadius: 8,
                             ),
                         ],
                       ),
@@ -412,6 +430,8 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                         painter: _RoyalSeatFramePainter(
                           tier: tier,
                           speaking: active,
+                          occupied: person != null,
+                          isDark: p.isDark,
                           roleColor: roleColor,
                         ),
                         child: Center(
@@ -425,8 +445,8 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                                       : micIconColor,
                                   size: switch (tier) {
                                     _SeatTier.royal => frameSize * 0.36,
-                                    _SeatTier.vipGold => frameSize * 0.40,
-                                    _SeatTier.silverGold => frameSize * 0.42,
+                                    _SeatTier.vipGold => frameSize * 0.42,
+                                    _SeatTier.silverGold => frameSize * 0.44,
                                   },
                                 )
                               : Opacity(
@@ -445,18 +465,18 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                     ),
                     if (activeReaction != null)
                       Positioned(
-                        top: special ? -10 : -8,
+                        top: special ? -8 : -8,
                         right: -4,
                         child: _SeatReactionBubble(badge: activeReaction),
                       ),
                     if (!owner && roleColor != null)
                       Positioned(
-                        top: special ? 8 : 0,
+                        top: special ? 10 : 0,
                         right: 0,
                         child: Container(
                           padding: const EdgeInsets.all(2.2),
                           decoration: BoxDecoration(
-                            color: TomiColors.background,
+                            color: p.surface,
                             shape: BoxShape.circle,
                             border: Border.all(color: roleColor, width: 1),
                           ),
@@ -471,16 +491,16 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                       ),
                     if (locked || muted)
                       Positioned(
-                        top: special ? 8 : 0,
+                        top: special ? 10 : 0,
                         left: 0,
                         child: Container(
                           padding: const EdgeInsets.all(2),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF141822),
+                            color: p.surface,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: _roomPink.withValues(alpha: .7),
-                              width: .8,
+                              color: _roomPink.withValues(alpha: .75),
+                              width: .9,
                             ),
                           ),
                           child: Icon(
@@ -496,16 +516,23 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                         left: 2,
                         child: Container(
                           padding: const EdgeInsets.all(2.2),
-                          decoration: const BoxDecoration(
-                            color: Color(0xff08182e),
+                          decoration: BoxDecoration(
+                            color: p.isDark
+                                ? const Color(0xff08182e)
+                                : p.surface,
                             shape: BoxShape.circle,
+                            border: p.isDark
+                                ? null
+                                : Border.all(
+                                    color: p.border.withValues(alpha: .8),
+                                  ),
                           ),
                           child: Icon(
                             c.audio?.openMics.contains(m.identity) == true
                                 ? Icons.mic
                                 : Icons.mic_off,
                             size: compact ? 9 : 11,
-                            color: m.micAllowed ? _roomCyan : _roomPink,
+                            color: m.micAllowed ? p.accent : _roomPink,
                           ),
                         ),
                       ),
@@ -524,36 +551,18 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                   constraints: BoxConstraints(
                     maxWidth: frameSize + (special ? 24 : 16),
                   ),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: compact ? 5 : 7,
-                      vertical: 1.5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0E121B).withValues(alpha: .88),
-                      borderRadius: BorderRadius.circular(9),
-                      border: Border.all(
-                        color: active
-                            ? _roomCyan.withValues(alpha: .72)
-                            : special
-                            ? const Color(0xFFD9A74A).withValues(alpha: .52)
-                            : Colors.white.withValues(alpha: .16),
-                        width: .8,
-                      ),
-                    ),
-                    child: Text(
-                      person.displayName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: special ? 10.5 : (compact ? 8.5 : 9.5),
-                        fontWeight: FontWeight.w700,
-                        color: special
-                            ? const Color(0xFFFDE6A2)
-                            : Colors.white.withValues(alpha: .96),
-                        height: 1.15,
-                      ),
+                  child: Text(
+                    person.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: special ? 11 : (compact ? 9 : 10.5),
+                      fontWeight: FontWeight.w800,
+                      color: special
+                          ? (p.isDark ? const Color(0xFFF3D48B) : p.accent)
+                          : p.text,
+                      height: 1.15,
                     ),
                   ),
                 )
@@ -563,11 +572,11 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: special ? 10.5 : (compact ? 8.5 : 9.5),
-                    fontWeight: FontWeight.w600,
+                    fontSize: special ? 11 : (compact ? 8.5 : 10),
+                    fontWeight: FontWeight.w700,
                     color: special
-                        ? const Color(0xFFF3D48B).withValues(alpha: .88)
-                        : Colors.white.withValues(alpha: .60),
+                        ? (p.isDark ? const Color(0xFFF3D48B) : p.accent)
+                        : p.muted,
                   ),
                 ),
               if (locked || muted)
@@ -575,19 +584,19 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                   locked ? 'مغلق' : 'مكتوم',
                   style: const TextStyle(fontSize: 8.5, color: _roomPink),
                 ),
-              if (special)
+              if (special && person != null)
                 Text(
                   owner
-                      ? (r.advanced
-                            ? 'المالك • محجوز دائمًا'
-                            : 'المضيف 1')
+                      ? (r.advanced ? 'المالك • محجوز دائمًا' : 'المضيف 1')
                       : 'المضيف 2',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: owner && r.advanced ? 8.5 : 9.5,
-                    color: const Color(0xFFF3D48B).withValues(alpha: .9),
-                    fontWeight: FontWeight.w600,
+                    color: p.isDark
+                        ? const Color(0xFFF3D48B).withValues(alpha: .9)
+                        : p.accent,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
             ],
@@ -640,8 +649,8 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
     );
   }
 
-  /// Builds a lower silver-champagne seat row grouped into pairs (2 + 2 + 2
-  /// for 6 seats, 2 + 2 for 4 seats, or 2 symmetrically spaced seats).
+  /// Builds a lower compact seat row grouped into pairs (2 + 2 + 2 for 6 seats,
+  /// 2 + 2 for 4 seats, or 2 centered seats).
   Widget _lowerClusteredRow(
     VoiceRoom r,
     List<int> indices, {
@@ -662,7 +671,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                 avatarSize: seatSize,
               ),
             ),
-            SizedBox(width: compact ? 28 : 64),
+            SizedBox(width: compact ? 14 : 24),
             Flexible(
               child: seat(
                 r,
@@ -684,19 +693,19 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          for (var p = 0; p < pairs.length; p++) ...[
-            if (p > 0)
+          for (var pIdx = 0; pIdx < pairs.length; pIdx++) ...[
+            if (pIdx > 0)
               SizedBox(
                 width: pairs.length == 2
                     ? (compact ? 24 : 44)
                     : (compact ? 10 : 18),
               ),
-            for (var j = 0; j < pairs[p].length; j++) ...[
+            for (var j = 0; j < pairs[pIdx].length; j++) ...[
               if (j > 0) SizedBox(width: compact ? 4 : 7),
               Flexible(
                 child: seat(
                   r,
-                  pairs[p][j],
+                  pairs[pIdx][j],
                   tierOverride: _SeatTier.silverGold,
                   avatarSize: seatSize,
                 ),
@@ -708,231 +717,233 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
     );
   }
 
-  Widget stage(VoiceRoom r, {double? maxGridHeight}) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 10),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        LayoutBuilder(
-          builder: (context, box) {
-            final enlarged = MediaQuery.textScalerOf(context).scale(14) > 20;
-            final compact = box.maxWidth < 340;
-            final royalSize = enlarged
-                ? 68.0
-                : compact
-                ? 72.0
-                : 84.0;
-            final vipSize = enlarged
-                ? 52.0
-                : compact
-                ? 54.0
-                : 62.0;
-            final lowerSize = enlarged
-                ? 42.0
-                : compact
-                ? 38.0
-                : 44.0;
-            final count = r.seatCount;
-            final upperCount = math.min(count, 8);
-            final lowerCount = math.max(0, count - 8);
+  Widget stage(VoiceRoom r, {double? maxGridHeight}) {
+    final p = TomiPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          LayoutBuilder(
+            builder: (context, box) {
+              final enlarged = MediaQuery.textScalerOf(context).scale(14) > 20;
+              final compact = box.maxWidth < 340;
+              final royalSize = enlarged
+                  ? 64.0
+                  : compact
+                  ? 68.0
+                  : 76.0;
+              final vipSize = enlarged
+                  ? 50.0
+                  : compact
+                  ? 52.0
+                  : 58.0;
+              final lowerSize = enlarged
+                  ? 40.0
+                  : compact
+                  ? 36.0
+                  : 42.0;
+              final count = r.seatCount;
+              final upperCount = math.min(count, 8);
+              final lowerCount = math.max(0, count - 8);
 
-            // Partition lower seats into 6-seat rows (3 pairs) and a balanced
-            // final row (2 or 4 seats), matching the reference design.
-            final lowerRows = <List<int>>[];
-            var cursor = 8;
-            while (cursor < count) {
-              final remaining = count - cursor;
-              final take = enlarged
-                  ? math.min(2, remaining)
-                  : remaining >= 6
-                  ? 6
-                  : remaining;
-              lowerRows.add([for (var i = 0; i < take; i++) cursor + i]);
-              cursor += take;
-            }
+              final lowerRows = <List<int>>[];
+              var cursor = 8;
+              while (cursor < count) {
+                final remaining = count - cursor;
+                final take = enlarged
+                    ? math.min(2, remaining)
+                    : remaining >= 6
+                    ? 6
+                    : remaining;
+                lowerRows.add([for (var i = 0; i < take; i++) cursor + i]);
+                cursor += take;
+              }
 
-            final upperRows = <List<int>>[];
-            for (var start = 0; start < upperCount; start += enlarged ? 2 : 4) {
-              final end = math.min(start + (enlarged ? 2 : 4), upperCount);
-              upperRows.add([for (var i = start; i < end; i++) i]);
-            }
+              final upperRows = <List<int>>[];
+              for (
+                var start = 0;
+                start < upperCount;
+                start += enlarged ? 2 : 4
+              ) {
+                final end = math.min(start + (enlarged ? 2 : 4), upperCount);
+                upperRows.add([for (var i = start; i < end; i++) i]);
+              }
 
-            final stageContent = Stack(
-              alignment: Alignment.topCenter,
-              children: [
-                Container(
-                  margin: EdgeInsets.only(top: royalSize * 0.56),
-                  padding: EdgeInsets.fromLTRB(
-                    compact ? 6 : 10,
-                    royalSize * 0.56 + 18,
-                    compact ? 6 : 10,
-                    12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF10131D).withValues(alpha: .72),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: const Color(0xFFD9A74A).withValues(alpha: .34),
-                      width: 1,
+              final stageContent = Stack(
+                alignment: Alignment.topCenter,
+                children: [
+                  Container(
+                    margin: EdgeInsets.only(top: royalSize * 0.52),
+                    padding: EdgeInsets.fromLTRB(
+                      compact ? 6 : 10,
+                      royalSize * 0.58 + 16,
+                      compact ? 6 : 10,
+                      12,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: .35),
-                        blurRadius: 16,
+                    decoration: BoxDecoration(
+                      color: p.isDark
+                          ? const Color(0xFF101521).withValues(alpha: .68)
+                          : p.surface.withValues(alpha: .88),
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(
+                        color: p.isDark
+                            ? Colors.white.withValues(alpha: .16)
+                            : p.accent.withValues(alpha: .34),
+                        width: 1,
                       ),
-                    ],
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Tier 2: Upper VIP Gold Seats (up to 8 seats in 2+2 split rows)
-                      for (final rowIndices in upperRows)
-                        _vipSplitRow(
-                          r,
-                          rowIndices,
-                          seatSize: vipSize,
-                          compact: compact,
-                        ),
-                      // Tier 3: Lower Silver-Champagne Seats (6 per row in 3 pairs)
-                      if (lowerCount > 0) const SizedBox(height: 6),
-                      for (final rowIndices in lowerRows)
-                        _lowerClusteredRow(
-                          r,
-                          rowIndices,
-                          seatSize: lowerSize,
-                          compact: compact,
-                        ),
-                    ],
-                  ),
-                ),
-                // Tier 1: Dual Ornate Royal Crowned Host Seats straddling the top edge
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Flexible(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: r.companionEnabled ? 128 : 164,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: p.isDark ? .32 : .06,
                           ),
-                          child: seat(
+                          blurRadius: 16,
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final rowIndices in upperRows)
+                          _vipSplitRow(
                             r,
-                            -1,
-                            special: true,
-                            tierOverride: _SeatTier.royal,
-                            avatarSize: royalSize,
+                            rowIndices,
+                            seatSize: vipSize,
+                            compact: compact,
                           ),
-                        ),
-                      ),
-                      if (r.companionEnabled) ...[
-                        SizedBox(width: compact ? 14 : 26),
+                        if (lowerCount > 0) const SizedBox(height: 6),
+                        for (final rowIndices in lowerRows)
+                          _lowerClusteredRow(
+                            r,
+                            rowIndices,
+                            seatSize: lowerSize,
+                            compact: compact,
+                          ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 0),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Flexible(
                           child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 128),
+                            constraints: BoxConstraints(
+                              maxWidth: r.companionEnabled ? 128 : 164,
+                            ),
                             child: seat(
                               r,
-                              -2,
+                              -1,
                               special: true,
                               tierOverride: _SeatTier.royal,
                               avatarSize: royalSize,
                             ),
                           ),
                         ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            );
-
-            if (maxGridHeight != null && count > 8) {
-              return ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: maxGridHeight),
-                child: SingleChildScrollView(child: stageContent),
-              );
-            }
-            return stageContent;
-          },
-        ),
-        if (r.announcement.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: InkWell(
-              onTap: info,
-              borderRadius: BorderRadius.circular(14),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      const Color(0xFF1A1E2A).withValues(alpha: .90),
-                      const Color(0xFF111520).withValues(alpha: .94),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: const Color(0xFFD9A74A).withValues(alpha: .55),
-                    width: 1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFFE5B35C).withValues(alpha: .12),
-                      blurRadius: 10,
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.campaign_rounded,
-                      size: 18,
-                      color: Color(0xFFF3D48B),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            const TextSpan(
-                              text: 'إشعار عام: ',
-                              style: TextStyle(
-                                color: Color(0xFFF3D48B),
-                                fontWeight: FontWeight.w800,
+                        if (r.companionEnabled) ...[
+                          SizedBox(width: compact ? 14 : 26),
+                          Flexible(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 128),
+                              child: seat(
+                                r,
+                                -2,
+                                special: true,
+                                tierOverride: _SeatTier.royal,
+                                avatarSize: royalSize,
                               ),
                             ),
-                            TextSpan(text: r.announcement),
-                          ],
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: Color(0xFFF8FAFC),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              );
+
+              if (maxGridHeight != null && count > 8) {
+                return ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: maxGridHeight),
+                  child: SingleChildScrollView(child: stageContent),
+                );
+              }
+              return stageContent;
+            },
+          ),
+          if (r.announcement.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: InkWell(
+                onTap: info,
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: p.isDark
+                          ? [
+                              const Color(0xFF1A1E2A).withValues(alpha: .90),
+                              const Color(0xFF111520).withValues(alpha: .94),
+                            ]
+                          : [p.heroStart, p.surface],
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: p.accent.withValues(alpha: .52),
+                      width: 1,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.campaign_rounded,
+                        size: 18,
+                        color: p.accentSoft,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: 'إشعار عام: ',
+                                style: TextStyle(
+                                  color: p.accentSoft,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              TextSpan(text: r.announcement),
+                            ],
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11.5, color: p.text),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    const Icon(
-                      Icons.chevron_left_rounded,
-                      size: 18,
-                      color: Color(0xFFF3D48B),
-                    ),
-                  ],
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.chevron_left_rounded,
+                        size: 18,
+                        color: p.accentSoft,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        const SizedBox(height: 6),
-      ],
-    ),
-  );
+          const SizedBox(height: 6),
+        ],
+      ),
+    );
+  }
 
   Widget header(VoiceRoom r) {
+    final p = TomiPalette.of(context);
     final pendingRequests = r.members.where((m) => m.requestedAt != null).length;
     return LayoutBuilder(
       builder: (context, box) {
@@ -951,10 +962,11 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                     tooltip: 'تصغير الغرفة',
                     visualDensity: VisualDensity.compact,
                     onPressed: minimize,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.chevron_right_rounded,
                       textDirection: TextDirection.ltr,
                       size: 24,
+                      color: p.text,
                     ),
                   ),
                   Expanded(
@@ -978,10 +990,10 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                                         r.title,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w800,
-                                          color: TomiColors.text,
+                                          color: p.text,
                                         ),
                                       ),
                                     ),
@@ -1009,7 +1021,9 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                                             shape: BoxShape.circle,
                                             color: r.following
                                                 ? const Color(0xFF4C1D95)
-                                                : const Color(0xFF23183A),
+                                                : (p.isDark
+                                                      ? const Color(0xFF23183A)
+                                                      : const Color(0xFFF3E8FF)),
                                             border: Border.all(
                                               color: const Color(0xFFA855F7)
                                                   .withValues(
@@ -1024,8 +1038,8 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                                                 color: const Color(0xFFA855F7)
                                                     .withValues(
                                                       alpha: r.following
-                                                          ? .62
-                                                          : .38,
+                                                          ? .55
+                                                          : .28,
                                                     ),
                                                 blurRadius: 10,
                                                 spreadRadius: .5,
@@ -1033,13 +1047,11 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                                             ],
                                           ),
                                           child: Icon(
-                                            r.following
-                                                ? Icons.favorite_rounded
-                                                : Icons.favorite_rounded,
+                                            Icons.favorite_rounded,
                                             size: 15,
                                             color: r.following
                                                 ? const Color(0xFFE9D5FF)
-                                                : const Color(0xFFA855F7),
+                                                : const Color(0xFF9333EA),
                                           ),
                                         ),
                                       ),
@@ -1051,9 +1063,9 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                                   'ID: ${r.publicId ?? r.id.substring(0, 6)}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 10,
-                                    color: TomiColors.muted,
+                                    color: p.muted,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -1084,30 +1096,32 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                                           vertical: 2.5,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFF141824)
-                                              .withValues(alpha: .82),
-                                          borderRadius:
-                                              BorderRadius.circular(10),
+                                          color: p.surface.withValues(
+                                            alpha: p.isDark ? .82 : .95,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
                                           border: Border.all(
-                                            color: Colors.white24,
-                                            width: .7,
+                                            color: p.border,
+                                            width: .8,
                                           ),
                                         ),
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            const Icon(
+                                            Icon(
                                               Icons.people_alt_rounded,
                                               size: 11,
-                                              color: Color(0xFFD6CEC0),
+                                              color: p.muted,
                                             ),
                                             const SizedBox(width: 3),
                                             Text(
                                               formatCompactCount(r.memberCount),
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 10,
                                                 fontWeight: FontWeight.w700,
-                                                color: Colors.white,
+                                                color: p.text,
                                               ),
                                             ),
                                           ],
@@ -1149,9 +1163,9 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                           onTap: () => supporters(r),
                         ),
                       if (c.reconnecting)
-                        const Text(
+                        Text(
                           'جارٍ استعادة الاتصال…',
-                          style: TextStyle(fontSize: 10, color: _roomCyan),
+                          style: TextStyle(fontSize: 10, color: p.accent),
                         ),
                       if (c.manage && pendingRequests > 0)
                         InkWell(
@@ -1190,6 +1204,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
   }
 
   Widget chatEvent(RoomEvent e) {
+    final p = TomiPalette.of(context);
     final gifted = e.kind == 'gift';
     final isSys = e.kind == 'system';
     final isPacket = e.isRedPacket;
@@ -1203,7 +1218,9 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
             colors: [Color(0xFF5A161F), Color(0xFF331018)],
           ),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFF3D48B).withValues(alpha: .65)),
+          border: Border.all(
+            color: const Color(0xFFF3D48B).withValues(alpha: .65),
+          ),
         ),
         child: Row(
           children: [
@@ -1224,18 +1241,25 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                 style: TextButton.styleFrom(
                   backgroundColor: const Color(0xFFF3D48B),
                   foregroundColor: const Color(0xFF2B1C06),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 onPressed: c.busy
                     ? null
                     : () async {
-                        final won = await c.claimRedPacket(packet['id'] as String);
+                        final won = await c.claimRedPacket(
+                          packet['id'] as String,
+                        );
                         if (won != null && mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('مبروك! حصلت على $won كوينز من المغلف الأحمر 🧧'),
+                              content: Text(
+                                'مبروك! حصلت على $won كوينز من المغلف الأحمر 🧧',
+                              ),
                             ),
                           );
                         }
@@ -1262,10 +1286,10 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                   TextSpan(
                     children: [
                       if (isSys)
-                        const TextSpan(
+                        TextSpan(
                           text: 'نظام: ',
                           style: TextStyle(
-                            color: Color(0xFFF3D48B),
+                            color: p.accentSoft,
                             fontWeight: FontWeight.w800,
                           ),
                         )
@@ -1274,8 +1298,10 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                           text: '${e.actor.displayName}: ',
                           style: TextStyle(
                             color: gifted
-                                ? const Color(0xFFF9A8D4)
-                                : const Color(0xFFF8FAFC),
+                                ? (p.isDark
+                                      ? const Color(0xFFF9A8D4)
+                                      : const Color(0xFFBE185D))
+                                : p.text,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -1287,12 +1313,16 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                             : e.text,
                         style: TextStyle(
                           color: isSys
-                              ? const Color(0xFFE5B35C)
+                              ? p.accent
                               : gifted
-                              ? const Color(0xFFFDE68A)
+                              ? (p.isDark
+                                    ? const Color(0xFFFDE68A)
+                                    : const Color(0xFF9A6B16))
                               : e.isReaction
-                              ? const Color(0xFFE9D5FF)
-                              : Colors.white.withValues(alpha: .92),
+                              ? (p.isDark
+                                    ? const Color(0xFFE9D5FF)
+                                    : const Color(0xFF6D28D9))
+                              : p.text.withValues(alpha: .92),
                           fontWeight: gifted || e.isReaction
                               ? FontWeight.w700
                               : FontWeight.w500,
@@ -1346,15 +1376,16 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
   }
 
   Widget events(VoiceRoom r, {bool expanded = true}) {
+    final p = TomiPalette.of(context);
     final all = c.events;
     if (all.isEmpty)
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16),
           child: Text(
             'هلا بيكم! ابدأوا السالفة أو أرسلوا أول هدية.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: Color(0xffb3cdec)),
+            style: TextStyle(fontSize: 12, color: p.muted),
           ),
         ),
       );
@@ -1377,13 +1408,12 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
   }
 
   Widget composer(VoiceRoom r) {
+    final p = TomiPalette.of(context);
     final request = c.me?.seat == null, requested = c.me?.requestedAt != null;
     return Container(
       decoration: BoxDecoration(
-        color: TomiColors.surface.withValues(alpha: .94),
-        border: Border(
-          top: BorderSide(color: TomiColors.border.withValues(alpha: .6)),
-        ),
+        color: p.surface.withValues(alpha: .96),
+        border: Border(top: BorderSide(color: p.border.withValues(alpha: .7))),
       ),
       child: SafeArea(
         top: false,
@@ -1413,11 +1443,11 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                   ],
                 ),
               if (r.pending)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 4),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
                   child: Text(
                     'جارٍ تطبيق صلاحيات الصوت…',
-                    style: TextStyle(fontSize: 11, color: _roomGold),
+                    style: TextStyle(fontSize: 11, color: p.accent),
                   ),
                 ),
               if (c.error != null)
@@ -1428,10 +1458,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                   ),
                   child: Text(
                     c.error!,
-                    style: const TextStyle(
-                      color: Color(0xffffa9c9),
-                      fontSize: 12,
-                    ),
+                    style: const TextStyle(color: _roomPink, fontSize: 12),
                   ),
                 ),
               if (c.pendingGift != null)
@@ -1451,9 +1478,9 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                   alignment: WrapAlignment.center,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const Text(
+                    Text(
                       'دعوة إلى المايك',
-                      style: TextStyle(fontSize: 12),
+                      style: TextStyle(fontSize: 12, color: p.text),
                     ),
                     TextButton(
                       onPressed: c.busy
@@ -1480,7 +1507,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Text(
                     'مدة فتح المايك • ${c.microphoneSeconds ~/ 60}:${(c.microphoneSeconds % 60).toString().padLeft(2, '0')}',
-                    style: const TextStyle(color: _roomCyan, fontSize: 12),
+                    style: TextStyle(color: p.accent, fontSize: 12),
                   ),
                 ),
               LayoutBuilder(
@@ -1510,12 +1537,9 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           gradient: gradient,
-                          color: gradient == null
-                              ? const Color(0xFF1A1E2A).withValues(alpha: .92)
-                              : null,
+                          color: gradient == null ? p.raised : null,
                           border: Border.all(
-                            color: borderColor ??
-                                Colors.white.withValues(alpha: .16),
+                            color: borderColor ?? p.border,
                             width: borderColor != null ? 1.3 : .9,
                           ),
                           boxShadow: shadows,
@@ -1526,7 +1550,6 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                   );
                   return Row(
                     children: [
-                      // 1. Speaker
                       circleBtn(
                         key: const Key('room-speaker-button'),
                         tooltip: 'مخرج الصوت',
@@ -1536,11 +1559,10 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                               ? Icons.volume_up_rounded
                               : Icons.hearing_outlined,
                           size: tight ? 17 : 19,
-                          color: Colors.white,
+                          color: p.text,
                         ),
                       ),
                       SizedBox(width: gap),
-                      // 2. Mic / Request Mic
                       circleBtn(
                         key: request
                             ? const Key('room-request-mic')
@@ -1550,7 +1572,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                             : (c.microphoneOn ? 'كتم المايك' : 'فتح المايك'),
                         onTap: c.busy || c.micBusy ? null : microphone,
                         borderColor: c.microphoneOn
-                            ? _roomCyan
+                            ? p.accent
                             : (requested ? _roomGold : null),
                         child: Icon(
                           request
@@ -1562,12 +1584,11 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                                     : Icons.mic_off_rounded),
                           size: tight ? 17 : 19,
                           color: c.microphoneOn
-                              ? _roomCyan
-                              : (requested ? _roomGold : Colors.white),
+                              ? p.accent
+                              : (requested ? _roomGold : p.text),
                         ),
                       ),
                       SizedBox(width: gap),
-                      // 3. Message Pill Input
                       Expanded(
                         child: TextField(
                           key: const Key('room-chat-input'),
@@ -1579,37 +1600,32 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                               (!r.chatDisabled || c.manage),
                           textInputAction: TextInputAction.send,
                           onSubmitted: (_) => send(),
-                          style: const TextStyle(fontSize: 12),
+                          style: TextStyle(fontSize: 12, color: p.text),
                           maxLength: 500,
                           decoration: InputDecoration(
                             counterText: '',
                             hintText: r.chatDisabled && !c.manage
                                 ? 'مقفلة'
                                 : 'اكتب رسالة…',
+                            hintStyle: TextStyle(color: p.muted),
                             isDense: true,
                             contentPadding: EdgeInsets.symmetric(
                               horizontal: tight ? 8 : 11,
                               vertical: tight ? 7 : 9,
                             ),
                             filled: true,
-                            fillColor: const Color(0xFF161A25).withValues(
-                              alpha: .92,
-                            ),
+                            fillColor: p.raised,
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(22),
                               borderSide: BorderSide.none,
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(22),
-                              borderSide: BorderSide(
-                                color: Colors.white.withValues(alpha: .16),
-                              ),
+                              borderSide: BorderSide(color: p.border),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(22),
-                              borderSide: const BorderSide(
-                                color: Color(0xFFF3D48B),
-                              ),
+                              borderSide: BorderSide(color: p.accent),
                             ),
                             suffixIconConstraints: BoxConstraints(
                               minWidth: tight ? 28 : 34,
@@ -1627,14 +1643,13 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                                     ? Icons.refresh_rounded
                                     : Icons.send_rounded,
                                 size: tight ? 15 : 17,
-                                color: const Color(0xFFF3D48B),
+                                color: p.accent,
                               ),
                             ),
                           ),
                         ),
                       ),
                       SizedBox(width: gap),
-                      // 4. Emoji & Mini-Games
                       circleBtn(
                         key: const Key('room-emoji-button'),
                         tooltip: 'التفاعلات والإيموجي',
@@ -1642,11 +1657,10 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                         child: Icon(
                           Icons.sentiment_satisfied_alt_rounded,
                           size: tight ? 18 : 20,
-                          color: const Color(0xFFE2E8F0),
+                          color: p.text,
                         ),
                       ),
                       SizedBox(width: gap),
-                      // 5. Glowing Golden Gift
                       circleBtn(
                         key: const Key('room-gift-button'),
                         tooltip: 'الهدايا',
@@ -1672,7 +1686,6 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                         ),
                       ),
                       SizedBox(width: gap),
-                      // 6. Glowing Bronze-Gold Treasure Chest (Daily Tasks)
                       circleBtn(
                         key: const Key('room-chest-button'),
                         tooltip: 'المهام اليومية',
@@ -1682,16 +1695,18 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                           onOpenGifts: () => gifts(),
                           onFocusChat: () => FocusScope.of(context).requestFocus(),
                         ),
-                        gradient: const LinearGradient(
+                        gradient: LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [Color(0xFF3E2914), Color(0xFF1A1410)],
+                          colors: p.isDark
+                              ? const [Color(0xFF3E2914), Color(0xFF1A1410)]
+                              : const [Color(0xFFFFF1D0), Color(0xFFEAD19E)],
                         ),
                         borderColor: const Color(0xFFD99A4E),
                         shadows: [
                           BoxShadow(
                             color: const Color(0xFFD99A4E).withValues(
-                              alpha: .35,
+                              alpha: .32,
                             ),
                             blurRadius: 8,
                           ),
@@ -1699,11 +1714,12 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                         child: Icon(
                           Icons.inventory_2_rounded,
                           size: tight ? 17 : 19,
-                          color: const Color(0xFFF5B864),
+                          color: p.isDark
+                              ? const Color(0xFFF5B864)
+                              : const Color(0xFF7A4F10),
                         ),
                       ),
                       SizedBox(width: gap),
-                      // 7. 4-Squares Grid Tools
                       circleBtn(
                         key: const Key('room-grid-tools-button'),
                         tooltip: 'وظائف الغرفة',
@@ -1711,7 +1727,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                         child: Icon(
                           Icons.grid_view_rounded,
                           size: tight ? 17 : 19,
-                          color: const Color(0xFFE2E8F0),
+                          color: p.text,
                         ),
                       ),
                     ],
@@ -1729,20 +1745,19 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: c,
     builder: (context, _) {
+      final p = TomiPalette.of(context);
       final r = c.active;
       final String? customBgUrl = r != null && r.background == 'custom'
           ? (r.customBackground?['url'] as String?)
           : null;
-      return Theme(
-        data: TomiTheme.dark(),
-        child: PopScope(
-          canPop: r == null || leaving,
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) minimize();
-          },
-          child: Scaffold(
-            resizeToAvoidBottomInset: true,
-            backgroundColor: TomiColors.background,
+      return PopScope(
+        canPop: r == null || leaving,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) minimize();
+        },
+        child: Scaffold(
+          resizeToAvoidBottomInset: true,
+          backgroundColor: p.background,
             body: r == null
                 ? SafeArea(
                     child: Center(
@@ -1768,7 +1783,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: _roomSky(r),
+                        colors: _roomSkyFor(context, r),
                       ),
                     ),
                     child: Stack(
@@ -1786,8 +1801,8 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                                         const SizedBox.shrink(),
                                   ),
                                   Container(
-                                    color: TomiColors.background.withValues(
-                                      alpha: .54,
+                                    color: p.background.withValues(
+                                      alpha: p.isDark ? .54 : .72,
                                     ),
                                   ),
                                 ],
@@ -1796,7 +1811,9 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                           ),
                         Positioned.fill(
                           child: IgnorePointer(
-                            child: CustomPaint(painter: _RoomStars()),
+                            child: CustomPaint(
+                              painter: _RoomStars(isDark: p.isDark),
+                            ),
                           ),
                         ),
                         SafeArea(
@@ -1848,7 +1865,6 @@ class _VoiceRoomPageState extends State<VoiceRoomPage>
                       ],
                     ),
                   ),
-          ),
         ),
       );
     },
@@ -1859,24 +1875,22 @@ class _RoomTierBadge extends StatelessWidget {
   const _RoomTierBadge(this.advanced);
   final bool advanced;
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-    decoration: BoxDecoration(
-      color: (advanced ? _roomGold : _roomCyan).withValues(alpha: .16),
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(
-        color: (advanced ? _roomGold : _roomCyan).withValues(alpha: .32),
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    final c = advanced ? p.gold : p.accent;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: .16),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: c.withValues(alpha: .36)),
       ),
-    ),
-    child: Text(
-      advanced ? 'متقدمة' : 'مجانية',
-      style: TextStyle(
-        fontSize: 10,
-        fontWeight: FontWeight.bold,
-        color: advanced ? _roomGold : _roomCyan,
+      child: Text(
+        advanced ? 'متقدمة' : 'مجانية',
+        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: c),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _RoomPicture extends StatelessWidget {
@@ -1893,7 +1907,7 @@ class _RoomPicture extends StatelessWidget {
           width: size,
           height: size,
           fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => fallback(),
+          errorBuilder: (_, _, _) => fallback(context),
         ),
       );
     if (r.picture == 'owner' && r.owner != null)
@@ -1910,41 +1924,48 @@ class _RoomPicture extends StatelessWidget {
           size: size,
         ),
       );
-    return fallback();
+    return fallback(context);
   }
 
-  Widget fallback() => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(size * .26),
-      gradient: const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF1D202A), Color(0xFF0E1118)],
+  Widget fallback(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(size * .26),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: p.isDark
+              ? const [Color(0xFF1D202A), Color(0xFF0E1118)]
+              : const [Color(0xFFFFF8E8), Color(0xFFF3E4C2)],
+        ),
+        border: Border.all(
+          color: p.accent.withValues(alpha: .6),
+          width: 1.1,
+        ),
       ),
-      border: Border.all(
-        color: const Color(0xFFD9A74A).withValues(alpha: .55),
-        width: 1.1,
-      ),
-    ),
-    child: switch (r.picture) {
-      'moon' => Icon(Icons.nightlight_round, size: size * .52, color: const Color(0xFFF3D48B)),
-      'crown' => Icon(Icons.workspace_premium_rounded, size: size * .54, color: const Color(0xFFF3D48B)),
-      'game' => Icon(Icons.sports_esports_rounded, size: size * .52, color: const Color(0xFFF3D48B)),
-      'music' => Icon(Icons.music_note_rounded, size: size * .52, color: const Color(0xFFF3D48B)),
-      _ => CustomPaint(painter: _GeometricRoomEmblemPainter()),
-    },
-  );
+      child: switch (r.picture) {
+        'moon' => Icon(Icons.nightlight_round, size: size * .52, color: p.accentSoft),
+        'crown' => Icon(Icons.workspace_premium_rounded, size: size * .54, color: p.accentSoft),
+        'game' => Icon(Icons.sports_esports_rounded, size: size * .52, color: p.accentSoft),
+        'music' => Icon(Icons.music_note_rounded, size: size * .52, color: p.accentSoft),
+        _ => CustomPaint(painter: _GeometricRoomEmblemPainter(color: p.accent)),
+      },
+    );
+  }
 }
 
 class _GeometricRoomEmblemPainter extends CustomPainter {
+  const _GeometricRoomEmblemPainter({this.color = const Color(0xFFF3D48B)});
+  final Color color;
   @override
   void paint(Canvas canvas, Size size) {
     final c = Offset(size.width / 2, size.height / 2);
     final r = math.min(size.width, size.height) * .33;
     final p = Paint()
-      ..color = const Color(0xFFF3D48B)
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = math.max(1.5, size.width * .055)
       ..strokeJoin = StrokeJoin.round;
@@ -1960,11 +1981,43 @@ class _GeometricRoomEmblemPainter extends CustomPainter {
     }
     diamond(1.0);
     diamond(0.62);
-    canvas.drawCircle(c, r * .18, Paint()..color = const Color(0xFFF6D379));
+    canvas.drawCircle(c, r * .18, Paint()..color = color);
   }
 
   @override
-  bool shouldRepaint(covariant _GeometricRoomEmblemPainter old) => false;
+  bool shouldRepaint(covariant _GeometricRoomEmblemPainter old) =>
+      old.color != color;
+}
+
+class _RoyalCrownPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final path = Path()
+      ..moveTo(w * .14, h * .88)
+      ..lineTo(w * .06, h * .34)
+      ..lineTo(w * .33, h * .58)
+      ..lineTo(w * .50, h * .14)
+      ..lineTo(w * .67, h * .58)
+      ..lineTo(w * .94, h * .34)
+      ..lineTo(w * .86, h * .88)
+      ..close();
+    final fill = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFFFFF4B8), Color(0xFFF3C653), Color(0xFFC88F24)],
+      ).createShader(Offset.zero & size);
+    canvas.drawPath(path, fill);
+    final dot = Paint()..color = const Color(0xFFFFF7D1);
+    canvas.drawCircle(Offset(w * .06, h * .28), 1.7, dot);
+    canvas.drawCircle(Offset(w * .50, h * .10), 2.0, dot);
+    canvas.drawCircle(Offset(w * .94, h * .28), 1.7, dot);
+  }
+
+  @override
+  bool shouldRepaint(covariant _RoyalCrownPainter oldDelegate) => false;
 }
 
 class _SeatReactionBubble extends StatelessWidget {
@@ -1976,7 +2029,7 @@ class _SeatReactionBubble extends StatelessWidget {
       key: const Key('seat-reaction-bubble'),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
-        color: const Color(0xFFF6F2EB),
+        color: const Color(0xFFFDFBF7),
         borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(11),
           topRight: Radius.circular(11),
@@ -1986,7 +2039,7 @@ class _SeatReactionBubble extends StatelessWidget {
         border: Border.all(color: const Color(0xFFE5B35C), width: 1.1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: .35),
+            color: Colors.black.withValues(alpha: .28),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -2049,60 +2102,51 @@ class _SpeakingBubblesPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final frameRadius = (size.width - 10) / 2;
+    final frameRadius = (size.width - 14) / 2;
     final center = Offset(size.width / 2, size.height - frameRadius);
 
-    // 1. Two pulsing concentric ripple rings expanding outward from the mic rim.
-    for (var i = 0; i < 2; i++) {
-      final t = (progress + i * 0.5) % 1.0;
-      final r = frameRadius + 1.5 + t * 14.5;
-      final alpha = (1.0 - t) * (i == 0 ? 0.68 : 0.52);
-      final ringColor = i == 0
-          ? const Color(0xFFF6D98E)
-          : const Color(0xFF38BDF8);
-      final p = Paint()
-        ..color = ringColor.withValues(alpha: alpha)
+    // 1. Three concentric golden soundwave arcs radiating from left & right sides (matching reference image).
+    for (var i = 0; i < 3; i++) {
+      final pulse = (progress + i * 0.22) % 1.0;
+      final r = frameRadius + 4.5 + i * 4.5 + pulse * 2.5;
+      final alpha = ((1.0 - i * 0.26) * (0.45 + 0.55 * math.sin(pulse * math.pi)))
+          .clamp(0.12, 0.92);
+      final arcPaint = Paint()
+        ..color = const Color(0xFFF3C653).withValues(alpha: alpha)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0 - t * 0.9;
-      canvas.drawCircle(center, r, p);
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 2.1 - i * 0.4;
+      final arcRect = Rect.fromCircle(center: center, radius: r);
+      const span = 0.92;
+      // Right soundwave arc
+      canvas.drawArc(arcRect, -span / 2, span, false, arcPaint);
+      // Left soundwave arc
+      canvas.drawArc(arcRect, math.pi - span / 2, span, false, arcPaint);
     }
 
-    // 2. Eight floating luminous audio micro-bubbles orbiting & rising around the mic.
-    const bubbleCount = 8;
+    // 2. Subtle expanding golden halo ring + luminous micro-bubbles.
+    final t = progress % 1.0;
+    final haloPaint = Paint()
+      ..color = const Color(0xFFF6D98E).withValues(alpha: (1.0 - t) * 0.48)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    canvas.drawCircle(center, frameRadius + 2.0 + t * 10.0, haloPaint);
+
+    const bubbleCount = 6;
     for (var i = 0; i < bubbleCount; i++) {
       final phase = (progress + i / bubbleCount) % 1.0;
       final baseAngle = (i * 2 * math.pi / bubbleCount) - math.pi / 2;
-      final driftAngle = baseAngle + math.sin(phase * 2 * math.pi + i) * 0.14;
-      final dist = frameRadius + 2.5 + phase * (royal ? 19.0 : 15.5);
-      final rise = math.pow(phase, 1.35).toDouble() * 4.5;
+      final dist = frameRadius + 3.0 + phase * (royal ? 16.0 : 13.0);
       final pos = Offset(
-        center.dx + math.cos(driftAngle) * dist,
-        center.dy + math.sin(driftAngle) * dist - rise,
+        center.dx + math.cos(baseAngle) * dist,
+        center.dy + math.sin(baseAngle) * dist,
       );
-      final bubbleRadius = (1.6 + (i % 3) * 0.75) * (1.0 - phase * 0.42);
-      final alpha = math.sin(phase * math.pi).clamp(0.0, 1.0) * 0.92;
-      final isGold = i.isEven;
-      final color = isGold
-          ? const Color(0xFFF6D98E)
-          : const Color(0xFF38BDF8);
-
-      // Soft outer halo
-      canvas.drawCircle(
-        pos,
-        bubbleRadius * 1.9,
-        Paint()..color = color.withValues(alpha: alpha * 0.24),
-      );
-      // Translucent bubble shell
+      final bubbleRadius = (1.5 + (i % 2) * 0.65) * (1.0 - phase * 0.4);
+      final alpha = math.sin(phase * math.pi).clamp(0.0, 1.0) * 0.85;
       canvas.drawCircle(
         pos,
         bubbleRadius,
-        Paint()..color = color.withValues(alpha: alpha * 0.68),
-      );
-      // Tiny specular highlight dot
-      canvas.drawCircle(
-        Offset(pos.dx - bubbleRadius * 0.3, pos.dy - bubbleRadius * 0.3),
-        math.max(0.55, bubbleRadius * 0.36),
-        Paint()..color = Colors.white.withValues(alpha: alpha * 0.9),
+        Paint()..color = const Color(0xFFF6D98E).withValues(alpha: alpha),
       );
     }
   }
@@ -2113,10 +2157,14 @@ class _SpeakingBubblesPainter extends CustomPainter {
 }
 
 class _RoomStars extends CustomPainter {
+  const _RoomStars({this.isDark = true});
+  final bool isDark;
   @override
   void paint(Canvas canvas, Size size) {
     final rng = math.Random(84),
-        p = Paint()..color = const Color(0xFFF6D98E).withValues(alpha: .14);
+        p = Paint()
+          ..color = (isDark ? const Color(0xFFF6D98E) : const Color(0xFFC8983E))
+              .withValues(alpha: isDark ? .14 : .16);
     for (var i = 0; i < 42; i++)
       canvas.drawCircle(
         Offset(rng.nextDouble() * size.width, rng.nextDouble() * size.height),
@@ -2128,7 +2176,7 @@ class _RoomStars extends CustomPainter {
         center: const Alignment(0, -.75),
         radius: .9,
         colors: [
-          const Color(0xFFE5B35C).withValues(alpha: .12),
+          const Color(0xFFE5B35C).withValues(alpha: isDark ? .12 : .10),
           Colors.transparent,
         ],
       ).createShader(Offset.zero & size);
@@ -2136,25 +2184,27 @@ class _RoomStars extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _RoomStars oldDelegate) => false;
+  bool shouldRepaint(covariant _RoomStars oldDelegate) =>
+      oldDelegate.isDark != isDark;
 }
 
 enum _SeatTier { royal, vipGold, silverGold }
 
-/// Paints the three luxury obsidian-and-metallic circular seat medallions:
-/// - [royal]: large ornate filigree gold ring with a 12-o'clock royal crown
-///   and 6-o'clock diamond flourish (Owner & Companion seats).
-/// - [vipGold]: luminous double-bevel warm gold medallion (upper 8 VIP seats).
-/// - [silverGold]: sleek metallic platinum-champagne medallion (lower seats).
+/// Paints the sleek crowned-gold & olive-gold circular seat medallions matching
+/// the reference design in both Obsidian Dark and Warm Ivory Light modes.
 class _RoyalSeatFramePainter extends CustomPainter {
   const _RoyalSeatFramePainter({
     required this.tier,
     required this.speaking,
+    this.occupied = false,
+    this.isDark = true,
     this.roleColor,
   });
 
   final _SeatTier tier;
   final bool speaking;
+  final bool occupied;
+  final bool isDark;
   final Color? roleColor;
 
   @override
@@ -2163,206 +2213,99 @@ class _RoyalSeatFramePainter extends CustomPainter {
     final r = math.min(size.width, size.height) / 2;
     final rect = Rect.fromCircle(center: center, radius: r);
 
-    // 1. Dark glossy obsidian base fill.
-    final basePaint = Paint()
-      ..shader = RadialGradient(
-        center: const Alignment(-.25, -.35),
-        radius: 1.05,
-        colors: switch (tier) {
-          _SeatTier.royal => const [
-            Color(0xFF2E2A22),
-            Color(0xFF151720),
-            Color(0xFF0A0C13),
-          ],
-          _SeatTier.vipGold => const [
-            Color(0xFF292620),
-            Color(0xFF141720),
-            Color(0xFF0B0E16),
-          ],
-          _SeatTier.silverGold => const [
-            Color(0xFF252831),
-            Color(0xFF141822),
-            Color(0xFF0B0E16),
-          ],
-        },
-      ).createShader(rect);
-    canvas.drawCircle(center, r * .97, basePaint);
+    // 1. Clean tinted medallion base fill.
+    final baseColors = isDark
+        ? (occupied
+              ? const [Color(0xFF282B36), Color(0xFF141822)]
+              : const [Color(0xFF3A321F), Color(0xFF221E15), Color(0xFF13151D)])
+        : (occupied
+              ? const [Color(0xFFFFFDF8), Color(0xFFF3E9D4)]
+              : const [Color(0xFFFAF3E3), Color(0xFFEFE2C4), Color(0xFFE5D2AA)]);
 
-    // 2. Diagonal glass sheen highlight inside the inner circle.
-    final innerR = tier == _SeatTier.royal ? r * .72 : r * .82;
-    canvas.save();
-    canvas.clipPath(
-      Path()..addOval(Rect.fromCircle(center: center, radius: innerR)),
+    canvas.drawCircle(
+      center,
+      r * .95,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-.2, -.3),
+          radius: 1.05,
+          colors: baseColors,
+        ).createShader(rect),
     );
-    final sheen = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          Colors.white.withValues(alpha: .16),
-          Colors.white.withValues(alpha: .03),
-          Colors.transparent,
-        ],
-      ).createShader(Rect.fromCircle(center: center, radius: innerR));
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(center.dx - innerR * .18, center.dy - innerR * .34),
-        width: innerR * 1.7,
-        height: innerR * 1.15,
-      ),
-      sheen,
-    );
-    canvas.restore();
 
     final goldSweep = const SweepGradient(
       colors: [
-        Color(0xFFFFF1BC),
-        Color(0xFFD4A24A),
-        Color(0xFF8C6324),
+        Color(0xFFFFF3BE),
+        Color(0xFFE5BA63),
+        Color(0xFFC59333),
         Color(0xFFFFE596),
-        Color(0xFFC6913B),
-        Color(0xFFFFF1BC),
+        Color(0xFFD1A040),
+        Color(0xFFFFF3BE),
       ],
     ).createShader(rect);
-
-    final silverSweep = const SweepGradient(
-      colors: [
-        Color(0xFFEDE6DA),
-        Color(0xFFA79D8E),
-        Color(0xFF5D564D),
-        Color(0xFFDFD5C5),
-        Color(0xFF8B8275),
-        Color(0xFFEDE6DA),
-      ],
-    ).createShader(rect);
-
-    final activeStroke = speaking
-        ? (Paint()
-            ..color = _roomCyan
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = r * .07)
-        : null;
 
     if (tier == _SeatTier.royal) {
-      // Outer metallic gold ring.
+      // Sleek luminous golden host ring matching المضيف 1 / المضيف 2.
       canvas.drawCircle(
         center,
-        r * .96,
+        r * .94,
         Paint()
           ..shader = goldSweep
           ..style = PaintingStyle.stroke
-          ..strokeWidth = r * .055,
+          ..strokeWidth = math.max(2.6, r * .085),
       );
-
-      // Filigree ornamental lattice band between outer & inner rings.
-      final bandR = r * .85;
-      final filigreePaint = Paint()
-        ..color = const Color(0xFFE7BD6C).withValues(alpha: .72)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = math.max(1.0, r * .026);
-      const segments = 20;
-      for (var i = 0; i < segments; i++) {
-        final a1 = (i * 2 * math.pi) / segments;
-        final aMid = ((i + .5) * 2 * math.pi) / segments;
-        final a2 = ((i + 1) * 2 * math.pi) / segments;
-        // Skip tiny top crown & bottom diamond notches so they stand out cleanly.
-        if ((aMid - 1.5 * math.pi).abs() < .24 ||
-            (aMid - 0.5 * math.pi).abs() < .20) {
-          continue;
-        }
-        final p1 = Offset(
-          center.dx + math.cos(a1) * (bandR - r * .055),
-          center.dy + math.sin(a1) * (bandR - r * .055),
-        );
-        final pm = Offset(
-          center.dx + math.cos(aMid) * (bandR + r * .055),
-          center.dy + math.sin(aMid) * (bandR + r * .055),
-        );
-        final p2 = Offset(
-          center.dx + math.cos(a2) * (bandR - r * .055),
-          center.dy + math.sin(a2) * (bandR - r * .055),
-        );
-        final wave = Path()
-          ..moveTo(p1.dx, p1.dy)
-          ..quadraticBezierTo(pm.dx, pm.dy, p2.dx, p2.dy);
-        canvas.drawPath(wave, filigreePaint);
-      }
-
-      // Inner thick metallic gold bevel ring.
       canvas.drawCircle(
         center,
-        r * .74,
+        r * .84,
         Paint()
-          ..shader = goldSweep
+          ..color = (isDark ? const Color(0xFF0E1118) : const Color(0xFFFFFCF6))
+              .withValues(alpha: .85)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = r * .06,
+          ..strokeWidth = math.max(1.2, r * .035),
       );
-
-      // Tiny 3-point royal crown engraved at 12 o'clock.
-      final crownY = center.dy - r * .83;
-      final cw = r * .24;
-      final ch = r * .13;
-      final crown = Path()
-        ..moveTo(center.dx - cw / 2, crownY + ch * .4)
-        ..lineTo(center.dx - cw * .42, crownY - ch * .5)
-        ..lineTo(center.dx - cw * .16, crownY + ch * .05)
-        ..lineTo(center.dx, crownY - ch * .7)
-        ..lineTo(center.dx + cw * .16, crownY + ch * .05)
-        ..lineTo(center.dx + cw * .42, crownY - ch * .5)
-        ..lineTo(center.dx + cw / 2, crownY + ch * .4)
-        ..close();
-      canvas.drawPath(
-        crown,
-        Paint()..color = const Color(0xFFFFEBA8),
-      );
-
-      // Tiny golden diamond ornament at 6 o'clock.
-      final dy = center.dy + r * .85;
-      final dr = r * .07;
-      final diamond = Path()
-        ..moveTo(center.dx, dy - dr)
-        ..lineTo(center.dx + dr * .85, dy)
-        ..lineTo(center.dx, dy + dr)
-        ..lineTo(center.dx - dr * .85, dy)
-        ..close();
-      canvas.drawPath(diamond, Paint()..color = const Color(0xFFFFEBA8));
-    } else if (tier == _SeatTier.vipGold) {
-      // Outer bright gold ring.
+    } else if (speaking) {
+      // Active golden speaking ring.
       canvas.drawCircle(
         center,
         r * .95,
         Paint()
           ..shader = goldSweep
           ..style = PaintingStyle.stroke
-          ..strokeWidth = r * .065,
+          ..strokeWidth = math.max(2.4, r * .09),
       );
-      // Inner gleaming metallic gold bevel ring.
+    } else if (occupied) {
+      // Crisp bright white-gold occupied ring matching أحمد / ياسر / نور.
       canvas.drawCircle(
         center,
-        r * .81,
+        r * .95,
         Paint()
-          ..shader = goldSweep
+          ..color = isDark
+              ? const Color(0xFFF3EFE6).withValues(alpha: .88)
+              : const Color(0xFFB58425).withValues(alpha: .82)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = r * .045,
+          ..strokeWidth = math.max(1.8, r * .065),
       );
     } else {
-      // Sleek silver-champagne outer ring.
+      // Empty seat: metallic olive-gold outer ring + soft inner rim.
       canvas.drawCircle(
         center,
-        r * .94,
+        r * .95,
         Paint()
-          ..shader = silverSweep
+          ..color = isDark
+              ? const Color(0xFFB69B5E).withValues(alpha: .58)
+              : const Color(0xFFB58425).withValues(alpha: .52)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = r * .075,
+          ..strokeWidth = math.max(1.3, r * .055),
       );
-      // Subtle inner silver rim.
       canvas.drawCircle(
         center,
-        r * .80,
+        r * .84,
         Paint()
-          ..color = const Color(0xFFD6CEC0).withValues(alpha: .42)
+          ..color = isDark
+              ? const Color(0xFFE5BA63).withValues(alpha: .22)
+              : const Color(0xFFB58425).withValues(alpha: .22)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = r * .035,
+          ..strokeWidth = 0.9,
       );
     }
 
@@ -2371,13 +2314,10 @@ class _RoyalSeatFramePainter extends CustomPainter {
         center,
         r * .96,
         Paint()
-          ..color = roleColor!.withValues(alpha: .72)
+          ..color = roleColor!.withValues(alpha: .78)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = r * .04,
+          ..strokeWidth = math.max(1.4, r * .045),
       );
-    }
-    if (activeStroke != null) {
-      canvas.drawCircle(center, r * .97, activeStroke);
     }
   }
 
@@ -2385,5 +2325,7 @@ class _RoyalSeatFramePainter extends CustomPainter {
   bool shouldRepaint(covariant _RoyalSeatFramePainter old) =>
       old.tier != tier ||
       old.speaking != speaking ||
+      old.occupied != occupied ||
+      old.isDark != isDark ||
       old.roleColor != roleColor;
 }

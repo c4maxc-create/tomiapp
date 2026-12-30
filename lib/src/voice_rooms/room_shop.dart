@@ -1,20 +1,19 @@
 part of 'room_screens.dart';
 
-Future<void> _showRoomShop(BuildContext context, VoiceRoomsController c) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      backgroundColor: TomiColors.surface,
-      builder: (_) => Theme(
-        data: TomiTheme.dark(),
-        child: Material(
-          color: TomiColors.surface,
-          child: _RoomShop(c: c),
-        ),
-      ),
-    );
+Future<void> _showRoomShop(BuildContext context, VoiceRoomsController c) {
+  final p = TomiPalette.of(context);
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    backgroundColor: p.surface,
+    builder: (_) => Material(
+      color: p.surface,
+      child: _RoomShop(c: c),
+    ),
+  );
+}
 
 class _RoomShop extends StatefulWidget {
   const _RoomShop({required this.c});

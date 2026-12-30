@@ -166,46 +166,57 @@ class _CallPageState extends State<CallPage> {
                     ]
                   : null,
             ),
-            child: IconButton.filled(
-              key: key,
-              tooltip: label,
-              onPressed: action,
-              style: IconButton.styleFrom(
-                backgroundColor:
-                    color ??
-                    (selected
-                        ? TomiColors.accent
-                        : TomiColors.raised.withValues(alpha: .92)),
-                foregroundColor: selected && color == null
-                    ? TomiColors.background
-                    : Colors.white,
-                disabledBackgroundColor: TomiColors.raised.withValues(
-                  alpha: .45,
+                child: Builder(
+                  builder: (ctx) {
+                    final p = TomiPalette.of(ctx);
+                    return IconButton.filled(
+                      key: key,
+                      tooltip: label,
+                      onPressed: action,
+                      style: IconButton.styleFrom(
+                        backgroundColor:
+                            color ??
+                            (selected
+                                ? p.accent
+                                : p.raised.withValues(alpha: .94)),
+                        foregroundColor: color != null
+                            ? Colors.white
+                            : (selected
+                                  ? (p.isDark
+                                        ? TomiColors.background
+                                        : Colors.white)
+                                  : p.text),
+                        disabledBackgroundColor: p.raised.withValues(
+                          alpha: .45,
+                        ),
+                        disabledForegroundColor: p.muted.withValues(alpha: .5),
+                        side: color == null
+                            ? BorderSide(
+                                color: selected
+                                    ? p.accent
+                                    : p.border.withValues(alpha: .85),
+                              )
+                            : null,
+                        padding: EdgeInsets.zero,
+                      ),
+                      icon: Icon(icon, size: size >= 52 ? 24 : 21),
+                    );
+                  },
                 ),
-                disabledForegroundColor: Colors.white38,
-                side: color == null
-                    ? BorderSide(
-                        color: selected
-                            ? TomiColors.accent
-                            : TomiColors.border.withValues(alpha: .8),
-                      )
-                    : null,
-                padding: EdgeInsets.zero,
-              ),
-              icon: Icon(icon, size: size >= 52 ? 24 : 21),
-            ),
           ),
           const SizedBox(height: 6),
-          Text(
-            label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: TomiColors.text,
-              fontSize: 10.5,
-              fontWeight: FontWeight.w600,
-              height: 1.2,
+          Builder(
+            builder: (ctx) => Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: TomiPalette.of(ctx).text,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                height: 1.2,
+              ),
             ),
           ),
         ],
@@ -217,6 +228,7 @@ class _CallPageState extends State<CallPage> {
     final change = c.mediaChange;
     if (change == null || !change.ongoing) return const SizedBox.shrink();
     final incomingRequest = change.pending && !change.requestedByMe;
+    final p = TomiPalette.of(context);
     return Container(
       key: const Key('call-media-request'),
       margin: const EdgeInsets.only(bottom: 12),
@@ -226,20 +238,20 @@ class _CallPageState extends State<CallPage> {
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
           colors: [
-            TomiColors.accent.withValues(alpha: incomingRequest ? .22 : .14),
-            TomiColors.raised.withValues(alpha: .95),
+            p.accent.withValues(alpha: incomingRequest ? .22 : .14),
+            p.raised.withValues(alpha: .95),
           ],
         ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: TomiColors.accent.withValues(
+          color: p.accent.withValues(
             alpha: incomingRequest ? .65 : .38,
           ),
           width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: TomiColors.accent.withValues(alpha: .16),
+            color: p.accent.withValues(alpha: .16),
             blurRadius: 16,
             offset: const Offset(0, 4),
           ),
@@ -255,11 +267,11 @@ class _CallPageState extends State<CallPage> {
                 height: 38,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: TomiColors.accent.withValues(alpha: .2),
+                  color: p.accent.withValues(alpha: .2),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.videocam_rounded,
-                  color: TomiColors.accent,
+                  color: p.accent,
                   size: 20,
                 ),
               ),
@@ -274,17 +286,17 @@ class _CallPageState extends State<CallPage> {
                                 ? 'ننتظر موافقة الطرف الثاني على الفيديو…'
                                 : '${c.peer.displayName} يريد تحويل المكالمة إلى فيديو'
                           : 'جاري التحويل إلى الفيديو…',
-                      style: const TextStyle(
-                        color: TomiColors.text,
+                      style: TextStyle(
+                        color: p.text,
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     if (incomingRequest) ...[
                       const SizedBox(height: 3),
-                      const Text(
+                      Text(
                         'الكاميرا تشتغل بعد موافقتك.',
-                        style: TextStyle(color: TomiColors.muted, fontSize: 11.5),
+                        style: TextStyle(color: p.muted, fontSize: 11.5),
                       ),
                     ],
                   ],
@@ -305,9 +317,9 @@ class _CallPageState extends State<CallPage> {
                       ? null
                       : () => unawaited(m.respondToVideo(false)),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: TomiColors.text,
+                    foregroundColor: p.text,
                     side: BorderSide(
-                      color: TomiColors.border.withValues(alpha: .85),
+                      color: p.border.withValues(alpha: .85),
                     ),
                   ),
                   icon: const Icon(Icons.close_rounded, size: 18),
@@ -333,7 +345,7 @@ class _CallPageState extends State<CallPage> {
               onPressed: m.busy
                   ? null
                   : () => unawaited(m.cancelVideoRequest()),
-              style: TextButton.styleFrom(foregroundColor: TomiColors.muted),
+              style: TextButton.styleFrom(foregroundColor: p.muted),
               icon: const Icon(Icons.close_rounded, size: 17),
               label: const Text('إلغاء الطلب'),
             ),
@@ -342,32 +354,34 @@ class _CallPageState extends State<CallPage> {
     );
   }
 
-  Widget bottomPanel(CallController m, DirectCall c, double height) => Align(
-    alignment: Alignment.bottomCenter,
-    child: Container(
-      key: const Key('call-controls'),
-      width: double.infinity,
-      constraints: BoxConstraints(maxHeight: height * .64),
-      decoration: BoxDecoration(
-        color: TomiColors.surface.withValues(alpha: .94),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        border: Border(
-          top: BorderSide(color: TomiColors.border.withValues(alpha: .8)),
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black45,
-            blurRadius: 24,
-            offset: Offset(0, -6),
+  Widget bottomPanel(CallController m, DirectCall c, double height) {
+    final p = TomiPalette.of(context);
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Container(
+        key: const Key('call-controls'),
+        width: double.infinity,
+        constraints: BoxConstraints(maxHeight: height * .64),
+        decoration: BoxDecoration(
+          color: p.surface.withValues(alpha: .95),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          border: Border(
+            top: BorderSide(color: p.border.withValues(alpha: .85)),
           ),
-        ],
-      ),
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          14,
-          height < 450 ? 9 : 15,
-          14,
-          height < 450 ? 8 : 14,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: p.isDark ? .45 : .12),
+              blurRadius: 24,
+              offset: const Offset(0, -6),
+            ),
+          ],
+        ),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            14,
+            height < 450 ? 9 : 15,
+            14,
+            height < 450 ? 8 : 14,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -547,7 +561,7 @@ class _CallPageState extends State<CallPage> {
               TextButton.icon(
                 key: const Key('call-to-audio'),
                 onPressed: m.busy ? null : () => unawaited(m.changeKind(false)),
-                style: TextButton.styleFrom(foregroundColor: TomiColors.muted),
+                style: TextButton.styleFrom(foregroundColor: p.muted),
                 icon: const Icon(Icons.phone_in_talk_rounded, size: 16),
                 label: const Text('التحويل إلى مكالمة صوتية'),
               ),
@@ -559,7 +573,7 @@ class _CallPageState extends State<CallPage> {
                     : 'خلي التطبيق مفتوح أثناء المكالمة.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: TomiColors.muted.withValues(alpha: .8),
+                  color: p.muted.withValues(alpha: .85),
                   fontSize: 11,
                 ),
               ),
@@ -568,14 +582,17 @@ class _CallPageState extends State<CallPage> {
         ),
       ),
     ),
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: widget.calls,
     builder: (context, _) {
+      final p = TomiPalette.of(context);
       final c = call, m = widget.calls, engine = m.media;
       final showVideo = c.video && engine != null && m.mediaReady && !c.ended;
+      final overDark = showVideo || p.isDark;
       final status = c.ended
           ? c.statusText
           : m.reconnecting
@@ -589,7 +606,7 @@ class _CallPageState extends State<CallPage> {
           if (!didPop) unawaited(leave());
         },
         child: Scaffold(
-          backgroundColor: TomiColors.background,
+          backgroundColor: p.background,
           body: LayoutBuilder(
             builder: (context, box) {
               final width = box.maxWidth, height = box.maxHeight;
@@ -627,17 +644,23 @@ class _CallPageState extends State<CallPage> {
                       child: engine.view(local: showLocalLarge && m.cameraOn),
                     )
                   else
-                    const DecoratedBox(
+                    DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: RadialGradient(
-                          center: Alignment(0, -.25),
+                          center: const Alignment(0, -.25),
                           radius: 1.05,
-                          colors: [
-                            Color(0xFF152946),
-                            Color(0xFF0B1424),
-                            TomiColors.background,
-                          ],
-                          stops: [0, .55, 1],
+                          colors: p.isDark
+                              ? const [
+                                  Color(0xFF152946),
+                                  Color(0xFF0B1424),
+                                  TomiColors.background,
+                                ]
+                              : [
+                                  p.heroStart,
+                                  p.heroEnd,
+                                  p.background,
+                                ],
+                          stops: const [0, .55, 1],
                         ),
                       ),
                     ),
@@ -652,11 +675,11 @@ class _CallPageState extends State<CallPage> {
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: TomiColors.accent.withValues(
+                            color: p.accent.withValues(
                               alpha: c.ended ? .04 : .08,
                             ),
                             border: Border.all(
-                              color: TomiColors.accent.withValues(
+                              color: p.accent.withValues(
                                 alpha: c.ended ? .12 : .24,
                               ),
                               width: 1.4,
@@ -667,7 +690,7 @@ class _CallPageState extends State<CallPage> {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: TomiColors.accent.withValues(
+                                color: p.accent.withValues(
                                   alpha: c.ended ? .25 : .55,
                                 ),
                                 width: 2,
@@ -676,7 +699,7 @@ class _CallPageState extends State<CallPage> {
                                   ? null
                                   : [
                                       BoxShadow(
-                                        color: TomiColors.accent.withValues(
+                                        color: p.accent.withValues(
                                           alpha: .28,
                                         ),
                                         blurRadius: 28,
@@ -716,12 +739,17 @@ class _CallPageState extends State<CallPage> {
                               Container(
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: Colors.black.withValues(alpha: .28),
+                                  color: overDark
+                                      ? Colors.black.withValues(alpha: .28)
+                                      : p.surface.withValues(alpha: .9),
+                                  border: overDark
+                                      ? null
+                                      : Border.all(color: p.border),
                                 ),
                                 child: IconButton(
                                   tooltip: 'رجوع',
                                   onPressed: leave,
-                                  color: Colors.white,
+                                  color: overDark ? Colors.white : p.text,
                                   icon: const Icon(
                                     Icons.keyboard_arrow_down_rounded,
                                     size: 28,
@@ -737,13 +765,13 @@ class _CallPageState extends State<CallPage> {
                                         vertical: 3,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: TomiColors.surface.withValues(
-                                          alpha: .72,
+                                        color: p.surface.withValues(
+                                          alpha: overDark ? .72 : .94,
                                         ),
                                         borderRadius: BorderRadius.circular(99),
                                         border: Border.all(
-                                          color: TomiColors.accent.withValues(
-                                            alpha: .35,
+                                          color: p.accent.withValues(
+                                            alpha: .42,
                                           ),
                                         ),
                                       ),
@@ -753,8 +781,8 @@ class _CallPageState extends State<CallPage> {
                                             : 'TOMI • مكالمة صوتية',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: TomiColors.accent,
+                                        style: TextStyle(
+                                          color: p.accent,
                                           fontSize: 10,
                                           fontWeight: FontWeight.w800,
                                         ),
@@ -766,9 +794,9 @@ class _CallPageState extends State<CallPage> {
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       textAlign: TextAlign.center,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 23,
-                                        color: Colors.white,
+                                        color: overDark ? Colors.white : p.text,
                                         fontWeight: FontWeight.w800,
                                       ),
                                     ),
@@ -777,8 +805,10 @@ class _CallPageState extends State<CallPage> {
                                       status,
                                       key: const Key('call-status'),
                                       textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        color: TomiColors.muted,
+                                      style: TextStyle(
+                                        color: overDark
+                                            ? Colors.white70
+                                            : p.muted,
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -792,18 +822,27 @@ class _CallPageState extends State<CallPage> {
                                             vertical: 2,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: Colors.black.withValues(
-                                              alpha: .32,
-                                            ),
+                                            color: overDark
+                                                ? Colors.black.withValues(
+                                                    alpha: .32,
+                                                  )
+                                                : p.surface.withValues(
+                                                    alpha: .9,
+                                                  ),
                                             borderRadius: BorderRadius.circular(
                                               99,
                                             ),
+                                            border: overDark
+                                                ? null
+                                                : Border.all(color: p.border),
                                           ),
                                           child: Text(
                                             c.durationText(),
                                             textDirection: TextDirection.ltr,
-                                            style: const TextStyle(
-                                              color: TomiColors.text,
+                                            style: TextStyle(
+                                              color: overDark
+                                                  ? Colors.white
+                                                  : p.text,
                                               fontSize: 14,
                                               fontWeight: FontWeight.w700,
                                             ),
@@ -845,10 +884,10 @@ class _CallPageState extends State<CallPage> {
                           child: Container(
                             clipBehavior: Clip.antiAlias,
                             decoration: BoxDecoration(
-                              color: TomiColors.raised,
+                              color: p.raised,
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
-                                color: TomiColors.accent.withValues(alpha: .55),
+                                color: p.accent.withValues(alpha: .55),
                                 width: 1.4,
                               ),
                               boxShadow: const [
@@ -859,9 +898,9 @@ class _CallPageState extends State<CallPage> {
                               ],
                             ),
                             child: !m.cameraOn
-                                ? const Icon(
+                                ? Icon(
                                     Icons.videocam_off_rounded,
-                                    color: Colors.white70,
+                                    color: p.isDark ? Colors.white70 : p.muted,
                                   )
                                 : engine.view(local: !showLocalLarge),
                           ),

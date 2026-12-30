@@ -487,8 +487,10 @@ class _StoryViewerPageState extends State<StoryViewerPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.black,
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return Scaffold(
+      backgroundColor: p.isDark ? Colors.black : p.background,
     body: SafeArea(
       child: Directionality(
         textDirection: TextDirection.ltr,
@@ -531,6 +533,7 @@ class _StoryViewerPageState extends State<StoryViewerPage> {
       ),
     ),
   );
+  }
 }
 
 class StorySequence extends StatefulWidget {
@@ -887,254 +890,323 @@ class _StorySequenceState extends State<StorySequence>
   }
 
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      Container(
-        color: const Color(0xFF14171B),
-        child: Center(
-          child: failed
-              ? Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(error ?? 'تعذّر العرض'),
-                    TextButton(
-                      onPressed: () => unawaited(load()),
-                      child: const Text('إعادة المحاولة'),
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    final isMedia = item.video != null || item.image?.url != null;
+    final lightTextStory = !p.isDark && !isMedia;
+    final overlayFg = lightTextStory ? p.text : Colors.white;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Container(
+          color: lightTextStory ? p.background : const Color(0xFF14171B),
+          child: Center(
+            child: failed
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        error ?? 'تعذّر العرض',
+                        style: TextStyle(
+                          color: overlayFg,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => unawaited(load()),
+                        child: const Text('إعادة المحاولة'),
+                      ),
+                    ],
+                  )
+                : item.video != null
+                ? player?.value.isInitialized == true
+                      ? AspectRatio(
+                          aspectRatio: player!.value.aspectRatio,
+                          child: VideoPlayer(player!),
+                        )
+                      : const CircularProgressIndicator()
+                : item.image?.url != null
+                ? NetworkMediaImage(
+                    item.image!.url!,
+                    fit: BoxFit.contain,
+                    frameBuilder: (c, child, frame, sync) {
+                      if ((frame != null || sync) && !ready)
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted && !ready) {
+                            ready = true;
+                            resume();
+                          }
+                        });
+                      return child;
+                    },
+                    errorBuilder: (c, _, _) {
+                      if (!failed)
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted)
+                            setState(() {
+                              failed = true;
+                              error = 'تعذّر تحميل الصورة';
+                            });
+                        });
+                      return Icon(
+                        Icons.broken_image_outlined,
+                        size: 48,
+                        color: overlayFg,
+                      );
+                    },
+                  )
+                : Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: p.isDark
+                            ? const [
+                                Color(0xFF4D195C),
+                                Color(0xFFAD3B6C),
+                                Color(0xFF304D76),
+                              ]
+                            : const [
+                                Color(0xFFFFFBF2),
+                                Color(0xFFF6E7C8),
+                                Color(0xFFECD8B4),
+                              ],
+                      ),
                     ),
-                  ],
-                )
-              : item.video != null
-              ? player?.value.isInitialized == true
-                    ? AspectRatio(
-                        aspectRatio: player!.value.aspectRatio,
-                        child: VideoPlayer(player!),
-                      )
-                    : const CircularProgressIndicator()
-              : item.image?.url != null
-              ? NetworkMediaImage(
-                  item.image!.url!,
-                  fit: BoxFit.contain,
-                  frameBuilder: (c, child, frame, sync) {
-                    if ((frame != null || sync) && !ready)
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (mounted && !ready) {
-                          ready = true;
-                          resume();
-                        }
-                      });
-                    return child;
-                  },
-                  errorBuilder: (c, _, _) {
-                    if (!failed)
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (mounted)
-                          setState(() {
-                            failed = true;
-                            error = 'تعذّر تحميل الصورة';
-                          });
-                      });
-                    return const Icon(Icons.broken_image_outlined, size: 48);
-                  },
-                )
-              : Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Color(0xFF4D195C),
-                        Color(0xFFAD3B6C),
-                        Color(0xFF304D76),
-                      ],
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.all(30),
-                  child: Text(
-                    item.text,
-                    textDirection: TextDirection.rtl,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 27,
-                      height: 1.5,
-                    ),
-                  ),
-                ),
-        ),
-      ),
-      if (!failed)
-        GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onTapUp: (d) {
-            if (d.localPosition.dx < MediaQuery.sizeOf(context).width * .28) {
-              step(-1);
-            } else {
-              step(1);
-            }
-          },
-          onLongPressStart: (_) => hold(true),
-          onLongPressEnd: (_) => hold(false),
-        ),
-      Positioned(
-        top: 0,
-        left: 0,
-        right: 0,
-        child: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Colors.black87, Colors.transparent],
-            ),
-          ),
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 20),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  for (var i = 0; i < widget.group.stories.length; i++)
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: LinearProgressIndicator(
-                          minHeight: 2,
-                          value: i < index
-                              ? 1
-                              : i == index
-                              ? progress.value
-                              : 0,
-                          backgroundColor: Colors.white38,
-                          color: Colors.white,
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.all(26),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 22,
+                      ),
+                      decoration: BoxDecoration(
+                        color: p.isDark
+                            ? Colors.black.withValues(alpha: .36)
+                            : Colors.white.withValues(alpha: .86),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: p.accent.withValues(alpha: p.isDark ? .42 : .55),
+                        ),
+                      ),
+                      child: Text(
+                        item.text,
+                        textDirection: TextDirection.rtl,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: p.isDark ? Colors.white : p.text,
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          height: 1.5,
                         ),
                       ),
                     ),
+                  ),
+          ),
+        ),
+        if (!failed)
+          GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTapUp: (d) {
+              if (d.localPosition.dx < MediaQuery.sizeOf(context).width * .28) {
+                step(-1);
+              } else {
+                step(1);
+              }
+            },
+            onLongPressStart: (_) => hold(true),
+            onLongPressEnd: (_) => hold(false),
+          ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  lightTextStory
+                      ? p.background.withValues(alpha: .88)
+                      : Colors.black87,
+                  Colors.transparent,
                 ],
               ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  StoryAvatar(
-                    user: item.author.avatarUser,
-                    size: 34,
-                    onTap: () async {
-                      hold(true);
-                      await openAuthor(context, widget.accounts, item.author);
-                      if (mounted) hold(false);
-                    },
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: GestureDetector(
+            ),
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 20),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    for (var i = 0; i < widget.group.stories.length; i++)
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: LinearProgressIndicator(
+                            minHeight: 2.5,
+                            value: i < index
+                                ? 1
+                                : i == index
+                                ? progress.value
+                                : 0,
+                            backgroundColor: lightTextStory
+                                ? p.accent.withValues(alpha: .22)
+                                : Colors.white38,
+                            color: lightTextStory ? p.accent : Colors.white,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    StoryAvatar(
+                      user: item.author.avatarUser,
+                      size: 34,
                       onTap: () async {
                         hold(true);
                         await openAuthor(context, widget.accounts, item.author);
                         if (mounted) hold(false);
                       },
-                      child: Text(
-                        '${item.author.username}  ·  ${relativeTime(item.createdAt)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () async {
+                          hold(true);
+                          await openAuthor(
+                            context,
+                            widget.accounts,
+                            item.author,
+                          );
+                          if (mounted) hold(false);
+                        },
+                        child: Text(
+                          '${item.author.username}  ·  ${relativeTime(item.createdAt)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: overlayFg,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  if (item.isMine)
+                    if (item.isMine)
+                      IconButton(
+                        onPressed: actions,
+                        icon: Icon(Icons.more_horiz, color: overlayFg),
+                      ),
                     IconButton(
-                      onPressed: actions,
-                      icon: const Icon(Icons.more_horiz, color: Colors.white),
+                      tooltip: 'إغلاق',
+                      onPressed: () => Navigator.pop(context),
+                      icon: Icon(Icons.close, color: overlayFg),
                     ),
-                  IconButton(
-                    tooltip: 'إغلاق',
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close, color: Colors.white),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-      if (item.text.isNotEmpty && (item.image != null || item.video != null))
-        Positioned(
-          left: 20,
-          right: 20,
-          bottom: item.isMine ? 90 : 150,
-          child: IgnorePointer(
-            child: Text(
-              item.text,
-              textDirection: TextDirection.rtl,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 19,
-                shadows: [Shadow(color: Colors.black, blurRadius: 7)],
-              ),
+                  ],
+                ),
+              ],
             ),
           ),
         ),
-      Positioned(
-        bottom: 16,
-        left: 16,
-        right: 16,
-        child: item.isMine
-            ? TextButton.icon(
-                onPressed: viewers,
-                icon: const Icon(
-                  Icons.visibility_outlined,
-                  color: Colors.white,
+        if (item.text.isNotEmpty && isMedia)
+          Positioned(
+            left: 20,
+            right: 20,
+            bottom: item.isMine ? 90 : 150,
+            child: IgnorePointer(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
                 ),
-                label: const Text(
-                  'المشاهدات',
-                  style: TextStyle(color: Colors.white),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: .42),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-              )
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 12,
-                    children: [
-                      for (final emoji in const ['❤️', '😂', '🔥'])
-                        IconButton(
-                          tooltip: 'رد $emoji',
-                          onPressed: replying ? null : () => quickReply(emoji),
-                          icon: Text(
-                            emoji,
-                            style: const TextStyle(fontSize: 24),
-                          ),
-                        ),
-                    ],
+                child: Text(
+                  item.text,
+                  textDirection: TextDirection.rtl,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                    shadows: [Shadow(color: Colors.black, blurRadius: 7)],
                   ),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: const BorderSide(color: Colors.white54),
-                      padding: const EdgeInsets.all(14),
-                    ),
-                    onPressed: () async {
-                      hold(true);
-                      await openPrivateChat(
-                        context,
-                        widget.accounts,
-                        item.author.id,
-                      );
-                      if (mounted) hold(false);
-                    },
-                    icon: const Icon(Icons.send_outlined, size: 20),
-                    label: const Text('مراسلة صاحب الستوري'),
-                  ),
-                ],
+                ),
               ),
-      ),
-    ],
-  );
+            ),
+          ),
+        Positioned(
+          bottom: 16,
+          left: 16,
+          right: 16,
+          child: item.isMine
+              ? TextButton.icon(
+                  onPressed: viewers,
+                  icon: Icon(Icons.visibility_outlined, color: overlayFg),
+                  label: Text(
+                    'المشاهدات',
+                    style: TextStyle(
+                      color: overlayFg,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 12,
+                      children: [
+                        for (final emoji in const ['❤️', '😂', '🔥'])
+                          IconButton(
+                            tooltip: 'رد $emoji',
+                            onPressed: replying
+                                ? null
+                                : () => quickReply(emoji),
+                            icon: Text(
+                              emoji,
+                              style: const TextStyle(fontSize: 24),
+                            ),
+                          ),
+                      ],
+                    ),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: overlayFg,
+                        backgroundColor: lightTextStory
+                            ? Colors.white.withValues(alpha: .82)
+                            : Colors.black.withValues(alpha: .35),
+                        side: BorderSide(
+                          color: lightTextStory
+                              ? p.accent.withValues(alpha: .55)
+                              : Colors.white54,
+                        ),
+                        padding: const EdgeInsets.all(14),
+                      ),
+                      onPressed: () async {
+                        hold(true);
+                        await openPrivateChat(
+                          context,
+                          widget.accounts,
+                          item.author.id,
+                        );
+                        if (mounted) hold(false);
+                      },
+                      icon: const Icon(Icons.send_outlined, size: 20),
+                      label: const Text('مراسلة صاحب الستوري'),
+                    ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
 }
 
 class StoryComposerPage extends StatefulWidget {
@@ -1510,191 +1582,240 @@ class _StoryComposerPageState extends State<StoryComposerPage>
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: closed,
-    onPopInvokedWithResult: (didPop, _) {
-      if (!didPop) unawaited(closeDraft());
-    },
-    child: Scaffold(
-      backgroundColor: socialBackground,
-      appBar: AppBar(
-        backgroundColor: socialBackground,
-        leading: IconButton(
-          onPressed: busy || picking || restoring ? null : closeDraft,
-          icon: const Icon(Icons.arrow_back),
-        ),
-        title: const Text('ستوري جديدة'),
-        actions: [
-          TextButton(
-            onPressed: busy || picking || restoring || !storageReady
-                ? null
-                : publish,
-            child: Text(busy ? 'جارٍ النشر…' : 'نشر'),
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return PopScope(
+      canPop: closed,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(closeDraft());
+      },
+      child: Scaffold(
+        backgroundColor: p.background,
+        appBar: AppBar(
+          backgroundColor: p.background,
+          leading: IconButton(
+            onPressed: busy || picking || restoring ? null : closeDraft,
+            icon: const Icon(Icons.arrow_back),
           ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
-          AspectRatio(
-            aspectRatio: 9 / 12,
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                gradient: const LinearGradient(
-                  colors: [
-                    Color(0xFF4D195C),
-                    Color(0xFFAD3B6C),
-                    Color(0xFF304D76),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+          title: const Text('ستوري جديدة'),
+          actions: [
+            TextButton(
+              onPressed: busy || picking || restoring || !storageReady
+                  ? null
+                  : publish,
+              child: Text(busy ? 'جارٍ النشر…' : 'نشر'),
+            ),
+          ],
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(18),
+          children: [
+            AspectRatio(
+              aspectRatio: 9 / 12,
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: p.accent.withValues(alpha: p.isDark ? .32 : .5),
+                  ),
+                  gradient: LinearGradient(
+                    colors: p.isDark
+                        ? const [
+                            Color(0xFF4D195C),
+                            Color(0xFFAD3B6C),
+                            Color(0xFF304D76),
+                          ]
+                        : const [
+                            Color(0xFFFFFBF2),
+                            Color(0xFFF6E7C8),
+                            Color(0xFFECD8B4),
+                          ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
                 ),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: media != null && media is! VideoDraft
-                  ? Image.memory(media!.bytes, fit: BoxFit.contain)
-                  : Center(
-                      child: media is VideoDraft && videoPath != null
-                          ? InlineSocialVideo(
-                              key: ValueKey(videoPath),
-                              video: PostVideo({
-                                'width': (media! as VideoDraft).width,
-                                'height': (media! as VideoDraft).height,
-                                'durationMs': (media! as VideoDraft).durationMs,
-                              }),
-                              source: () async => Uri.file(videoPath!),
-                              preview: true,
-                            )
-                          : media is VideoDraft &&
-                                (media! as VideoDraft).posterBytes != null
-                          ? Image.memory(
-                              (media! as VideoDraft).posterBytes!,
-                              fit: BoxFit.contain,
-                            )
-                          : media is VideoDraft
-                          ? const Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.videocam_outlined, size: 54),
-                                Text('فيديو جاهز للنشر'),
-                              ],
-                            )
-                          : ValueListenableBuilder(
-                              valueListenable: text,
-                              builder: (c, v, _) => Padding(
-                                padding: const EdgeInsets.all(20),
-                                child: Text(
-                                  v.text.isEmpty ? 'لحظتك هنا' : v.text,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    fontSize: 25,
-                                    color: Colors.white,
+                clipBehavior: Clip.antiAlias,
+                child: media != null && media is! VideoDraft
+                    ? Image.memory(media!.bytes, fit: BoxFit.contain)
+                    : Center(
+                        child: media is VideoDraft && videoPath != null
+                            ? InlineSocialVideo(
+                                key: ValueKey(videoPath),
+                                video: PostVideo({
+                                  'width': (media! as VideoDraft).width,
+                                  'height': (media! as VideoDraft).height,
+                                  'durationMs':
+                                      (media! as VideoDraft).durationMs,
+                                }),
+                                source: () async => Uri.file(videoPath!),
+                                preview: true,
+                              )
+                            : media is VideoDraft &&
+                                  (media! as VideoDraft).posterBytes != null
+                            ? Image.memory(
+                                (media! as VideoDraft).posterBytes!,
+                                fit: BoxFit.contain,
+                              )
+                            : media is VideoDraft
+                            ? Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.videocam_outlined,
+                                    size: 54,
+                                    color: p.isDark ? Colors.white : p.text,
+                                  ),
+                                  Text(
+                                    'فيديو جاهز للنشر',
+                                    style: TextStyle(
+                                      color: p.isDark ? Colors.white : p.text,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : ValueListenableBuilder(
+                                valueListenable: text,
+                                builder: (c, v, _) => Padding(
+                                  padding: const EdgeInsets.all(20),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 18,
+                                      vertical: 16,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: p.isDark
+                                          ? Colors.black.withValues(alpha: .32)
+                                          : Colors.white.withValues(alpha: .84),
+                                      borderRadius: BorderRadius.circular(18),
+                                      border: Border.all(
+                                        color: p.accent.withValues(alpha: .42),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      v.text.isEmpty ? 'لحظتك هنا' : v.text,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 25,
+                                        fontWeight: FontWeight.w800,
+                                        color: p.isDark ? Colors.white : p.text,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                    ),
+                      ),
+              ),
             ),
-          ),
-          const SizedBox(height: 14),
-          DropdownButtonFormField<String>(
-            isExpanded: true,
-            initialValue: audience,
-            decoration: const InputDecoration(labelText: 'جمهور الستوري'),
-            items: const [
-              DropdownMenuItem(
-                value: 'public',
-                child: Text(
-                  'عام • للجميع',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+            const SizedBox(height: 14),
+            DropdownButtonFormField<String>(
+              isExpanded: true,
+              initialValue: audience,
+              decoration: const InputDecoration(labelText: 'جمهور الستوري'),
+              items: const [
+                DropdownMenuItem(
+                  value: 'public',
+                  child: Text(
+                    'عام • للجميع',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
-              DropdownMenuItem(
-                value: 'followers',
-                child: Text(
-                  'للمتابعين',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                DropdownMenuItem(
+                  value: 'followers',
+                  child: Text(
+                    'للمتابعين',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
+              ],
+              onChanged: busy || locked
+                  ? null
+                  : (v) => setState(() {
+                      audience = v!;
+                      requestId = newRequestId();
+                      unawaited(saveSafely());
+                    }),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('story-text'),
+              controller: text,
+              style: TextStyle(color: p.text),
+              enabled: !busy && !picking && !locked && storageReady,
+              maxLength: 500,
+              minLines: 1,
+              maxLines: 4,
+              onChanged: (_) {
+                requestId = newRequestId();
+                unawaited(saveSafely());
+              },
+              decoration: const InputDecoration(
+                hintText: 'اكتب شيئًا عن لحظتك…',
               ),
-            ],
-            onChanged: busy || locked
-                ? null
-                : (v) => setState(() {
-                    audience = v!;
-                    requestId = newRequestId();
-                    unawaited(saveSafely());
-                  }),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('story-text'),
-            controller: text,
-            enabled: !busy && !picking && !locked && storageReady,
-            maxLength: 500,
-            minLines: 1,
-            maxLines: 4,
-            onChanged: (_) {
-              requestId = newRequestId();
-              unawaited(saveSafely());
-            },
-            decoration: const InputDecoration(hintText: 'اكتب شيئًا عن لحظتك…'),
-          ),
-          Wrap(
-            spacing: 10,
-            children: [
-              OutlinedButton.icon(
-                onPressed: busy || picking || locked ? null : () => pick(false),
-                icon: const Icon(Icons.image_outlined),
-                label: const Text('صورة'),
-              ),
-              OutlinedButton.icon(
-                onPressed: busy || picking || locked ? null : () => pick(true),
-                icon: const Icon(Icons.videocam_outlined),
-                label: const Text('فيديو حتى60ث'),
-              ),
-              if (media != null)
-                TextButton(
+            ),
+            Wrap(
+              spacing: 10,
+              children: [
+                OutlinedButton.icon(
                   onPressed: busy || picking || locked
                       ? null
-                      : () => setState(() {
-                          media = null;
-                          upload = null;
-                          requestId = newRequestId();
-                          unawaited(saveSafely());
-                        }),
-                  child: const Text('إزالة الملف'),
+                      : () => pick(false),
+                  icon: const Icon(Icons.image_outlined),
+                  label: const Text('صورة'),
                 ),
-            ],
-          ),
-          const Text(
-            'تظهر لمدة24ساعة. صور حتى10MB وفيديوMP4 حتى60ث و25MB.',
-            style: TextStyle(fontSize: 12, color: Colors.white60),
-          ),
-          if (restoring || transfer?.active == true)
-            LinearProgressIndicator(
-              value: transfer?.active == true ? transfer?.progress : null,
+                OutlinedButton.icon(
+                  onPressed: busy || picking || locked
+                      ? null
+                      : () => pick(true),
+                  icon: const Icon(Icons.videocam_outlined),
+                  label: const Text('فيديو حتى60ث'),
+                ),
+                if (media != null)
+                  TextButton(
+                    onPressed: busy || picking || locked
+                        ? null
+                        : () => setState(() {
+                            media = null;
+                            upload = null;
+                            requestId = newRequestId();
+                            unawaited(saveSafely());
+                          }),
+                    child: const Text('إزالة الملف'),
+                  ),
+              ],
             ),
-          if (transfer?.active == true)
-            TextButton(
-              onPressed: transfer?.cancel,
-              child: Text(
-                'إيقاف الرفع • ${((transfer?.progress ?? 0) * 100).round()}%',
+            Text(
+              'تظهر لمدة24ساعة. صور حتى10MB وفيديوMP4 حتى60ث و25MB.',
+              style: TextStyle(fontSize: 12, color: p.muted),
+            ),
+            if (restoring || transfer?.active == true)
+              LinearProgressIndicator(
+                value: transfer?.active == true ? transfer?.progress : null,
               ),
+            if (transfer?.active == true)
+              TextButton(
+                onPressed: transfer?.cancel,
+                child: Text(
+                  'إيقاف الرفع • ${((transfer?.progress ?? 0) * 100).round()}%',
+                ),
+              ),
+            Text(
+              'مسودة الستوري محفوظة على هذا الجهاز.',
+              style: TextStyle(color: p.muted),
             ),
-          const Text('مسودة الستوري محفوظة على هذا الجهاز.'),
-          TextButton(
-            onPressed: busy || picking || restoring || !storageReady
-                ? null
-                : discardDraft,
-            child: const Text('مسح المسودة'),
-          ),
-          if (error != null) AccountErrorMessage(error!),
-          if (busy || picking) const LinearProgressIndicator(),
-        ],
+            TextButton(
+              onPressed: busy || picking || restoring || !storageReady
+                  ? null
+                  : discardDraft,
+              child: const Text('مسح المسودة'),
+            ),
+            if (error != null) AccountErrorMessage(error!),
+            if (busy || picking) const LinearProgressIndicator(),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

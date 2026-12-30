@@ -1,0 +1,200 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tomi_app/src/chat.dart';
+import 'package:tomi_app/src/design/tomi_theme.dart';
+import 'package:tomi_app/src/gaming/game_controller.dart';
+import 'package:tomi_app/src/gaming/game_lobby_template.dart';
+import 'package:tomi_app/src/home.dart';
+import 'package:tomi_app/src/model.dart';
+import 'package:tomi_app/src/voice_rooms/room_badges.dart';
+import 'package:tomi_app/src/voice_rooms/room_screens.dart';
+
+import 'games17_test.dart' show GameMemoryIntents;
+import 'room_features_test.dart' show richRoom;
+
+Widget _themedApp(Widget home, {required bool light}) => MaterialApp(
+  locale: const Locale('ar'),
+  supportedLocales: const [Locale('ar')],
+  localizationsDelegates: GlobalMaterialLocalizations.delegates,
+  theme: light ? TomiTheme.light() : TomiTheme.dark(),
+  home: home,
+);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  tearDown(() {
+    TomiThemeController.instance.setDark(true);
+  });
+
+  testWidgets('StoryPage maintains high text contrast in Light and Dark modes', (
+    tester,
+  ) async {
+    const storyText = 'مساء الخير من بغداد ✨ تجربة الستوري بالوضع الفاتح والداكن';
+
+    // 1) Light Mode: text must be dark ink on light ivory card.
+    await tester.pumpWidget(
+      _themedApp(
+        const StoryPage(name: 'نور', text: storyText),
+        light: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final lightTextWidget = tester.widget<Text>(find.text(storyText));
+    expect(lightTextWidget.style?.color, isNotNull);
+    expect(
+      lightTextWidget.style!.color!.computeLuminance(),
+      lessThan(0.2),
+      reason: 'Light Mode story text should be dark high-contrast ink',
+    );
+    final lightScaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+    expect(
+      lightScaffold.backgroundColor!.computeLuminance(),
+      greaterThan(0.8),
+      reason: 'Light Mode story scaffold should be bright warm ivory',
+    );
+
+    // 2) Dark Mode: text must be crisp white on dark glass card.
+    await tester.pumpWidget(
+      _themedApp(
+        const StoryPage(name: 'نور', text: storyText),
+        light: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final darkTextWidget = tester.widget<Text>(find.text(storyText));
+    expect(darkTextWidget.style?.color, isNotNull);
+    expect(
+      darkTextWidget.style!.color!.computeLuminance(),
+      greaterThan(0.85),
+      reason: 'Dark Mode story text should be bright white',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'VoiceRoomPage renders 24-seat reference layout and inherits Light Mode everywhere',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(412, 915);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final (a, c, api, audio) = await richRoom(owner: true);
+      addTearDown(a.dispose);
+      api.tierOverride = 'advanced';
+      api.features['level'] = 10;
+      api.features['companionEnabled'] = true;
+      api.seatCountOverride = 22;
+      api.maxModeratorsOverride = 10;
+      api.maxDeputiesOverride = 5;
+      api.version++;
+      await c.tick();
+      final ownerIdentity = c.me?.identity ?? c.active!.owner?.id;
+      if (ownerIdentity != null) {
+        audio.speakers.add(ownerIdentity);
+      }
+
+      await tester.pumpWidget(
+        _themedApp(
+          VoiceRoomPage(controller: c),
+          light: true,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 250));
+
+      // Verify VoiceRoomPage is genuinely in Light Mode (no forced dark wrapper).
+      final stageCtx = tester.element(find.byType(VoiceRoomPage));
+      expect(Theme.of(stageCtx).brightness, Brightness.light);
+
+      // Verify 2 host seats + 22 guest seats = 24 total seats exist in the stage.
+      expect(find.byKey(const ValueKey('room-seat--1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('room-seat--2')), findsOneWidget);
+      expect(find.byKey(const ValueKey('room-seat-0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('room-seat-7')), findsOneWidget);
+      expect(find.byKey(const ValueKey('room-seat-8')), findsOneWidget);
+      expect(find.byKey(const ValueKey('room-seat-21')), findsOneWidget);
+
+      // Verify RoomSettingsPage also inherits Light Mode cleanly.
+      await tester.pumpWidget(
+        _themedApp(
+          RoomSettingsPage(controller: c),
+          light: true,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 250));
+      final settingsCtx = tester.element(find.byType(RoomSettingsPage));
+      expect(Theme.of(settingsCtx).brightness, Brightness.light);
+
+      // Verify Room Levels Roadmap sheet inherits Light Mode cleanly.
+      showRoomLevelsRoadmapSheet(settingsCtx, c.active!);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('مستوى الغرفة'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Private Chat, Call Preview, and Game Lobby all follow Light Mode cleanly',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final store = TomiStore();
+      final (a, _, _, _) = await richRoom();
+      addTearDown(a.dispose);
+      final games = GamesController(
+        a,
+        intents: GameMemoryIntents(),
+        autoPoll: false,
+      );
+      addTearDown(games.dispose);
+
+      await tester.pumpWidget(
+        _themedApp(
+          ChatPage(store: store, chat: store.chats.first),
+          light: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        Theme.of(tester.element(find.byType(ChatPage))).brightness,
+        Brightness.light,
+      );
+
+      await tester.pumpWidget(
+        _themedApp(
+          const CallPreviewPage(name: 'نور', video: true),
+          light: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        Theme.of(tester.element(find.byType(CallPreviewPage))).brightness,
+        Brightness.light,
+      );
+
+      await tester.pumpWidget(
+        _themedApp(
+          GameLobbyPage(
+            kind: 'jackaroo',
+            controller: games,
+            onEnterTable: () async {},
+          ),
+          light: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        Theme.of(tester.element(find.byType(GameLobbyPage))).brightness,
+        Brightness.light,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

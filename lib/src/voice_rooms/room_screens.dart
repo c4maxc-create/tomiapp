@@ -7,7 +7,6 @@ import '../preferences/network_media_image.dart';
 import '../experience/send_invitation_page.dart';
 import '../experience/share_code_page.dart';
 import '../experience/community_pages.dart';
-import '../design/tomi_theme.dart';
 import '../roulette/live_sheet.dart';
 import '../roulette/roulette_page.dart';
 import '../identity/charisma_badge.dart';
@@ -145,25 +144,23 @@ class _VoiceRoomsScreenState extends State<VoiceRoomsScreen> {
       }
       unawaited(controller.loadGifts());
       if (!mounted) return;
+      final p = TomiPalette.of(context);
       final input = await showModalBottomSheet<_NewRoom>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
         showDragHandle: true,
-        backgroundColor: const Color(0xFF111319),
+        backgroundColor: p.surface,
         builder: (_) => AnimatedBuilder(
           animation: controller,
-          builder: (context, _) => Theme(
-            data: TomiTheme.dark(),
-            child: Material(
-              color: const Color(0xFF111319),
-              child: _CreateRoomSheet(
-                coins: controller.coins,
-                walletReady: controller.walletReady,
-                walletLoading: controller.extrasLoading,
-                serviceReady: controller.configured,
-                refreshWallet: controller.loadGifts,
-              ),
+          builder: (context, _) => Material(
+            color: TomiPalette.of(context).surface,
+            child: _CreateRoomSheet(
+              coins: controller.coins,
+              walletReady: controller.walletReady,
+              walletLoading: controller.extrasLoading,
+              serviceReady: controller.configured,
+              refreshWallet: controller.loadGifts,
             ),
           ),
         ),
@@ -991,258 +988,264 @@ class _CreateRoomSheetState extends State<_CreateRoomSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    child: Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        0,
-        20,
-        20 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: SingleChildScrollView(
-        child: Form(
-          key: form,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      gradient: TomiGradients.brand,
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          0,
+          20,
+          20 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: SingleChildScrollView(
+          child: Form(
+            key: form,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        gradient: TomiGradients.brand,
+                      ),
+                      child: const Icon(
+                        Icons.mic_external_on_rounded,
+                        color: Color(0xFF140F06),
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.mic_external_on_rounded,
-                      color: TomiColors.background,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'غرفة جديدة',
+                            style: TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w800,
+                              color: p.text,
+                            ),
+                          ),
+                          Text(
+                            'دخول مفتوح للمستمعين بدون حد أقصى',
+                            style: TextStyle(color: p.muted, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(
+                      value: false,
+                      label: Text('مجانية'),
+                      icon: Icon(Icons.groups_outlined),
+                    ),
+                    ButtonSegment(
+                      value: true,
+                      label: Text('متقدمة'),
+                      icon: Icon(Icons.workspace_premium_outlined),
+                    ),
+                  ],
+                  selected: {advanced},
+                  onSelectionChanged: (v) => setState(() => advanced = v.first),
+                ),
+                const SizedBox(height: 12),
+                if (!widget.serviceReady)
+                  const AccountErrorMessage(
+                    'خدمة الصوت غير جاهزة حاليًا. أعد المحاولة بعد تفعيلها؛ لا يتم خصم العملات عند رفض الإنشاء.',
+                  ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: p.raised,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: p.gold.withValues(alpha: .35),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  const Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.monetization_on_rounded,
+                        color: p.gold,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      if (widget.walletLoading)
+                        Text(
+                          'جارٍ تحديث الرصيد…',
+                          style: TextStyle(color: p.muted),
+                        )
+                      else if (widget.walletReady)
+                        Text(
+                          'رصيدك: ${widget.coins} كوينز',
+                          style: TextStyle(
+                            color: p.gold,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        )
+                      else
+                        TextButton.icon(
+                          onPressed: widget.refreshWallet,
+                          icon: const Icon(Icons.refresh, size: 17),
+                          label: const Text('إعادة تحميل الرصيد'),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  key: const Key('voice-room-title'),
+                  controller: name,
+                  maxLength: 60,
+                  decoration: const InputDecoration(
+                    labelText: 'اسم الغرفة',
+                    hintText: 'مثال: ديوانية الأصدقاء',
+                    prefixIcon: Icon(Icons.title_rounded),
+                  ),
+                  validator: (v) => ((v ?? '').trim().runes.length < 2)
+                      ? 'اكتب اسمًا من حرفين على الأقل.'
+                      : null,
+                ),
+                const SizedBox(height: 10),
+                if (!advanced) ...[
+                  Text(
+                    'عدد مقاعد المايك',
+                    style: TextStyle(
+                      color: p.muted,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final s in const [4, 6, 8])
+                        ChoiceChip(
+                          label: Text('$s مقاعد'),
+                          selected: seats == s,
+                          onSelected: (_) => setState(() => seats = s),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                ] else ...[
+                  TomiCard(
+                    padding: const EdgeInsets.all(14),
+                    gradient: LinearGradient(
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                      colors: [p.heroStart, p.heroEnd],
+                    ),
+                    borderColor: p.gold.withValues(alpha: .42),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'غرفة جديدة',
-                          style: TextStyle(
-                            fontSize: 21,
-                            fontWeight: FontWeight.w800,
-                            color: TomiColors.text,
-                          ),
+                        Row(
+                          children: [
+                            const RoomLevelBadge(1, compact: true),
+                            const SizedBox(width: 8),
+                            Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 16,
+                              color: p.muted,
+                            ),
+                            const SizedBox(width: 8),
+                            const RoomLevelBadge(10, compact: true),
+                          ],
                         ),
+                        const SizedBox(height: 10),
                         Text(
-                          'دخول مفتوح للمستمعين بدون حد أقصى',
+                          'تبدأ الغرفة المتقدمة بمستوى 1 (4 مقاعد مايك + 2 مشرفين)، وترتقي بالكارزما من الهدايا (20% من قيمة كل هدية) حتى المستوى 10:\n• فتح حتى 24 مقعد مايك + مقعد جنب المالك\n• حتى 5 نواب للروم و10 مشرفين\n• 4 خلفيات رسمية + خلفية مخصصة من المالك في لفل 9\n• دخول مفتوح للجميع كمستمعين ومشاهدين بدون حد.',
                           style: TextStyle(
-                            color: TomiColors.muted,
-                            fontSize: 12,
+                            color: p.text,
+                            fontSize: 12.5,
+                            height: 1.65,
                           ),
                         ),
                       ],
                     ),
                   ),
+                  const SizedBox(height: 10),
                 ],
-              ),
-              const SizedBox(height: 16),
-              SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(
-                    value: false,
-                    label: Text('مجانية'),
-                    icon: Icon(Icons.groups_outlined),
-                  ),
-                  ButtonSegment(
-                    value: true,
-                    label: Text('متقدمة'),
-                    icon: Icon(Icons.workspace_premium_outlined),
-                  ),
-                ],
-                selected: {advanced},
-                onSelectionChanged: (v) => setState(() => advanced = v.first),
-              ),
-              const SizedBox(height: 12),
-              if (!widget.serviceReady)
-                const AccountErrorMessage(
-                  'خدمة الصوت غير جاهزة حاليًا. أعد المحاولة بعد تفعيلها؛ لا يتم خصم العملات عند رفض الإنشاء.',
-                ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: TomiColors.raised,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: TomiColors.gold.withValues(alpha: .28),
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.monetization_on_rounded,
-                      color: TomiColors.gold,
-                      size: 18,
+                Container(
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: p.accent.withValues(alpha: .08),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: p.accent.withValues(alpha: .28),
                     ),
-                    const SizedBox(width: 8),
-                    if (widget.walletLoading)
-                      const Text(
-                        'جارٍ تحديث الرصيد…',
-                        style: TextStyle(color: TomiColors.muted),
-                      )
-                    else if (widget.walletReady)
-                      Text(
-                        'رصيدك: ${widget.coins} كوينز',
-                        style: const TextStyle(
-                          color: TomiColors.gold,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      )
-                    else
-                      TextButton.icon(
-                        onPressed: widget.refreshWallet,
-                        icon: const Icon(Icons.refresh, size: 17),
-                        label: const Text('إعادة تحميل الرصيد'),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              TextFormField(
-                key: const Key('voice-room-title'),
-                controller: name,
-                maxLength: 60,
-                decoration: const InputDecoration(
-                  labelText: 'اسم الغرفة',
-                  hintText: 'مثال: ديوانية الأصدقاء',
-                  prefixIcon: Icon(Icons.title_rounded),
-                ),
-                validator: (v) => ((v ?? '').trim().runes.length < 2)
-                    ? 'اكتب اسمًا من حرفين على الأقل.'
-                    : null,
-              ),
-              const SizedBox(height: 10),
-              if (!advanced) ...[
-                const Text(
-                  'عدد مقاعد المايك',
-                  style: TextStyle(
-                    color: TomiColors.muted,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
+                  ),
+                  child: Text(
+                    advanced
+                        ? 'السعر 5799 كوينز، خصم مرة واحدة عند الإنشاء. مالك ثابت وID خاص. تُحذف الغرفة بعد 60 يومًا متواصلًا دون دخول مالكها.'
+                        : 'مجانية وبدون مستويات أو مشرفين. تنتقل الإدارة عشوائيًا لأحد الحاضرين عند خروج المدير، وتغلق بخروج آخر شخص. الجميع يقدرون يدخلون كمستمعين ويكتبون بالدردشة.',
+                    style: TextStyle(
+                      color: p.muted,
+                      fontSize: 12.5,
+                      height: 1.6,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    for (final s in const [4, 6, 8])
-                      ChoiceChip(
-                        label: Text('$s مقاعد'),
-                        selected: seats == s,
-                        onSelected: (_) => setState(() => seats = s),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-              ] else ...[
-                TomiCard(
-                  padding: const EdgeInsets.all(14),
-                  gradient: TomiGradients.hero,
-                  borderColor: TomiColors.gold.withValues(alpha: .35),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Row(
-                        children: [
-                          RoomLevelBadge(1, compact: true),
-                          SizedBox(width: 8),
-                          Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 16,
-                            color: TomiColors.muted,
-                          ),
-                          SizedBox(width: 8),
-                          RoomLevelBadge(10, compact: true),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      const Text(
-                        'تبدأ الغرفة المتقدمة بمستوى 1 (4 مقاعد مايك + 2 مشرفين)، وترتقي بالكارزما من الهدايا (20% من قيمة كل هدية) حتى المستوى 10:\n• فتح حتى 24 مقعد مايك + مقعد جنب المالك\n• حتى 5 نواب للروم و10 مشرفين\n• 4 خلفيات رسمية + خلفية مخصصة من المالك في لفل 9\n• دخول مفتوح للجميع كمستمعين ومشاهدين بدون حد.',
-                        style: TextStyle(
-                          color: TomiColors.text,
-                          fontSize: 12.5,
-                          height: 1.65,
-                        ),
-                      ),
-                    ],
+                if (advanced)
+                  CheckboxListTile(
+                    key: const Key('advanced-room-terms'),
+                    contentPadding: EdgeInsets.zero,
+                    value: accepted,
+                    onChanged: (v) => setState(() => accepted = v == true),
+                    title: Text(
+                      'أوافق على السعر (5799 كوينز) وشرط عدم الدخول لمدة 60 يومًا',
+                      style: TextStyle(fontSize: 13, color: p.text),
+                    ),
+                  ),
+                const SizedBox(height: 14),
+                FilledButton(
+                  key: const Key('submit-voice-room'),
+                  onPressed:
+                      advanced &&
+                          (!accepted ||
+                              !widget.walletReady ||
+                              widget.coins < 5799)
+                      ? null
+                      : () {
+                          if (form.currentState!.validate())
+                            Navigator.pop(
+                              context,
+                              _NewRoom(
+                                name.text.trim(),
+                                30,
+                                advanced ? 4 : seats,
+                                advanced,
+                              ),
+                            );
+                        },
+                  child: Text(
+                    advanced
+                        ? 'شراء الغرفة المتقدمة • 5799 كوينز'
+                        : 'إنشاء ودخول',
                   ),
                 ),
-                const SizedBox(height: 10),
               ],
-              Container(
-                padding: const EdgeInsets.all(13),
-                decoration: BoxDecoration(
-                  color: TomiColors.accent.withValues(alpha: .08),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: TomiColors.accent.withValues(alpha: .22),
-                  ),
-                ),
-                child: Text(
-                  advanced
-                      ? 'السعر 5799 كوينز، خصم مرة واحدة عند الإنشاء. مالك ثابت وID خاص. تُحذف الغرفة بعد 60 يومًا متواصلًا دون دخول مالكها.'
-                      : 'مجانية وبدون مستويات أو مشرفين. تنتقل الإدارة عشوائيًا لأحد الحاضرين عند خروج المدير، وتغلق بخروج آخر شخص. الجميع يقدرون يدخلون كمستمعين ويكتبون بالدردشة.',
-                  style: const TextStyle(
-                    color: TomiColors.muted,
-                    fontSize: 12.5,
-                    height: 1.6,
-                  ),
-                ),
-              ),
-              if (advanced)
-                CheckboxListTile(
-                  key: const Key('advanced-room-terms'),
-                  contentPadding: EdgeInsets.zero,
-                  value: accepted,
-                  onChanged: (v) => setState(() => accepted = v == true),
-                  title: const Text(
-                    'أوافق على السعر (5799 كوينز) وشرط عدم الدخول لمدة 60 يومًا',
-                    style: TextStyle(fontSize: 13),
-                  ),
-                ),
-              const SizedBox(height: 14),
-              FilledButton(
-                key: const Key('submit-voice-room'),
-                onPressed:
-                    advanced &&
-                        (!accepted ||
-                            !widget.walletReady ||
-                            widget.coins < 5799)
-                    ? null
-                    : () {
-                        if (form.currentState!.validate())
-                          Navigator.pop(
-                            context,
-                            _NewRoom(
-                              name.text.trim(),
-                              30,
-                              advanced ? 4 : seats,
-                              advanced,
-                            ),
-                          );
-                      },
-                child: Text(
-                  advanced ? 'شراء الغرفة المتقدمة • 5799 كوينز' : 'إنشاء ودخول',
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

@@ -112,17 +112,18 @@ class _LiveRouletteSheetState extends State<LiveRouletteSheet> with WidgetsBindi
   }
   @override
   Widget build(BuildContext context) => AnimatedBuilder(animation: c, builder: (context, _) {
+    final p = TomiPalette.of(context);
     final d = c.state;
     return PopScope(canPop: !c.busy, child: Material(
-      color: TomiColors.background,
+      color: p.background,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(TomiRadius.sheet)),
       clipBehavior: Clip.antiAlias,
       child: Column(children: [
         SizedBox(height: 48, child: Row(children: [
           IconButton(tooltip: 'إغلاق اللعبة', onPressed: c.busy ? null : () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
-          const Icon(Icons.casino_outlined, size: 19, color: TomiColors.gold),
+          Icon(Icons.casino_outlined, size: 19, color: p.gold),
           const SizedBox(width: 8),
-          const Expanded(child: FittedBox(alignment: AlignmentDirectional.centerStart, fit: BoxFit.scaleDown, child: Text('روليت TOMI', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: TomiColors.text)))),
+          Expanded(child: FittedBox(alignment: AlignmentDirectional.centerStart, fit: BoxFit.scaleDown, child: Text('روليت TOMI', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: p.text)))),
           IconButton(tooltip: 'سجل الجولات', onPressed: history, icon: const Icon(Icons.history_rounded)),
           IconButton(tooltip: 'طريقة اللعب', onPressed: rules, icon: const Icon(Icons.help_outline_rounded)),
         ])),
@@ -136,7 +137,7 @@ class _LiveRouletteSheetState extends State<LiveRouletteSheet> with WidgetsBindi
             final round = LiveRoundView(d, c.serverNow);
             return Stack(key: const Key('live-wheel-stage'), fit: StackFit.expand, children: [
               if (d != null) _WheelStage(state: d, controller: c, foreground: foreground),
-              if (d == null) Center(child: c.loading ? const CircularProgressIndicator() : const Icon(Icons.wifi_off_rounded, size: 42, color: TomiColors.muted)),
+              if (d == null) Center(child: c.loading ? const CircularProgressIndicator() : Icon(Icons.wifi_off_rounded, size: 42, color: p.muted)),
               if (round.phase == LiveRoundPhase.results)
                 Positioned.fill(child: _RoundResults(key: ValueKey('live-round-results-${round.id}'), round: round)),
             ]);
@@ -147,12 +148,12 @@ class _LiveRouletteSheetState extends State<LiveRouletteSheet> with WidgetsBindi
         SafeArea(top: false, child: SizedBox(height: 44, child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Row(children: [
-            const Icon(Icons.toll_rounded, color: TomiColors.gold, size: 20),
+            Icon(Icons.toll_rounded, color: p.gold, size: 20),
             const SizedBox(width: 8),
-            const Text('رصيدك', style: TextStyle(fontSize: 12, color: TomiColors.muted)),
+            Text('رصيدك', style: TextStyle(fontSize: 12, color: p.muted)),
             const SizedBox(width: 8),
-            Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text('${d?['coins'] ?? '…'}', style: const TextStyle(color: TomiColors.gold, fontWeight: FontWeight.w800, fontSize: 17)))),
-            IconButton(tooltip: 'ترتيب اليوم', onPressed: c.current ? leaderboard : null, icon: const Icon(Icons.leaderboard_outlined, color: TomiColors.accent)),
+            Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text('${d?['coins'] ?? '…'}', style: TextStyle(color: p.gold, fontWeight: FontWeight.w800, fontSize: 17)))),
+            IconButton(tooltip: 'ترتيب اليوم', onPressed: c.current ? leaderboard : null, icon: Icon(Icons.leaderboard_outlined, color: p.accent)),
           ]),
         ))),
       ]),
@@ -166,7 +167,8 @@ class _PhaseStrip extends StatelessWidget {
   final bool loading;
   @override
   Widget build(BuildContext context) {
-    final color = round.phase == LiveRoundPhase.betting ? TomiColors.accent : TomiColors.gold;
+    final p = TomiPalette.of(context);
+    final color = round.phase == LiveRoundPhase.betting ? p.accent : p.gold;
     return SizedBox(height: 48, child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -178,10 +180,10 @@ class _PhaseStrip extends StatelessWidget {
             style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w700),
           ))),
           const SizedBox(width: 8),
-          FittedBox(child: Text('${round.seconds} ث', style: const TextStyle(fontSize: 13, color: TomiColors.text, fontWeight: FontWeight.w800))),
+          FittedBox(child: Text('${round.seconds} ث', style: TextStyle(fontSize: 13, color: p.text, fontWeight: FontWeight.w800))),
         ])),
         ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(
-          minHeight: 3, value: loading ? null : round.progress, color: color, backgroundColor: TomiColors.raised,
+          minHeight: 3, value: loading ? null : round.progress, color: color, backgroundColor: p.raised,
         )),
         const SizedBox(height: 5),
       ]),
@@ -195,12 +197,13 @@ class _StatusStrip extends StatelessWidget {
   final LiveRouletteController controller;
   @override
   Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
     final c = controller;
     final text = c.busy ? 'نتحقق من الرهان…' : c.error ?? (c.pending != null ? 'محاولة محفوظة؛ استعدها للتحقق من نتيجتها' : c.state?['allowed'] == false ? 'اللعبة غير مفعّلة لحسابك' : 'اختر القطعة ثم اضغط الخانة');
-    final color = c.error != null ? TomiColors.pink : TomiColors.muted;
+    final color = c.error != null ? TomiColors.pink : p.muted;
     return SizedBox(key: const Key('live-status-strip'), height: 44, child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
-      child: Material(color: TomiColors.surface, borderRadius: BorderRadius.circular(12), child: InkWell(
+      child: Material(color: p.surface, borderRadius: BorderRadius.circular(12), child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: c.error == null ? null : () => showInfo(context, 'حالة الرهان', c.error!),
         child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Row(children: [
@@ -222,17 +225,18 @@ class _BetStrip extends StatelessWidget {
   final LiveRouletteController controller;
   @override
   Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
     final c = controller;
     return SizedBox(height: 56, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), child: Row(children: [
       for (final n in const [20,100,1000,5000]) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: Semantics(
         selected: c.denomination == n,
         child: Material(
-          color: c.denomination == n ? TomiColors.gold : TomiColors.surface,
+          color: c.denomination == n ? TomiColors.gold : p.surface,
           borderRadius: BorderRadius.circular(12),
           child: InkWell(
             key: Key('live-chip-$n'), borderRadius: BorderRadius.circular(12),
             onTap: c.current && !c.busy && c.pending == null ? () => c.choose(n) : null,
-            child: SizedBox.expand(child: Padding(padding: const EdgeInsets.all(6), child: FittedBox(fit: BoxFit.scaleDown, child: Text('$n', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: c.denomination == n ? TomiColors.background : TomiColors.text))))),
+            child: SizedBox.expand(child: Padding(padding: const EdgeInsets.all(6), child: FittedBox(fit: BoxFit.scaleDown, child: Text('$n', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: c.denomination == n ? const Color(0xFF1A1204) : p.text))))),
           ),
         ),
       ))),
@@ -246,16 +250,19 @@ class _RecentStrip extends StatelessWidget {
   final List rounds;
   final VoidCallback onHistory;
   @override
-  Widget build(BuildContext context) => Container(height: 44, margin: const EdgeInsets.symmetric(horizontal: 14), decoration: BoxDecoration(
-    color: TomiColors.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: TomiColors.border.withValues(alpha: .6)),
-  ), child: Row(children: [
-    TextButton(onPressed: onHistory, child: const FittedBox(child: Text('آخر النتائج', style: TextStyle(fontSize: 11)))),
-    Expanded(child: rounds.isEmpty ? const Text('تظهر بعد أول جولة', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: TomiColors.muted)) : ListView.builder(
-      key: const Key('live-recent-results'), scrollDirection: Axis.horizontal, itemExtent: 35, itemCount: rounds.take(8).length,
-      itemBuilder: (context, i) => Tooltip(message: '${rounds[i]['result']['label']}', child: Center(child: Text('${rounds[i]['result']['icon']}', style: const TextStyle(fontSize: 24)))),
-    )),
-    const SizedBox(width: 8),
-  ]));
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return Container(height: 44, margin: const EdgeInsets.symmetric(horizontal: 14), decoration: BoxDecoration(
+      color: p.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: p.border.withValues(alpha: .75)),
+    ), child: Row(children: [
+      TextButton(onPressed: onHistory, child: const FittedBox(child: Text('آخر النتائج', style: TextStyle(fontSize: 11)))),
+      Expanded(child: rounds.isEmpty ? Text('تظهر بعد أول جولة', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: p.muted)) : ListView.builder(
+        key: const Key('live-recent-results'), scrollDirection: Axis.horizontal, itemExtent: 35, itemCount: rounds.take(8).length,
+        itemBuilder: (context, i) => Tooltip(message: '${rounds[i]['result']['label']}', child: Center(child: Text('${rounds[i]['result']['icon']}', style: const TextStyle(fontSize: 24)))),
+      )),
+      const SizedBox(width: 8),
+    ]));
+  }
 }
 
 class _WheelStage extends StatelessWidget {
@@ -265,6 +272,7 @@ class _WheelStage extends StatelessWidget {
   final bool foreground;
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
+    final p = TomiPalette.of(context);
     final width = math.min(400.0, math.max(0.0, constraints.maxWidth - 24));
     final size = math.min(width, math.max(240.0, constraints.maxHeight - 34));
     return SingleChildScrollView(key: const PageStorageKey('live-wheel-scroll'), child: SizedBox(
@@ -272,7 +280,7 @@ class _WheelStage extends StatelessWidget {
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         RepaintBoundary(child: _WheelBoard(state: state, now: () => controller.serverNow, enabled: controller.canBet, foreground: foreground, onBet: controller.bet, size: size)),
         SizedBox(height: 34, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          for (final label in const ['🥗 سلطة الفواكه','🍖 سلطة اللحوم']) Flexible(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: const TextStyle(fontSize: 11, color: TomiColors.muted))))),
+          for (final label in const ['🥗 سلطة الفواكه','🍖 سلطة اللحوم']) Flexible(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: TextStyle(fontSize: 11, color: p.muted))))),
         ])),
       ]),
     ));
@@ -309,6 +317,7 @@ class _WheelBoardState extends State<_WheelBoard> with SingleTickerProviderState
   void dispose() { motion.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) => AnimatedBuilder(animation: motion, builder: (context, _) {
+    final p = TomiPalette.of(context);
     final round = LiveRoundView(widget.state, widget.now()), size = widget.size;
     final active = round.activeSlot(reducedMotion: MediaQuery.disableAnimationsOf(context));
     final cells = widget.state['slots'] as List;
@@ -323,10 +332,10 @@ class _WheelBoardState extends State<_WheelBoard> with SingleTickerProviderState
           Text('${round.seconds}', style: const TextStyle(color: Color(0xFF392A14), fontSize: 34, fontWeight: FontWeight.w900)),
         ]))),
       ),
-      for (var i = 0; i < cells.length; i++) cell(cells[i] as Map, i, active, amounts[i]),
+      for (var i = 0; i < cells.length; i++) cell(p, cells[i] as Map, i, active, amounts[i]),
     ])));
   });
-  Widget cell(Map data, int index, int active, num amount) {
+  Widget cell(TomiPalette p, Map data, int index, int active, num amount) {
     final size = widget.size, side = size * .205, angle = -math.pi / 2 + index * math.pi / 4, radius = size * .365;
     final selected = active == index;
     return Positioned(left: size / 2 + math.cos(angle) * radius - side / 2, top: size / 2 + math.sin(angle) * radius - side / 2, width: side, height: side,
@@ -334,14 +343,14 @@ class _WheelBoardState extends State<_WheelBoard> with SingleTickerProviderState
         color: Colors.transparent, borderRadius: BorderRadius.circular(16),
         child: InkWell(key: Key('live-slot-$index'), onTap: widget.enabled ? () => widget.onBet(index) : null, borderRadius: BorderRadius.circular(16),
           child: Container(padding: const EdgeInsets.all(4), decoration: BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: selected ? const [Color(0xFFD89B47),Color(0xFF9D4838)] : const [TomiColors.raised,TomiColors.surface]),
-            borderRadius: BorderRadius.circular(16), border: Border.all(color: selected ? const Color(0xFFFFE6A8) : TomiColors.gold.withValues(alpha: .7), width: 2),
-            boxShadow: [BoxShadow(color: selected ? const Color(0x66F6CD76) : const Color(0x33000000), blurRadius: selected ? 16 : 6)],
+            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: selected ? const [Color(0xFFD89B47),Color(0xFF9D4838)] : [p.raised, p.surface]),
+            borderRadius: BorderRadius.circular(16), border: Border.all(color: selected ? const Color(0xFFFFE6A8) : p.gold.withValues(alpha: .7), width: 2),
+            boxShadow: [BoxShadow(color: selected ? const Color(0x66F6CD76) : Colors.black.withValues(alpha: p.isDark ? .2 : .08), blurRadius: selected ? 16 : 6)],
           ), child: MediaQuery.withNoTextScaling(child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [
             SizedBox(height: 10, child: (data['hotRank'] as num) > 0 ? Text('HOT ${data['hotRank']}', style: const TextStyle(fontSize: 8, color: TomiColors.pink, fontWeight: FontWeight.w800)) : const SizedBox(width: 28)),
             Text('${data['icon']}', style: const TextStyle(fontSize: 29, height: 1.1)),
-            Text('×${data['multiplier']}', style: const TextStyle(fontSize: 10, color: TomiColors.gold, fontWeight: FontWeight.w700)),
-            SizedBox(height: 11, child: Text(amount > 0 ? '$amount' : ' ', style: const TextStyle(fontSize: 9, color: TomiColors.text, fontWeight: FontWeight.w800))),
+            Text('×${data['multiplier']}', style: TextStyle(fontSize: 10, color: selected ? const Color(0xFFFFE6A8) : p.gold, fontWeight: FontWeight.w700)),
+            SizedBox(height: 11, child: Text(amount > 0 ? '$amount' : ' ', style: TextStyle(fontSize: 9, color: selected ? Colors.white : p.text, fontWeight: FontWeight.w800))),
           ])))),
         ),
       )),
@@ -371,41 +380,42 @@ class _RoundResults extends StatelessWidget {
   final LiveRoundView round;
   @override
   Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
     final d = round.state!, result = d['result'] as Map, winners = round.winners;
-    return ColoredBox(color: TomiColors.background.withValues(alpha: .94), child: Center(child: SingleChildScrollView(
+    return ColoredBox(color: p.background.withValues(alpha: .94), child: Center(child: SingleChildScrollView(
       padding: const EdgeInsets.all(12),
       child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: Container(
-        padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: TomiColors.surface, borderRadius: BorderRadius.circular(TomiRadius.card), border: Border.all(color: TomiColors.gold.withValues(alpha: .55))),
+        padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(TomiRadius.card), border: Border.all(color: p.gold.withValues(alpha: .55))),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
             Text('${result['icon']}', style: const TextStyle(fontSize: 38)), const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${result['label']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: TomiColors.gold, fontWeight: FontWeight.w900, fontSize: 19)),
-              Text(d['myResult']?['participated'] == true ? 'ربحك ${d['myResult']['payout']} • رهانك ${d['myResult']['totalBet']}' : 'لم تشارك في هذه الجولة', style: const TextStyle(fontSize: 11, color: TomiColors.muted)),
+              Text('${result['label']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.gold, fontWeight: FontWeight.w900, fontSize: 19)),
+              Text(d['myResult']?['participated'] == true ? 'ربحك ${d['myResult']['payout']} • رهانك ${d['myResult']['totalBet']}' : 'لم تشارك في هذه الجولة', style: TextStyle(fontSize: 11, color: p.muted)),
             ])),
           ]),
           const Divider(height: 22),
-          const Text('أفضل 3 في هذه الجولة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          Text('أفضل 3 في هذه الجولة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.text)),
           const SizedBox(height: 8),
-          if (winners.isEmpty) const Padding(padding: EdgeInsets.all(14), child: Text('لا يوجد فائز في هذه الجولة', style: TextStyle(color: TomiColors.muted))),
-          for (final pair in winners.indexed) winner(pair.$1, pair.$2),
+          if (winners.isEmpty) Padding(padding: const EdgeInsets.all(14), child: Text('لا يوجد فائز في هذه الجولة', style: TextStyle(color: p.muted))),
+          for (final pair in winners.indexed) winner(p, pair.$1, pair.$2),
           const SizedBox(height: 8),
-          Text('الجولة القادمة خلال ${round.seconds} ث', style: const TextStyle(fontSize: 11, color: TomiColors.accent)),
+          Text('الجولة القادمة خلال ${round.seconds} ث', style: TextStyle(fontSize: 11, color: p.accent)),
         ]),
       )),
     )));
   }
-  Widget winner(int rank, Map<String,dynamic> row) {
+  Widget winner(TomiPalette p, int rank, Map<String,dynamic> row) {
     final user = AccountUser.fromJson((row['user'] as Map).cast<String,dynamic>());
     return Padding(key: ValueKey('live-winner-${user.id}'), padding: const EdgeInsets.symmetric(vertical: 5), child: Row(children: [
-      SizedBox(width: 23, child: Text('${rank + 1}', style: const TextStyle(color: TomiColors.gold, fontWeight: FontWeight.w900))),
+      SizedBox(width: 23, child: Text('${rank + 1}', style: TextStyle(color: p.gold, fontWeight: FontWeight.w900))),
       AccountAvatar(user, size: 34), const SizedBox(width: 9),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(user.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+        Text(user.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: p.text)),
         CharismaBadge(user.identity),
       ])),
       const SizedBox(width: 7),
-      ConstrainedBox(constraints: const BoxConstraints(maxWidth: 100), child: FittedBox(fit: BoxFit.scaleDown, child: Text('+${row['payout']}', style: const TextStyle(color: TomiColors.gold, fontSize: 14, fontWeight: FontWeight.w900)))),
+      ConstrainedBox(constraints: const BoxConstraints(maxWidth: 100), child: FittedBox(fit: BoxFit.scaleDown, child: Text('+${row['payout']}', style: TextStyle(color: p.gold, fontSize: 14, fontWeight: FontWeight.w900)))),
     ]));
   }
 }

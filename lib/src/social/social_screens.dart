@@ -86,9 +86,9 @@ Future<void> openAuthor(
       await Navigator.push(
         c,
         MaterialPageRoute<void>(
-          builder: (_) => user.id == a.user?.id
+          builder: (ctx) => user.id == a.user?.id
               ? Scaffold(
-                  backgroundColor: socialBackground,
+                  backgroundColor: TomiPalette.of(ctx).background,
                   body: SafeArea(child: AccountProfileScreen(accounts: a)),
                 )
               : UserAccountPage(accounts: a, initialUser: user),
@@ -1127,23 +1127,26 @@ class _SocialPostPageState extends State<SocialPostPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: socialBackground,
-    appBar: AppBar(
-      backgroundColor: socialBackground,
-      title: Text(post.author.username),
-    ),
-    body: SingleChildScrollView(
-      child: RealPostCard(
-        accounts: widget.accounts,
-        post: post,
-        busy: busy,
-        onLike: () => mutate(false),
-        onDelete: () => mutate(true),
-        onUpdated: (p) => setState(() => post = p),
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return Scaffold(
+      backgroundColor: p.background,
+      appBar: AppBar(
+        backgroundColor: p.background,
+        title: Text(post.author.username),
       ),
-    ),
-  );
+      body: SingleChildScrollView(
+        child: RealPostCard(
+          accounts: widget.accounts,
+          post: post,
+          busy: busy,
+          onLike: () => mutate(false),
+          onDelete: () => mutate(true),
+          onUpdated: (p) => setState(() => post = p),
+        ),
+      ),
+    );
+  }
 }
 
 class SocialComposer extends StatefulWidget {

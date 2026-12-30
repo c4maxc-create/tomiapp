@@ -340,10 +340,11 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
           .where((m) => m['kind'] == widget.kind)
           .toList();
 
+      final p = TomiPalette.of(context);
       return Scaffold(
-        backgroundColor: TomiColors.background,
+        backgroundColor: p.background,
         appBar: AppBar(
-          backgroundColor: TomiColors.background,
+          backgroundColor: p.background,
           title: Text(spec.title),
         ),
         body: ListView(
@@ -356,13 +357,20 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
                 gradient: LinearGradient(
                   begin: Alignment.topRight,
                   end: Alignment.bottomLeft,
-                  colors: spec.gradient,
+                  colors: p.isDark
+                      ? spec.gradient
+                      : [
+                          spec.primary.withValues(alpha: .16),
+                          p.surface,
+                        ],
                 ),
                 borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: spec.primary.withAlpha(115)),
+                border: Border.all(
+                  color: spec.primary.withAlpha(p.isDark ? 115 : 140),
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: spec.primary.withAlpha(38),
+                    color: spec.primary.withAlpha(p.isDark ? 38 : 26),
                     blurRadius: 24,
                     offset: const Offset(0, 10),
                   ),
@@ -393,19 +401,19 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
                   Text(
                     gameName(widget.kind),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 23,
                       fontWeight: FontWeight.w900,
-                      color: TomiColors.text,
+                      color: p.text,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     spec.tagline,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
-                      color: TomiColors.muted,
+                      color: p.muted,
                       height: 1.5,
                     ),
                   ),
@@ -440,12 +448,12 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
                           ),
                         ),
                         const SizedBox(width: 12),
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'جارٍ البحث العشوائي عن لاعب أونلاين داخل TOMI…',
                             style: TextStyle(
                               fontWeight: FontWeight.w800,
-                              color: TomiColors.text,
+                              color: p.text,
                             ),
                           ),
                         ),
@@ -471,8 +479,8 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
                   children: [
                     Text(
                       'عندك بحث عشوائي مفتوح في ${gameName(search!['kind'] as String)}.',
-                      style: const TextStyle(
-                        color: TomiColors.gold,
+                      style: TextStyle(
+                        color: p.gold,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -498,8 +506,8 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
                   children: [
                     Text(
                       'عندك طاولة مفتوحة في ${spec.title}',
-                      style: const TextStyle(
-                        color: TomiColors.gold,
+                      style: TextStyle(
+                        color: p.gold,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -521,12 +529,12 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
               ),
             ],
             const SizedBox(height: 18),
-            const Text(
+            Text(
               'اختر طريقة اللعب',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w900,
-                color: TomiColors.text,
+                color: p.text,
               ),
             ),
             const SizedBox(height: 12),
@@ -534,7 +542,7 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
               _LobbyModeCard(
                 key: const Key('lobby-enter-roulette'),
                 icon: Icons.autorenew_rounded,
-                accent: TomiColors.gold,
+                accent: p.gold,
                 title: 'دخول جولة الروليت المباشرة',
                 subtitle:
                     'تنافس أونلاين مع كل المتواجدين في TOMI بنفس الرصيد والقواعد.',
@@ -565,9 +573,9 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
                 key: const Key('lobby-mode-friends'),
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: TomiColors.surface,
+                  color: p.surface,
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: TomiColors.gold.withAlpha(110)),
+                  border: Border.all(color: p.gold.withAlpha(110)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -578,12 +586,12 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: TomiColors.gold.withAlpha(32),
+                            color: p.gold.withAlpha(32),
                             borderRadius: BorderRadius.circular(14),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.groups_rounded,
-                            color: TomiColors.gold,
+                            color: p.gold,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -591,20 +599,20 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'اللعب أونلاين مع الأصدقاء',
                                 style: TextStyle(
                                   fontSize: 15.5,
                                   fontWeight: FontWeight.w800,
-                                  color: TomiColors.text,
+                                  color: p.text,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 spec.friendsHint,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
-                                  color: TomiColors.muted,
+                                  color: p.muted,
                                 ),
                               ),
                             ],
@@ -621,7 +629,7 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
                           key: const Key('lobby-create-friends'),
                           style: FilledButton.styleFrom(
                             backgroundColor: TomiColors.gold,
-                            foregroundColor: TomiColors.background,
+                            foregroundColor: const Color(0xFF1A1204),
                           ),
                           onPressed: c.canAct
                               ? () => _createMode('friends')
@@ -644,7 +652,7 @@ class _GameLobbyPageState extends State<GameLobbyPage> {
               _LobbyModeCard(
                 key: const Key('lobby-mode-practice'),
                 icon: Icons.smart_toy_outlined,
-                accent: TomiColors.accent,
+                accent: p.accent,
                 title: 'العب ضد الكمبيوتر',
                 subtitle: 'جولة فورية للتدريب وكسب خبرة اللعب XP.',
                 actionLabel: 'ابدأ التدريب',
@@ -716,107 +724,108 @@ class _LobbyModeCard extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: highlighted ? accent.withAlpha(22) : TomiColors.surface,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(22),
-      side: BorderSide(
-        color: highlighted ? accent.withAlpha(155) : TomiColors.border,
-        width: highlighted ? 1.4 : 1,
-      ),
-    ),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(22),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: accent.withAlpha(34),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(icon, color: accent),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            title,
-                            style: const TextStyle(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w800,
-                              color: TomiColors.text,
-                            ),
-                          ),
-                          if (badge != null)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: accent,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                badge!,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        subtitle,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: TomiColors.muted,
-                          height: 1.45,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: highlighted ? accent : TomiColors.raised,
-                  foregroundColor: highlighted
-                      ? Colors.white
-                      : TomiColors.text,
-                ),
-                onPressed: onTap,
-                child: Text(
-                  actionLabel,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-              ),
-            ),
-          ],
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return Material(
+      color: highlighted ? accent.withAlpha(22) : p.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(
+          color: highlighted ? accent.withAlpha(155) : p.border,
+          width: highlighted ? 1.4 : 1,
         ),
       ),
-    ),
-  );
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(22),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: accent.withAlpha(34),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(icon, color: accent),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              title,
+                              style: TextStyle(
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w800,
+                                color: p.text,
+                              ),
+                            ),
+                            if (badge != null)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: accent,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  badge!,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          subtitle,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: p.muted,
+                            height: 1.45,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: highlighted ? accent : p.raised,
+                    foregroundColor: highlighted ? Colors.white : p.text,
+                  ),
+                  onPressed: onTap,
+                  child: Text(
+                    actionLabel,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

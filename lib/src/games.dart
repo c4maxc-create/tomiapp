@@ -440,78 +440,81 @@ class _QuizPageState extends State<QuizPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('تحدّي الأسئلة')),
-    body: ListView(
-      padding: const EdgeInsets.all(22),
-      children: [
-        const TinyLabel('تحدّي فردي تجريبي'),
-        const SizedBox(height: 20),
-        if (finished) ...[
-          FeaturePlaceholder(
-            icon: Icons.emoji_events_outlined,
-            title: 'أحسنت! $score / 4',
-            body:
-                'كسبت ${score * 25} XP تجريبي\nمستوى حسابك الآن: ${widget.store.level}',
-          ),
+  Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
+    return Scaffold(
+      backgroundColor: p.background,
+      appBar: AppBar(title: const Text('تحدّي الأسئلة')),
+      body: ListView(
+        padding: const EdgeInsets.all(22),
+        children: [
+          const TinyLabel('تحدّي فردي تجريبي'),
           const SizedBox(height: 20),
-          FilledButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('الرجوع للألعاب'),
-          ),
-        ] else ...[
-          Text(
-            'السؤال ${index + 1} من ${questions.length}',
-            style: const TextStyle(color: TomiColors.muted),
-          ),
-          const SizedBox(height: 14),
-          LinearProgressIndicator(
-            value: (index + 1) / questions.length,
-            color: TomiColors.accent,
-            backgroundColor: TomiColors.raised,
-          ),
-          const SizedBox(height: 28),
-          Text(
-            questions[index].$1,
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              height: 1.6,
+          if (finished) ...[
+            FeaturePlaceholder(
+              icon: Icons.emoji_events_outlined,
+              title: 'أحسنت! $score / 4',
+              body:
+                  'كسبت ${score * 25} XP تجريبي\nمستوى حسابك الآن: ${widget.store.level}',
             ),
-          ),
-          const SizedBox(height: 22),
-          for (var option = 0; option < 4; option++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: OutlinedButton(
-                onPressed: () => setState(() => choice = option),
-                style: OutlinedButton.styleFrom(
-                  alignment: Alignment.centerRight,
-                  backgroundColor: choice == option
-                      ? TomiColors.accent.withAlpha(35)
-                      : TomiColors.surface,
-                  side: BorderSide(
-                    color: choice == option
-                        ? TomiColors.accent
-                        : TomiColors.border,
-                  ),
-                  padding: const EdgeInsets.all(20),
-                ),
-                child: Text(
-                  questions[index].$2[option],
-                  style: const TextStyle(fontSize: 17),
-                ),
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('الرجوع للألعاب'),
+            ),
+          ] else ...[
+            Text(
+              'السؤال ${index + 1} من ${questions.length}',
+              style: TextStyle(color: p.muted),
+            ),
+            const SizedBox(height: 14),
+            LinearProgressIndicator(
+              value: (index + 1) / questions.length,
+              color: p.accent,
+              backgroundColor: p.raised,
+            ),
+            const SizedBox(height: 28),
+            Text(
+              questions[index].$1,
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                height: 1.6,
+                color: p.text,
               ),
             ),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: choice == null ? null : next,
-            child: Text(
-              index == questions.length - 1 ? 'عرض النتيجة' : 'التالي',
+            const SizedBox(height: 22),
+            for (var option = 0; option < 4; option++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: OutlinedButton(
+                  onPressed: () => setState(() => choice = option),
+                  style: OutlinedButton.styleFrom(
+                    alignment: Alignment.centerRight,
+                    backgroundColor: choice == option
+                        ? p.accent.withAlpha(35)
+                        : p.surface,
+                    side: BorderSide(
+                      color: choice == option ? p.accent : p.border,
+                    ),
+                    padding: const EdgeInsets.all(20),
+                  ),
+                  child: Text(
+                    questions[index].$2[option],
+                    style: TextStyle(fontSize: 17, color: p.text),
+                  ),
+                ),
+              ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: choice == null ? null : next,
+              child: Text(
+                index == questions.length - 1 ? 'عرض النتيجة' : 'التالي',
+              ),
             ),
-          ),
+          ],
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }

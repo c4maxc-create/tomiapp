@@ -7,7 +7,6 @@ import '../accounts/account_controller.dart';
 import '../accounts/account_models.dart';
 import '../accounts/account_profile.dart';
 import '../accounts/account_widgets.dart';
-import '../design/tomi_theme.dart';
 import '../identity/ranking_controller.dart';
 import '../widgets.dart';
 import 'room_models.dart';
@@ -944,6 +943,7 @@ class RoomSupporterOrbs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
     final top = supporters.take(3).toList();
     RoomSupporter? at(int i) => i < top.length ? top[i] : null;
     return MediaQuery.withNoTextScaling(
@@ -960,19 +960,21 @@ class RoomSupporterOrbs extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [
-                  const Color(0xFF1A1E2B).withValues(alpha: .86),
-                  const Color(0xFF0E1119).withValues(alpha: .82),
-                ],
+                colors: p.isDark
+                    ? [
+                        const Color(0xFF1A1E2B).withValues(alpha: .86),
+                        const Color(0xFF0E1119).withValues(alpha: .82),
+                      ]
+                    : [p.heroStart, p.surface],
               ),
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: const Color(0xFFD9A74A).withValues(alpha: .46),
+                color: p.accent.withValues(alpha: .48),
                 width: 1,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFFD9A74A).withValues(alpha: .16),
+                  color: p.accent.withValues(alpha: .16),
                   blurRadius: 10,
                 ),
               ],
@@ -987,7 +989,6 @@ class RoomSupporterOrbs extends StatelessWidget {
                     alignment: Alignment.center,
                     clipBehavior: Clip.none,
                     children: [
-                      // #2 Silver (Left)
                       Positioned(
                         left: 0,
                         top: 9,
@@ -998,7 +999,6 @@ class RoomSupporterOrbs extends StatelessWidget {
                           supporter: at(1),
                         ),
                       ),
-                      // #3 Bronze (Right)
                       Positioned(
                         right: 0,
                         top: 9,
@@ -1009,7 +1009,6 @@ class RoomSupporterOrbs extends StatelessWidget {
                           supporter: at(2),
                         ),
                       ),
-                      // #1 Royal Gold (Center Elevated + Crown)
                       Positioned(
                         top: 4,
                         child: _orb(
@@ -1024,19 +1023,19 @@ class RoomSupporterOrbs extends StatelessWidget {
                         child: Icon(
                           Icons.workspace_premium_rounded,
                           size: 13.5,
-                          color: Color(0xFFFDE047),
+                          color: Color(0xFFF59E0B),
                         ),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 1),
-                const Text(
+                Text(
                   'أبرز 3',
                   style: TextStyle(
                     fontSize: 8.5,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFFF3D48B),
+                    color: p.accentSoft,
                     height: 1.0,
                   ),
                 ),
@@ -1119,17 +1118,20 @@ Future<void> showRoomSupportersSheet(
   BuildContext context,
   AccountController accounts,
   VoiceRoom room,
-) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: true,
-  backgroundColor: const Color(0xFF0E1119),
-  shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-  ),
-  builder: (_) => _RoomSupportersSheet(accounts: accounts, room: room),
-);
+) {
+  final p = TomiPalette.of(context);
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    backgroundColor: p.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+    ),
+    builder: (_) => _RoomSupportersSheet(accounts: accounts, room: room),
+  );
+}
 
 class _RoomSupportersSheet extends StatefulWidget {
   const _RoomSupportersSheet({required this.accounts, required this.room});
@@ -1140,7 +1142,6 @@ class _RoomSupportersSheet extends StatefulWidget {
 }
 
 class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
-  static const _obsidianCard = Color(0xFF151924);
   static const _gold = Color(0xFFD9A74A);
   static const _goldBright = Color(0xFFF6D379);
 
@@ -1175,16 +1176,17 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: model,
     builder: (context, _) {
+      final p = TomiPalette.of(context);
       final top3 = model.leaders.take(3).toList();
       final myPoints = (model.data?['myPoints'] as num?)?.toInt() ?? 0;
       final myCharisma = (myPoints * 0.2).floor();
       return Container(
         height: MediaQuery.sizeOf(context).height * .84,
         decoration: BoxDecoration(
-          color: const Color(0xFF0E1119),
+          color: p.surface,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
           border: Border(
-            top: BorderSide(color: _gold.withValues(alpha: .32), width: 1),
+            top: BorderSide(color: p.accent.withValues(alpha: .36), width: 1),
           ),
         ),
         child: Column(
@@ -1198,25 +1200,19 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
                     height: 44,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(14),
-                      gradient: const LinearGradient(
+                      gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xFF332713), Color(0xFF1A1610)],
+                        colors: [p.heroStart, p.heroEnd],
                       ),
                       border: Border.all(
-                        color: _gold.withValues(alpha: .55),
+                        color: p.accent.withValues(alpha: .55),
                         width: 1.1,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: _gold.withValues(alpha: .18),
-                          blurRadius: 10,
-                        ),
-                      ],
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.emoji_events_rounded,
-                      color: _goldBright,
+                      color: p.accent,
                       size: 24,
                     ),
                   ),
@@ -1230,12 +1226,12 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
                           runSpacing: 3,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            const Text(
+                            Text(
                               'داعمو الغرفة',
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w900,
-                                color: Colors.white,
+                                color: p.text,
                               ),
                             ),
                             if (model.data != null)
@@ -1245,19 +1241,19 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: _gold.withValues(alpha: .16),
+                                  color: p.accent.withValues(alpha: .16),
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(
-                                    color: _gold.withValues(alpha: .42),
+                                    color: p.accent.withValues(alpha: .42),
                                     width: .8,
                                   ),
                                 ),
                                 child: Text(
                                   '${model.leaders.length} داعم',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w800,
-                                    color: _goldBright,
+                                    color: p.accentSoft,
                                   ),
                                 ),
                               ),
@@ -1268,10 +1264,7 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
                           widget.room.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFFB5AEA0),
-                            fontSize: 12,
-                          ),
+                          style: TextStyle(color: p.muted, fontSize: 12),
                         ),
                       ],
                     ),
@@ -1281,16 +1274,15 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
                 ],
               ),
             ),
-            // Royal Obsidian & Gold Period Switcher
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: _obsidianCard,
+                  color: p.raised,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: _gold.withValues(alpha: .28),
+                    color: p.accent.withValues(alpha: .28),
                     width: 1,
                   ),
                 ),
@@ -1315,10 +1307,10 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
             ),
             const SizedBox(height: 10),
             if (model.loading && model.data == null)
-              const LinearProgressIndicator(
+              LinearProgressIndicator(
                 minHeight: 2,
-                color: _goldBright,
-                backgroundColor: Color(0xFF1E2332),
+                color: p.accent,
+                backgroundColor: p.raised,
               ),
             if (model.error != null)
               Padding(
@@ -1327,8 +1319,8 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
               ),
             Expanded(
               child: RefreshIndicator(
-                color: _goldBright,
-                backgroundColor: _obsidianCard,
+                color: p.accent,
+                backgroundColor: p.surface,
                 onRefresh: model.load,
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 26),
@@ -1340,14 +1332,14 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
                           vertical: 11,
                         ),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
+                          gradient: LinearGradient(
                             begin: Alignment.topRight,
                             end: Alignment.bottomLeft,
-                            colors: [Color(0xFF251E12), Color(0xFF141824)],
+                            colors: [p.heroStart, p.card],
                           ),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: _gold.withValues(alpha: .35),
+                            color: p.accent.withValues(alpha: .35),
                           ),
                         ),
                         child: Wrap(
@@ -1359,17 +1351,17 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.monetization_on_rounded,
                                   size: 16,
-                                  color: _goldBright,
+                                  color: p.accent,
                                 ),
                                 const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
                                     'مجموع دعمك: ${formatNumberWithCommas(myPoints)} كوينز',
-                                    style: const TextStyle(
-                                      color: _goldBright,
+                                    style: TextStyle(
+                                      color: p.accent,
                                       fontWeight: FontWeight.w800,
                                       fontSize: 12.5,
                                     ),
@@ -1383,17 +1375,21 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
                                 vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF12303B),
+                                color: p.isDark
+                                    ? const Color(0xFF12303B)
+                                    : const Color(0xFFE0F2FE),
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: const Color(0xFF38BDF8)
+                                  color: const Color(0xFF0284C7)
                                       .withValues(alpha: .42),
                                 ),
                               ),
                               child: Text(
                                 '+${formatNumberWithCommas(myCharisma)} كارزما',
-                                style: const TextStyle(
-                                  color: Color(0xFF7DD3FC),
+                                style: TextStyle(
+                                  color: p.isDark
+                                      ? const Color(0xFF7DD3FC)
+                                      : const Color(0xFF0369A1),
                                   fontWeight: FontWeight.w800,
                                   fontSize: 11.5,
                                 ),
@@ -1422,17 +1418,17 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
                         padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.groups_rounded,
                               size: 16,
-                              color: _goldBright,
+                              color: p.accent,
                             ),
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
                                 'جميع الداعمين (${model.leaders.length})',
-                                style: const TextStyle(
-                                  color: Color(0xFFF3D48B),
+                                style: TextStyle(
+                                  color: p.accentSoft,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -1444,8 +1440,8 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
                                 'weekly' => 'هذا الأسبوع',
                                 _ => 'كل الأوقات',
                               },
-                              style: const TextStyle(
-                                color: Color(0xFF94A3B8),
+                              style: TextStyle(
+                                color: p.muted,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -1462,25 +1458,22 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
                           vertical: 34,
                         ),
                         decoration: BoxDecoration(
-                          color: _obsidianCard,
+                          color: p.card,
                           borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: Colors.white10),
+                          border: Border.all(color: p.border),
                         ),
-                        child: const Column(
+                        child: Column(
                           children: [
                             Icon(
                               Icons.card_giftcard_rounded,
                               size: 36,
-                              color: Color(0xFF7B7364),
+                              color: p.muted,
                             ),
-                            SizedBox(height: 10),
+                            const SizedBox(height: 10),
                             Text(
                               'لا يوجد داعمُون في هذه الفترة بعد؛ أرسل أول هدية للغرفة!',
                               textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Color(0xFFB5AEA0),
-                                fontSize: 13,
-                              ),
+                              style: TextStyle(color: p.muted, fontSize: 13),
                             ),
                           ],
                         ),
@@ -1501,58 +1494,68 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
     required String label,
     required bool selected,
     required VoidCallback onTap,
-  }) => InkWell(
-    key: key,
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(12),
-    child: AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
-      decoration: BoxDecoration(
-        gradient: selected
-            ? const LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [Color(0xFFF6D379), Color(0xFFC88B2E)],
-              )
-            : null,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: selected
-            ? [
-                BoxShadow(
-                  color: _gold.withValues(alpha: .32),
-                  blurRadius: 8,
-                ),
-              ]
-            : null,
-      ),
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
-          color: selected ? const Color(0xFF231604) : const Color(0xFFB5AEA0),
+  }) {
+    final p = TomiPalette.of(context);
+    return InkWell(
+      key: key,
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
+        decoration: BoxDecoration(
+          gradient: selected
+              ? const LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [Color(0xFFF6D379), Color(0xFFC88B2E)],
+                )
+              : null,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: _gold.withValues(alpha: .32),
+                    blurRadius: 8,
+                  ),
+                ]
+              : null,
+        ),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
+            color: selected ? const Color(0xFF231604) : p.muted,
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _podiumTile(Map<String, dynamic> row, int rank) {
+    final p = TomiPalette.of(context);
     final user = AccountUser.fromJson(row['user'] as Map<String, dynamic>);
     final points = (row['points'] as num?)?.toInt() ?? 0;
     final color = switch (rank) {
-      1 => _goldBright,
-      2 => const Color(0xFFD5DFEC),
-      _ => const Color(0xFFE09768),
+      1 => p.isDark ? _goldBright : p.accent,
+      2 => p.isDark ? const Color(0xFFD5DFEC) : const Color(0xFF475569),
+      _ => p.isDark ? const Color(0xFFE09768) : const Color(0xFFB45309),
     };
-    final bgTop = switch (rank) {
-      1 => const Color(0xFF332611),
-      2 => const Color(0xFF202735),
-      _ => const Color(0xFF2A1D16),
-    };
+    final bgTop = p.isDark
+        ? switch (rank) {
+            1 => const Color(0xFF332611),
+            2 => const Color(0xFF202735),
+            _ => const Color(0xFF2A1D16),
+          }
+        : switch (rank) {
+            1 => const Color(0xFFFFF5DC),
+            2 => const Color(0xFFF1F5F9),
+            _ => const Color(0xFFFEF3E2),
+          };
     return InkWell(
       onTap: () => openUser(user),
       borderRadius: BorderRadius.circular(18),
@@ -1563,17 +1566,17 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [bgTop, const Color(0xFF131722)],
+            colors: [bgTop, p.card],
           ),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: color.withValues(alpha: rank == 1 ? .68 : .38),
+            color: color.withValues(alpha: rank == 1 ? .68 : .42),
             width: rank == 1 ? 1.3 : 1,
           ),
           boxShadow: [
             if (rank == 1)
               BoxShadow(
-                color: _gold.withValues(alpha: .22),
+                color: _gold.withValues(alpha: .20),
                 blurRadius: 14,
               ),
           ],
@@ -1589,7 +1592,7 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
                     child: Icon(
                       Icons.workspace_premium_rounded,
                       size: 14,
-                      color: Color(0xFFFDE047),
+                      color: Color(0xFFF59E0B),
                     ),
                   ),
                 Text(
@@ -1611,7 +1614,7 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
                   border: Border.all(color: color, width: rank == 1 ? 2.4 : 1.8),
                   boxShadow: [
                     BoxShadow(
-                      color: color.withValues(alpha: rank == 1 ? .36 : .18),
+                      color: color.withValues(alpha: rank == 1 ? .32 : .16),
                       blurRadius: 10,
                     ),
                   ],
@@ -1625,8 +1628,8 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: p.text,
                 fontWeight: FontWeight.w800,
                 fontSize: 11.5,
               ),
@@ -1636,7 +1639,7 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textDirection: TextDirection.ltr,
-              style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 9.5),
+              style: TextStyle(color: p.muted, fontSize: 9.5),
             ),
             const SizedBox(height: 5),
             Container(
@@ -1662,14 +1665,15 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
   }
 
   Widget _supporterRow(Map<String, dynamic> row) {
+    final p = TomiPalette.of(context);
     final user = AccountUser.fromJson(row['user'] as Map<String, dynamic>);
     final rank = (row['rank'] as num?)?.toInt() ?? 0;
     final points = (row['points'] as num?)?.toInt() ?? 0;
     final rankColor = switch (rank) {
-      1 => _goldBright,
-      2 => const Color(0xFFD5DFEC),
-      3 => const Color(0xFFE09768),
-      _ => const Color(0xFF94A3B8),
+      1 => p.isDark ? _goldBright : p.accent,
+      2 => p.isDark ? const Color(0xFFD5DFEC) : const Color(0xFF475569),
+      3 => p.isDark ? const Color(0xFFE09768) : const Color(0xFFB45309),
+      _ => p.muted,
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -1681,12 +1685,10 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             decoration: BoxDecoration(
-              color: _obsidianCard,
+              color: p.card,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: rank <= 3
-                    ? rankColor.withValues(alpha: .36)
-                    : Colors.white.withValues(alpha: .07),
+                color: rank <= 3 ? rankColor.withValues(alpha: .42) : p.border,
               ),
             ),
             child: Row(
@@ -1699,11 +1701,11 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
                     shape: BoxShape.circle,
                     color: rank <= 3
                         ? rankColor.withValues(alpha: .16)
-                        : Colors.white.withValues(alpha: .05),
+                        : p.raised,
                     border: Border.all(
                       color: rank <= 3
                           ? rankColor.withValues(alpha: .55)
-                          : Colors.white12,
+                          : p.border,
                     ),
                   ),
                   child: Text(
@@ -1725,7 +1727,7 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
                       border: Border.all(
                         color: rank <= 3
                             ? rankColor.withValues(alpha: .72)
-                            : Colors.white12,
+                            : p.border,
                         width: 1.4,
                       ),
                     ),
@@ -1741,8 +1743,8 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
                         user.displayName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: p.text,
                           fontWeight: FontWeight.w700,
                           fontSize: 13.5,
                         ),
@@ -1752,10 +1754,7 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textDirection: TextDirection.ltr,
-                        style: const TextStyle(
-                          color: Color(0xFF94A3B8),
-                          fontSize: 11,
-                        ),
+                        style: TextStyle(color: p.muted, fontSize: 11),
                       ),
                     ],
                   ),
@@ -1766,16 +1765,18 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
                   children: [
                     Text(
                       '${formatNumberWithCommas(points)} كوينز',
-                      style: const TextStyle(
-                        color: _goldBright,
+                      style: TextStyle(
+                        color: p.accent,
                         fontWeight: FontWeight.w800,
                         fontSize: 12,
                       ),
                     ),
                     Text(
                       '+${formatNumberWithCommas((points * 0.2).floor())} كارزما',
-                      style: const TextStyle(
-                        color: Color(0xFF7DD3FC),
+                      style: TextStyle(
+                        color: p.isDark
+                            ? const Color(0xFF7DD3FC)
+                            : const Color(0xFF0369A1),
                         fontWeight: FontWeight.w600,
                         fontSize: 10.5,
                       ),
@@ -1794,19 +1795,19 @@ class _RoomSupportersSheetState extends State<_RoomSupportersSheet> {
 Future<void> showRoomLevelsRoadmapSheet(
   BuildContext context,
   VoiceRoom room,
-) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  backgroundColor: const Color(0xFF0D1017),
-  shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-  ),
-  builder: (_) => Theme(
-    data: TomiTheme.dark(),
-    child: _RoomLevelSheet(room: room),
-  ),
-);
+) {
+  final p = TomiPalette.of(context);
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: p.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+    ),
+    builder: (_) => _RoomLevelSheet(room: room),
+  );
+}
 
 class _RoomLevelSheet extends StatefulWidget {
   const _RoomLevelSheet({required this.room});
@@ -1821,6 +1822,7 @@ class _RoomLevelSheetState extends State<_RoomLevelSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
     final r = widget.room;
     final current = (r.level ?? 1).clamp(1, 10);
     final nextLevel = r.levelNext == null ? null : (current + 1).clamp(1, 10);
@@ -1843,7 +1845,7 @@ class _RoomLevelSheetState extends State<_RoomLevelSheet> {
             width: 38,
             height: 4,
             decoration: BoxDecoration(
-              color: Colors.white24,
+              color: p.border,
               borderRadius: BorderRadius.circular(4),
             ),
           ),
@@ -1855,20 +1857,20 @@ class _RoomLevelSheetState extends State<_RoomLevelSheet> {
                   key: const Key('close-room-level-sheet'),
                   tooltip: 'إغلاق',
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.chevron_right_rounded,
-                    color: Color(0xFFD6CEC0),
+                    color: p.muted,
                     size: 26,
                   ),
                 ),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'مستوى الغرفة',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 19,
                       fontWeight: FontWeight.w900,
-                      color: Colors.white,
+                      color: p.text,
                     ),
                   ),
                 ),
@@ -1882,7 +1884,7 @@ class _RoomLevelSheetState extends State<_RoomLevelSheet> {
               gradient: LinearGradient(
                 colors: [
                   Colors.transparent,
-                  const Color(0xFFD9A74A).withValues(alpha: .42),
+                  p.accent.withValues(alpha: .42),
                   Colors.transparent,
                 ],
               ),
@@ -1892,43 +1894,38 @@ class _RoomLevelSheetState extends State<_RoomLevelSheet> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
               children: [
-                // Hero Current Level & Remaining XP Card
                 Container(
                   key: const Key('room-level-hero-card'),
                   padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0xFF1D1A15), Color(0xFF10131C)],
+                      colors: [p.heroStart, p.heroEnd],
                     ),
                     borderRadius: BorderRadius.circular(22),
                     border: Border.all(
-                      color: const Color(0xFFD9A74A).withValues(alpha: .38),
+                      color: p.accent.withValues(alpha: .42),
                       width: 1.15,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFFE5B35C).withValues(alpha: .10),
-                        blurRadius: 22,
+                        color: p.accent.withValues(alpha: .12),
+                        blurRadius: 20,
                         spreadRadius: 1,
                       ),
                     ],
                   ),
                   child: Column(
                     children: [
-                      RoomLevelMedallion(
-                        current,
-                        size: 98,
-                        heroGlow: true,
-                      ),
+                      RoomLevelMedallion(current, size: 98, heroGlow: true),
                       const SizedBox(height: 8),
-                      const Text(
+                      Text(
                         'المستوى الحالي',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFFD8C292),
+                          color: p.accentSoft,
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -1937,10 +1934,10 @@ class _RoomLevelSheetState extends State<_RoomLevelSheet> {
                           Text(
                             'Lv $current',
                             textDirection: TextDirection.ltr,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w900,
-                              color: Color(0xFFF6D379),
+                              color: p.accent,
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -1954,10 +1951,10 @@ class _RoomLevelSheetState extends State<_RoomLevelSheet> {
                           Text(
                             nextLevel == null ? 'MAX' : 'Lv $nextLevel',
                             textDirection: TextDirection.ltr,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF94A3B8),
+                              color: p.muted,
                             ),
                           ),
                         ],
@@ -1971,10 +1968,10 @@ class _RoomLevelSheetState extends State<_RoomLevelSheet> {
                             ? [
                                 Text(
                                   '${formatNumberWithCommas(r.levelXp)} خبرة • الحد الأقصى',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFFF6D379),
+                                    color: p.accent,
                                   ),
                                 ),
                               ]
@@ -1982,18 +1979,18 @@ class _RoomLevelSheetState extends State<_RoomLevelSheet> {
                                 Text(
                                   formatNumberWithCommas(r.levelXp),
                                   textDirection: TextDirection.ltr,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.w900,
-                                    color: Color(0xFFF6D379),
+                                    color: p.accent,
                                   ),
                                 ),
                                 Text(
                                   ' / ${formatNumberWithCommas(r.levelNext!)} خبرة',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
-                                    color: Color(0xFFB5BDCB),
+                                    color: p.muted,
                                   ),
                                 ),
                               ],
@@ -2006,10 +2003,10 @@ class _RoomLevelSheetState extends State<_RoomLevelSheet> {
                           vertical: 7,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF261F14),
+                          color: p.raised,
                           borderRadius: BorderRadius.circular(22),
                           border: Border.all(
-                            color: const Color(0xFFD9A74A).withValues(alpha: .52),
+                            color: p.accent.withValues(alpha: .52),
                           ),
                         ),
                         child: Text(
@@ -2017,10 +2014,10 @@ class _RoomLevelSheetState extends State<_RoomLevelSheet> {
                               ? 'وصلت الغرفة إلى المستوى الأقصى (10) 👑'
                               : 'باقي ${formatNumberWithCommas(remaining)} خبرة للترقية',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFFF3D48B),
+                            color: p.accentSoft,
                           ),
                         ),
                       ),
@@ -2028,13 +2025,12 @@ class _RoomLevelSheetState extends State<_RoomLevelSheet> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                // Two-Tab Switcher: مهام اليوم | شرح المستويات
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF141822),
+                    color: p.raised,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: Colors.white12),
+                    border: Border.all(color: p.border),
                   ),
                   child: Row(
                     children: [
@@ -2059,7 +2055,10 @@ class _RoomLevelSheetState extends State<_RoomLevelSheet> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                if (_tab == 0) ..._buildDailyTab(r) else ..._buildGuideTab(r, current),
+                if (_tab == 0)
+                  ..._buildDailyTab(r)
+                else
+                  ..._buildGuideTab(r, current),
               ],
             ),
           ),
@@ -2073,50 +2072,56 @@ class _RoomLevelSheetState extends State<_RoomLevelSheet> {
     required String label,
     required bool active,
     required VoidCallback onTap,
-  }) => InkWell(
-    key: key,
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(14),
-    child: AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
-      decoration: BoxDecoration(
-        gradient: active
-            ? const LinearGradient(
-                colors: [Color(0xFFE7BC64), Color(0xFFC28E33)],
-              )
-            : null,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: active
-            ? [
-                BoxShadow(
-                  color: const Color(0xFFE5B35C).withValues(alpha: .32),
-                  blurRadius: 10,
-                ),
-              ]
-            : null,
-      ),
-      child: Text(
-        label,
-        textAlign: TextAlign.center,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 13.5,
-          fontWeight: FontWeight.w900,
-          color: active ? const Color(0xFF231804) : const Color(0xFFB5BDCB),
+  }) {
+    final p = TomiPalette.of(context);
+    return InkWell(
+      key: key,
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+        decoration: BoxDecoration(
+          gradient: active
+              ? const LinearGradient(
+                  colors: [Color(0xFFE7BC64), Color(0xFFC28E33)],
+                )
+              : null,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: active
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFFE5B35C).withValues(alpha: .32),
+                    blurRadius: 10,
+                  ),
+                ]
+              : null,
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w900,
+            color: active ? const Color(0xFF231804) : p.muted,
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _goldProgressBar(double value, {double height = 7}) => LayoutBuilder(
     builder: (context, box) {
+      final p = TomiPalette.of(context);
       final clamped = value.clamp(0.0, 1.0);
       return Container(
         height: height,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: .10),
+          color: p.isDark
+              ? Colors.white.withValues(alpha: .10)
+              : p.accent.withValues(alpha: .16),
           borderRadius: BorderRadius.circular(height),
         ),
         alignment: AlignmentDirectional.centerStart,
@@ -2143,6 +2148,7 @@ class _RoomLevelSheetState extends State<_RoomLevelSheet> {
   );
 
   List<Widget> _buildDailyTab(VoiceRoom r) {
+    final p = TomiPalette.of(context);
     final stayRatio = r.todayStayMax > 0
         ? (r.todayStayXp / r.todayStayMax).clamp(0.0, 1.0)
         : 0.0;
@@ -2158,7 +2164,9 @@ class _RoomLevelSheetState extends State<_RoomLevelSheet> {
         myContribution: r.myTodayStayXp,
         current: r.todayStayXp,
         max: r.todayStayMax,
-        progress: stayRatio == 0 && r.todayStayXp == 0 ? 0.0 : math.max(0.03, stayRatio),
+        progress: stayRatio == 0 && r.todayStayXp == 0
+            ? 0.0
+            : math.max(0.03, stayRatio),
       ),
       const SizedBox(height: 12),
       _dailyXpCard(
@@ -2169,29 +2177,23 @@ class _RoomLevelSheetState extends State<_RoomLevelSheet> {
         myContribution: r.myTodayGiftXp,
         current: r.todayGiftXp,
         max: r.todayGiftMax,
-        progress: giftRatio == 0 && r.todayGiftXp == 0 ? 0.0 : math.max(0.03, giftRatio),
+        progress: giftRatio == 0 && r.todayGiftXp == 0
+            ? 0.0
+            : math.max(0.03, giftRatio),
       ),
       const SizedBox(height: 16),
-      const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 6),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               '1. خبرة البقاء تُحتسب مرة كل ساعة لكل عضو.',
-              style: TextStyle(
-                fontSize: 12,
-                color: Color(0xFFB5BDCB),
-                height: 1.7,
-              ),
+              style: TextStyle(fontSize: 12, color: p.muted, height: 1.7),
             ),
             Text(
               '2. الحد الأقصى اليومي للغرفة 125K خبرة.',
-              style: TextStyle(
-                fontSize: 12,
-                color: Color(0xFFB5BDCB),
-                height: 1.7,
-              ),
+              style: TextStyle(fontSize: 12, color: p.muted, height: 1.7),
             ),
           ],
         ),
@@ -2208,263 +2210,256 @@ class _RoomLevelSheetState extends State<_RoomLevelSheet> {
     required int current,
     required int max,
     required double progress,
-  }) => Container(
-    key: key,
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        begin: Alignment.topRight,
-        end: Alignment.bottomLeft,
-        colors: [Color(0xFF1A1E29), Color(0xFF12151E)],
-      ),
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(
-        color: const Color(0xFFD9A74A).withValues(alpha: .32),
-      ),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.start,
-          spacing: 8,
-          runSpacing: 6,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFD9A74A).withValues(alpha: .14),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: const Color(0xFFD9A74A).withValues(alpha: .40),
-                    ),
-                  ),
-                  child: Icon(icon, size: 19, color: const Color(0xFFF6D379)),
-                ),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: .06),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                'مساهماتي: ${formatNumberWithCommas(myContribution)}',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFFB5BDCB),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Text(
-          subtitle,
-          style: const TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFFD9B871),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(child: _goldProgressBar(progress, height: 6.5)),
-            const SizedBox(width: 10),
-            Text(
-              '${formatNumberWithCommas(current)} / ${formatNumberWithCommas(max)}',
-              textDirection: TextDirection.ltr,
-              style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFFF6D379),
-              ),
-            ),
-          ],
-        ),
-      ],
-    ),
-  );
-
-  List<Widget> _buildGuideTab(VoiceRoom r, int current) => [
-    // Official Tomi 10-Badge Gallery Showcase
-    Container(
-      padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+  }) {
+    final p = TomiPalette.of(context);
+    return Container(
+      key: key,
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF171822), Color(0xFF10131C)],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: const Color(0xFFD9A74A).withValues(alpha: .36),
-        ),
+        color: p.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: p.accent.withValues(alpha: .35)),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'قالب شارات مستويات الغرف — tomi',
-            textAlign: TextAlign.center,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.start,
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: p.accent.withValues(alpha: .14),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: p.accent.withValues(alpha: .40)),
+                    ),
+                    child: Icon(icon, size: 19, color: p.accent),
+                  ),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: p.text,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: p.raised,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  'مساهماتي: ${formatNumberWithCommas(myContribution)}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: p.muted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            subtitle,
             style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w900,
-              color: Color(0xFFF6D379),
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: p.accentSoft,
             ),
           ),
           const SizedBox(height: 12),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 12,
-            runSpacing: 14,
+          Row(
             children: [
-              for (var lvl = 1; lvl <= 10; lvl++)
-                SizedBox(
-                  width: 60,
+              Expanded(child: _goldProgressBar(progress, height: 6.5)),
+              const SizedBox(width: 10),
+              Text(
+                '${formatNumberWithCommas(current)} / ${formatNumberWithCommas(max)}',
+                textDirection: TextDirection.ltr,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  color: p.accent,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _buildGuideTab(VoiceRoom r, int current) {
+    final p = TomiPalette.of(context);
+    return [
+      Container(
+        padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [p.heroStart, p.card],
+          ),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: p.accent.withValues(alpha: .36)),
+        ),
+        child: Column(
+          children: [
+            Text(
+              'قالب شارات مستويات الغرف — tomi',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w900,
+                color: p.accent,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 12,
+              runSpacing: 14,
+              children: [
+                for (var lvl = 1; lvl <= 10; lvl++)
+                  SizedBox(
+                    width: 60,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        RoomLevelMedallion(
+                          lvl,
+                          size: 46,
+                          heroGlow: lvl == current,
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          'مستوى $lvl',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: lvl == current
+                                ? FontWeight.w900
+                                : FontWeight.w600,
+                            color: lvl == current ? p.accent : p.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 14),
+      Text(
+        'متطلبات الترقية ومزايا كل مستوى (1 — 10)',
+        style: TextStyle(
+          color: p.text,
+          fontSize: 14.5,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+      const SizedBox(height: 10),
+      for (final spec in roomLevelSpecs)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Container(
+            padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(
+              color: p.card,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: spec.level == current
+                    ? p.accent.withValues(alpha: .85)
+                    : spec.level < current
+                    ? p.accent.withValues(alpha: .32)
+                    : p.border,
+                width: spec.level == current ? 1.4 : 1.0,
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                RoomLevelMedallion(spec.level, size: 42),
+                const SizedBox(width: 12),
+                Expanded(
                   child: Column(
-                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      RoomLevelMedallion(
-                        lvl,
-                        size: 46,
-                        heroGlow: lvl == current,
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            'مستوى ${spec.level} • ${spec.badgeLabel}',
+                            style: TextStyle(
+                              color: spec.level == current ? p.accent : p.text,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: spec.level <= current
+                                  ? const Color(0xFF0D9488).withValues(alpha: .14)
+                                  : p.accent.withValues(alpha: .14),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              spec.charisma == 0
+                                  ? 'البداية'
+                                  : spec.level <= current
+                                  ? '${formatNumberWithCommas(spec.charisma)} خبرة ✓'
+                                  : 'باقي ${formatNumberWithCommas((spec.charisma - r.levelXp).clamp(0, spec.charisma))} خبرة',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: spec.level <= current
+                                    ? (p.isDark
+                                          ? const Color(0xFF5EEAD4)
+                                          : const Color(0xFF0F766E))
+                                    : p.accentSoft,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        'مستوى $lvl',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        spec.perkSummary,
                         style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: lvl == current
-                              ? FontWeight.w900
-                              : FontWeight.w600,
-                          color: lvl == current
-                              ? const Color(0xFFF6D379)
-                              : const Color(0xFFD6CEC0),
+                          color: p.muted,
+                          fontSize: 12,
+                          height: 1.45,
                         ),
                       ),
                     ],
                   ),
                 ),
-            ],
-          ),
-        ],
-      ),
-    ),
-    const SizedBox(height: 14),
-    const Text(
-      'متطلبات الترقية ومزايا كل مستوى (1 — 10)',
-      style: TextStyle(
-        color: Colors.white,
-        fontSize: 14.5,
-        fontWeight: FontWeight.w900,
-      ),
-    ),
-    const SizedBox(height: 10),
-    for (final spec in roomLevelSpecs)
-      Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            color: const Color(0xFF141822),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: spec.level == current
-                  ? const Color(0xFFF6D379).withValues(alpha: .82)
-                  : spec.level < current
-                  ? const Color(0xFFD9A74A).withValues(alpha: .28)
-                  : Colors.white12,
-              width: spec.level == current ? 1.4 : 1.0,
+              ],
             ),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              RoomLevelMedallion(spec.level, size: 42),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          'مستوى ${spec.level} • ${spec.badgeLabel}',
-                          style: TextStyle(
-                            color: spec.level == current
-                                ? const Color(0xFFF6D379)
-                                : Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13,
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: spec.level <= current
-                                ? const Color(0xFF2DD4BF).withValues(alpha: .14)
-                                : const Color(0xFFD9A74A).withValues(alpha: .14),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            spec.charisma == 0
-                                ? 'البداية'
-                                : spec.level <= current
-                                ? '${formatNumberWithCommas(spec.charisma)} خبرة ✓'
-                                : 'باقي ${formatNumberWithCommas((spec.charisma - r.levelXp).clamp(0, spec.charisma))} خبرة',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: spec.level <= current
-                                  ? const Color(0xFF5EEAD4)
-                                  : const Color(0xFFF3D48B),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      spec.perkSummary,
-                      style: const TextStyle(
-                        color: Color(0xFFB5BDCB),
-                        fontSize: 12,
-                        height: 1.45,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
         ),
-      ),
-  ];
+    ];
+  }
 }

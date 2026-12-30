@@ -191,34 +191,40 @@ class _AuthScreenState extends State<AuthScreen> {
     required String label,
     required bool selected,
     required VoidCallback? onTap,
-  }) => Expanded(
-    child: Material(
-      color: selected ? TomiColors.accent : Colors.transparent,
-      borderRadius: BorderRadius.circular(13),
-      child: InkWell(
-        key: key,
+  }) {
+    final p = TomiPalette.of(context);
+    return Expanded(
+      child: Material(
+        color: selected ? p.accent : Colors.transparent,
         borderRadius: BorderRadius.circular(13),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 13.5,
-              color: selected ? TomiColors.background : TomiColors.muted,
+        child: InkWell(
+          key: key,
+          borderRadius: BorderRadius.circular(13),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 13.5,
+                color: selected
+                    ? (p.isDark ? p.background : Colors.white)
+                    : p.muted,
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
     final title = mode == AuthMode.login
         ? 'أهلًا برجعتك'
         : mode == AuthMode.register
@@ -235,17 +241,20 @@ class _AuthScreenState extends State<AuthScreen> {
         ? 'إنشاء حساب'
         : 'استرجاع الحساب';
     return Scaffold(
+      backgroundColor: p.background,
       body: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF132038),
-              TomiColors.background,
-              TomiColors.background,
-            ],
-            stops: [0, .38, 1],
+            colors: p.isDark
+                ? const [
+                    Color(0xFF132038),
+                    TomiColors.background,
+                    TomiColors.background,
+                  ]
+                : [p.heroStart, p.background, p.background],
+            stops: const [0, .38, 1],
           ),
         ),
         child: SafeArea(
@@ -264,17 +273,23 @@ class _AuthScreenState extends State<AuthScreen> {
                   const SizedBox(height: 24),
                   TomiCard(
                     padding: const EdgeInsets.all(20),
-                    gradient: TomiGradients.subtleSurface,
+                    gradient: LinearGradient(
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                      colors: [p.surface, p.card],
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Container(
                           padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
-                            color: TomiColors.background.withValues(alpha: .7),
+                            color: p.isDark
+                                ? p.background.withValues(alpha: .7)
+                                : p.raised,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
-                              color: TomiColors.border.withValues(alpha: .65),
+                              color: p.border.withValues(alpha: .75),
                             ),
                           ),
                           child: Row(
@@ -306,17 +321,17 @@ class _AuthScreenState extends State<AuthScreen> {
                         const SizedBox(height: 20),
                         Text(
                           title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 23,
                             fontWeight: FontWeight.w800,
-                            color: TomiColors.text,
+                            color: p.text,
                           ),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           subtitle,
-                          style: const TextStyle(
-                            color: TomiColors.muted,
+                          style: TextStyle(
+                            color: p.muted,
                             height: 1.55,
                             fontSize: 13.5,
                           ),

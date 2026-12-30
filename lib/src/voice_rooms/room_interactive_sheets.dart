@@ -9,24 +9,24 @@ Future<void> _showRoomDailyTasksSheet(
   VoiceRoomsController c, {
   required VoidCallback onOpenGifts,
   required VoidCallback onFocusChat,
-}) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: true,
-  backgroundColor: const Color(0xFF131620),
-  shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-  ),
-  builder: (_) => Theme(
-    data: TomiTheme.dark(),
-    child: _RoomDailyTasksSheet(
+}) {
+  final p = TomiPalette.of(context);
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    backgroundColor: p.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (_) => _RoomDailyTasksSheet(
       c: c,
       onOpenGifts: onOpenGifts,
       onFocusChat: onFocusChat,
     ),
-  ),
-);
+  );
+}
 
 class _RoomDailyTasksSheet extends StatefulWidget {
   const _RoomDailyTasksSheet({
@@ -128,6 +128,7 @@ class _RoomDailyTasksSheetState extends State<_RoomDailyTasksSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final p = TomiPalette.of(context);
     final d = data ?? _fallbackTasks();
     final chests = (d['chests'] as List? ?? const [])
         .whereType<Map<String, dynamic>>()
@@ -149,43 +150,33 @@ class _RoomDailyTasksSheetState extends State<_RoomDailyTasksSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
+            Text(
               'المهام اليومية',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 21,
                 fontWeight: FontWeight.w900,
-                color: Colors.white,
+                color: p.text,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'البقاء في الغرفة الصوتية لمدة معينة، لفتح الصندوق واستلام بطاقات هدايا عشوائية، ويمكن لعضوية VIP أيضًا استلام صندوق مخصص.',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11.5,
-                color: Color(0xFFA7B1C2),
-                height: 1.5,
-              ),
+              style: TextStyle(fontSize: 11.5, color: p.muted, height: 1.5),
             ),
             if (loading)
-              const Padding(
-                padding: EdgeInsets.only(top: 10),
-                child: LinearProgressIndicator(
-                  minHeight: 2,
-                  color: Color(0xFFF3C969),
-                ),
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: LinearProgressIndicator(minHeight: 2, color: p.accent),
               ),
             const SizedBox(height: 16),
-            // Chest Board: Right 3x2 standard blue-gold chests + Left 1x2 VIP rose-gold box
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFF1A1E2A).withValues(alpha: .85),
+                color: p.raised,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: const Color(0xFFD9A74A).withValues(alpha: .28),
-                ),
+                border: Border.all(color: p.accent.withValues(alpha: .32)),
               ),
               child: compact
                   ? Column(
@@ -198,37 +189,28 @@ class _RoomDailyTasksSheetState extends State<_RoomDailyTasksSheet> {
                   : Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          flex: 3,
-                          child: _standardChestsGrid(chests),
-                        ),
+                        Expanded(flex: 3, child: _standardChestsGrid(chests)),
                         const SizedBox(width: 8),
-                        Expanded(
-                          flex: 1,
-                          child: _vipChestsBox(vipChests, isVip),
-                        ),
+                        Expanded(flex: 1, child: _vipChestsBox(vipChests, isVip)),
                       ],
                     ),
             ),
             const SizedBox(height: 16),
             Row(
               children: [
-                const Expanded(flex: 1, child: Divider(color: Colors.white24)),
-                const Flexible(
+                Expanded(flex: 1, child: Divider(color: p.divider)),
+                Flexible(
                   flex: 6,
                   child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: Text(
                       'إكمال مهمة واحدة يقلص من مدة فتح الصندوق بمقدار دقيقة واحدة~',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        color: Color(0xFFD6CEC0),
-                      ),
+                      style: TextStyle(fontSize: 10.5, color: p.muted),
                     ),
                   ),
                 ),
-                const Expanded(flex: 1, child: Divider(color: Colors.white24)),
+                Expanded(flex: 1, child: Divider(color: p.divider)),
               ],
             ),
             const SizedBox(height: 12),
@@ -243,46 +225,46 @@ class _RoomDailyTasksSheetState extends State<_RoomDailyTasksSheet> {
     alignment: WrapAlignment.spaceEvenly,
     runSpacing: 10,
     spacing: 6,
-    children: [
-      for (final ch in chests) _chestTile(ch, vip: false),
-    ],
+    children: [for (final ch in chests) _chestTile(ch, vip: false)],
   );
 
   Widget _vipChestsBox(
     List<Map<String, dynamic>> vipChests,
     bool isVip, {
     bool horizontal = false,
-  }) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFF33261E), Color(0xFF1F1A18)],
+  }) {
+    final p = TomiPalette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: p.isDark
+              ? const [Color(0xFF33261E), Color(0xFF1F1A18)]
+              : [p.heroStart, p.heroEnd],
+        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: p.accent.withValues(alpha: .52)),
       ),
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(
-        color: const Color(0xFFD9A74A).withValues(alpha: .48),
-      ),
-    ),
-    child: horizontal
-        ? Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              for (final ch in vipChests) _chestTile(ch, vip: true),
-            ],
-          )
-        : Column(
-            children: [
-              for (var i = 0; i < vipChests.length; i++) ...[
-                if (i > 0) const SizedBox(height: 10),
-                _chestTile(vipChests[i], vip: true),
+      child: horizontal
+          ? Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [for (final ch in vipChests) _chestTile(ch, vip: true)],
+            )
+          : Column(
+              children: [
+                for (var i = 0; i < vipChests.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 10),
+                  _chestTile(vipChests[i], vip: true),
+                ],
               ],
-            ],
-          ),
-  );
+            ),
+    );
+  }
 
   Widget _chestTile(Map<String, dynamic> ch, {required bool vip}) {
+    final p = TomiPalette.of(context);
     final idx = (ch['index'] as num?)?.toInt() ?? 0;
     final status = ch['status'] as String? ?? 'queued';
     final reward = (ch['rewardCoins'] as num?)?.toInt() ?? 0;
@@ -331,20 +313,22 @@ class _RoomDailyTasksSheetState extends State<_RoomDailyTasksSheet> {
           else if (claimed)
             Text(
               'تم +$reward',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10,
-                color: Color(0xFF5EEAD4),
+                color: p.isDark
+                    ? const Color(0xFF5EEAD4)
+                    : const Color(0xFF0F766E),
                 fontWeight: FontWeight.w700,
               ),
             )
           else if (locked)
-            const Text(
+            Text(
               'حصري لـ VIP',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 9.5,
-                color: Color(0xFFF3D48B),
+                color: p.accentSoft,
                 fontWeight: FontWeight.w700,
               ),
             )
@@ -352,23 +336,23 @@ class _RoomDailyTasksSheetState extends State<_RoomDailyTasksSheet> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: .45),
+                color: p.surface,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.white12),
+                border: Border.all(color: p.border),
               ),
               child: Text(
                 _mmss(rem),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 10,
-                  color: Color(0xFFF3D48B),
+                  color: p.accentSoft,
                   fontWeight: FontWeight.w800,
                 ),
               ),
             )
           else
-            const Text(
+            Text(
               'يتجهز',
-              style: TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
+              style: TextStyle(fontSize: 10, color: p.muted),
             ),
         ],
       ),
@@ -376,13 +360,14 @@ class _RoomDailyTasksSheetState extends State<_RoomDailyTasksSheet> {
   }
 
   Widget _taskRow(Map<String, dynamic> task) {
+    final p = TomiPalette.of(context);
     final id = task['id'] as String? ?? '';
     final title = task['title'] as String? ?? '';
     final done = task['done'] == true;
     final (icon, iconColor) = switch (id) {
       'follow' => (Icons.home_rounded, const Color(0xFF60A5FA)),
       'gift' => (Icons.card_giftcard_rounded, const Color(0xFFF59E0B)),
-      _ => (Icons.chat_bubble_rounded, const Color(0xFFFACC15)),
+      _ => (Icons.chat_bubble_rounded, const Color(0xFFEAB308)),
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -401,10 +386,10 @@ class _RoomDailyTasksSheetState extends State<_RoomDailyTasksSheet> {
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w700,
-                color: Colors.white,
+                color: p.text,
               ),
             ),
           ),
@@ -432,14 +417,10 @@ class _RoomDailyTasksSheetState extends State<_RoomDailyTasksSheet> {
               width: 72,
               padding: const EdgeInsets.symmetric(vertical: 6),
               decoration: BoxDecoration(
-                color: done
-                    ? Colors.white.withValues(alpha: .08)
-                    : Colors.transparent,
+                color: done ? p.raised : Colors.transparent,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: done
-                      ? Colors.white24
-                      : const Color(0xFFF3C969).withValues(alpha: .78),
+                  color: done ? p.border : p.accent.withValues(alpha: .82),
                   width: 1.2,
                 ),
               ),
@@ -449,9 +430,7 @@ class _RoomDailyTasksSheetState extends State<_RoomDailyTasksSheet> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
-                  color: done
-                      ? const Color(0xFF94A3B8)
-                      : const Color(0xFFF6D379),
+                  color: done ? p.muted : p.accentSoft,
                 ),
               ),
             ),
@@ -597,20 +576,21 @@ const _seatEmojiItems = <({String id, String emoji, String label})>[
 Future<void> _showRoomEmojiSheet(
   BuildContext context,
   VoiceRoomsController c,
-) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: true,
-  backgroundColor: const Color(0xFF131620),
-  shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-  ),
-  builder: (sheet) => Theme(
-    data: TomiTheme.dark(),
-    child: SafeArea(
+) {
+  final p = TomiPalette.of(context);
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    backgroundColor: p.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (sheet) => SafeArea(
       child: LayoutBuilder(
         builder: (context, box) {
+          final pal = TomiPalette.of(context);
           final enlarged = MediaQuery.textScalerOf(context).scale(14) > 20;
           final cols = box.maxWidth < 330 || enlarged ? 3 : 6;
           return SingleChildScrollView(
@@ -650,9 +630,9 @@ Future<void> _showRoomEmojiSheet(
                           item.label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10,
-                            color: Color(0xFFD6CEC0),
+                            color: pal.muted,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -666,8 +646,8 @@ Future<void> _showRoomEmojiSheet(
         },
       ),
     ),
-  ),
-);
+  );
+}
 
 // ============================================================================
 // 3. Entertainment & Room Tools Sheet (أدوات الترفيه وأدوات الغرفة) — Image 1
@@ -686,125 +666,128 @@ Future<void> _showRoomGridToolsSheet(
 }) {
   final room = c.active;
   if (room == null) return Future.value();
+  final p = TomiPalette.of(context);
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    backgroundColor: const Color(0xFF141822),
+    backgroundColor: p.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (sheet) => Theme(
-      data: TomiTheme.dark(),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 2, 16, 22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Section 1: Entertainment Tools (أدوات الترفيه ✨)
-              const Row(
-                children: [
-                  Text(
-                    'أدوات الترفيه',
-                    style: TextStyle(
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white,
+    builder: (sheet) => Builder(
+      builder: (ctx) {
+        final pal = TomiPalette.of(ctx);
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'أدوات الترفيه',
+                      style: TextStyle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w900,
+                        color: pal.text,
+                      ),
                     ),
-                  ),
-                  SizedBox(width: 6),
-                  Text('✨', style: TextStyle(fontSize: 16)),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 12,
-                alignment: WrapAlignment.spaceAround,
-                children: [
-                  _entertainmentTile(
-                    key: const Key('tool-red-packet'),
-                    label: 'مغلف أحمر',
-                    emoji: '🧧',
-                    colors: const [Color(0xFF991B1B), Color(0xFF450A0A)],
-                    border: const Color(0xFFF3D48B),
-                    onTap: () {
-                      Navigator.pop(sheet);
-                      _showRedPacketSheet(context, c);
-                    },
-                  ),
-                  _entertainmentTile(
-                    key: const Key('tool-drawing'),
-                    label: 'الرسم',
-                    emoji: '🎨',
-                    colors: const [Color(0xFF7C3AED), Color(0xFF312E81)],
-                    border: const Color(0xFFC4B5FD),
-                    onTap: () {
-                      Navigator.pop(sheet);
-                      _showDrawingBoardSheet(context, c);
-                    },
-                  ),
-                  _entertainmentTile(
-                    key: const Key('tool-big-winner'),
-                    label: 'الفائز الكبير',
-                    emoji: '🏆',
-                    colors: const [Color(0xFFB45309), Color(0xFF451A03)],
-                    border: const Color(0xFFFDE68A),
-                    onTap: () {
-                      Navigator.pop(sheet);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => RoulettePage(
-                            accounts: c.accounts,
-                            roomId: room.id,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  _entertainmentTile(
-                    key: const Key('tool-roulette'),
-                    label: 'عجلة الروليت',
-                    emoji: '🎡',
-                    colors: const [Color(0xFF9A3412), Color(0xFF431407)],
-                    border: const Color(0xFFFDBA74),
-                    onTap: () {
-                      Navigator.pop(sheet);
-                      showLiveRoulette(context, c.accounts, room.id);
-                    },
-                  ),
-                  _entertainmentTile(
-                    key: const Key('tool-lucky-number'),
-                    label: 'رقم الحظ',
-                    emoji: '🍀',
-                    colors: const [Color(0xFF15803D), Color(0xFF052E16)],
-                    border: const Color(0xFF86EFAC),
-                    onTap: () {
-                      Navigator.pop(sheet);
-                      unawaited(
-                        c.sendInteraction('lucky_number', fallbackBadge: '🍀 777'),
-                      );
-                    },
-                  ),
-                ],
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 14),
-                child: Divider(color: Colors.white12),
-              ),
-              // Section 2: Room Tools (أدوات الغرفة)
-              const Text(
-                'أدوات الغرفة',
-                style: TextStyle(
-                  fontSize: 16.5,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white,
+                    const SizedBox(width: 6),
+                    const Text('✨', style: TextStyle(fontSize: 16)),
+                  ],
                 ),
-              ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 12,
+                  alignment: WrapAlignment.spaceAround,
+                  children: [
+                    _entertainmentTile(
+                      key: const Key('tool-red-packet'),
+                      label: 'مغلف أحمر',
+                      emoji: '🧧',
+                      colors: const [Color(0xFF991B1B), Color(0xFF450A0A)],
+                      border: const Color(0xFFF3D48B),
+                      onTap: () {
+                        Navigator.pop(sheet);
+                        _showRedPacketSheet(context, c);
+                      },
+                    ),
+                    _entertainmentTile(
+                      key: const Key('tool-drawing'),
+                      label: 'الرسم',
+                      emoji: '🎨',
+                      colors: const [Color(0xFF7C3AED), Color(0xFF312E81)],
+                      border: const Color(0xFFC4B5FD),
+                      onTap: () {
+                        Navigator.pop(sheet);
+                        _showDrawingBoardSheet(context, c);
+                      },
+                    ),
+                    _entertainmentTile(
+                      key: const Key('tool-big-winner'),
+                      label: 'الفائز الكبير',
+                      emoji: '🏆',
+                      colors: const [Color(0xFFB45309), Color(0xFF451A03)],
+                      border: const Color(0xFFFDE68A),
+                      onTap: () {
+                        Navigator.pop(sheet);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) => RoulettePage(
+                              accounts: c.accounts,
+                              roomId: room.id,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    _entertainmentTile(
+                      key: const Key('tool-roulette'),
+                      label: 'عجلة الروليت',
+                      emoji: '🎡',
+                      colors: const [Color(0xFF9A3412), Color(0xFF431407)],
+                      border: const Color(0xFFFDBA74),
+                      onTap: () {
+                        Navigator.pop(sheet);
+                        showLiveRoulette(context, c.accounts, room.id);
+                      },
+                    ),
+                    _entertainmentTile(
+                      key: const Key('tool-lucky-number'),
+                      label: 'رقم الحظ',
+                      emoji: '🍀',
+                      colors: const [Color(0xFF15803D), Color(0xFF052E16)],
+                      border: const Color(0xFF86EFAC),
+                      onTap: () {
+                        Navigator.pop(sheet);
+                        unawaited(
+                          c.sendInteraction(
+                            'lucky_number',
+                            fallbackBadge: '🍀 777',
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Divider(color: pal.divider),
+                ),
+                Text(
+                  'أدوات الغرفة',
+                  style: TextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w900,
+                    color: pal.text,
+                  ),
+                ),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 10,
@@ -958,7 +941,8 @@ Future<void> _showRoomGridToolsSheet(
             ],
           ),
         ),
-      ),
+      );
+      },
     ),
   );
 }
@@ -970,52 +954,60 @@ Widget _entertainmentTile({
   required List<Color> colors,
   required Color border,
   required VoidCallback onTap,
-}) => SizedBox(
-  width: 66,
-  child: InkWell(
-    key: key,
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(14),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: colors,
-            ),
-            border: Border.all(color: border.withValues(alpha: .7), width: 1.2),
-            boxShadow: [
-              BoxShadow(
-                color: border.withValues(alpha: .22),
-                blurRadius: 10,
+}) => Builder(
+  builder: (context) {
+    final p = TomiPalette.of(context);
+    return SizedBox(
+      width: 66,
+      child: InkWell(
+        key: key,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: colors,
+                ),
+                border: Border.all(
+                  color: border.withValues(alpha: .7),
+                  width: 1.2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: border.withValues(alpha: .22),
+                    blurRadius: 10,
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: Center(
-            child: Text(emoji, style: const TextStyle(fontSize: 27)),
-          ),
+              child: Center(
+                child: Text(emoji, style: const TextStyle(fontSize: 27)),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: p.text,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 6),
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 10.5,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFFF1F5F9),
-          ),
-        ),
-      ],
-    ),
-  ),
+      ),
+    );
+  },
 );
 
 Widget _roomGridTile({
@@ -1025,51 +1017,54 @@ Widget _roomGridTile({
   required VoidCallback onTap,
   bool highlight = false,
   Color? color,
-}) => SizedBox(
-  width: 66,
-  child: InkWell(
-    key: key,
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(14),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: highlight
-                ? const Color(0xFF2B2214)
-                : const Color(0xFF1D2230),
-            border: Border.all(
-              color: highlight
-                  ? const Color(0xFFF3C969).withValues(alpha: .75)
-                  : Colors.white12,
-              width: highlight ? 1.3 : 1,
+}) => Builder(
+  builder: (context) {
+    final p = TomiPalette.of(context);
+    return SizedBox(
+      width: 66,
+      child: InkWell(
+        key: key,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: highlight
+                    ? p.accent.withValues(alpha: .16)
+                    : p.raised,
+                border: Border.all(
+                  color: highlight ? p.accent.withValues(alpha: .75) : p.border,
+                  width: highlight ? 1.3 : 1,
+                ),
+              ),
+              child: Icon(
+                icon,
+                size: 22,
+                color: color ?? (highlight ? p.accent : p.text),
+              ),
             ),
-          ),
-          child: Icon(
-            icon,
-            size: 22,
-            color: color ?? (highlight ? const Color(0xFFF6D379) : Colors.white),
-          ),
+            const SizedBox(height: 5),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: color ?? p.muted,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 5),
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
-            color: color ?? const Color(0xFFD6CEC0),
-          ),
-        ),
-      ],
-    ),
-  ),
+      ),
+    );
+  },
 );
 
 // ============================================================================
@@ -1134,7 +1129,7 @@ Future<void> _showRedPacketSheet(
                   ),
                   IconButton(
                     onPressed: slots > 2 ? () => setState(() => slots--) : null,
-                    icon: const Icon(Icons.remove_circle_outline),
+                    icon: const Icon(Icons.remove_circle_outline, color: Colors.white),
                   ),
                   Text(
                     '$slots',
@@ -1146,7 +1141,7 @@ Future<void> _showRedPacketSheet(
                   ),
                   IconButton(
                     onPressed: slots < 10 ? () => setState(() => slots++) : null,
-                    icon: const Icon(Icons.add_circle_outline),
+                    icon: const Icon(Icons.add_circle_outline, color: Colors.white),
                   ),
                 ],
               ),
@@ -1181,119 +1176,123 @@ Future<void> _showDrawingBoardSheet(
   BuildContext context,
   VoiceRoomsController c,
 ) {
+  final p = TomiPalette.of(context);
   final strokes = <({Color color, List<Offset> points})>[];
-  Color activeColor = const Color(0xFFF6D379);
+  Color activeColor = const Color(0xFFD9A74A);
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    backgroundColor: const Color(0xFF131620),
+    backgroundColor: p.surface,
     builder: (sheet) => StatefulBuilder(
-      builder: (ctx, setState) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 2, 16, 18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                '🎨 لوحة الرسم السريع',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Container(
-                height: 220,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0A0D14),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: const Color(0xFFD9A74A).withValues(alpha: .45),
+      builder: (ctx, setState) {
+        final pal = TomiPalette.of(ctx);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '🎨 لوحة الرسم السريع',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: pal.text,
                   ),
                 ),
-                child: GestureDetector(
-                  onPanStart: (d) => setState(
-                    () => strokes.add(
-                      (color: activeColor, points: [d.localPosition]),
-                    ),
-                  ),
-                  onPanUpdate: (d) => setState(() {
-                    if (strokes.isNotEmpty) {
-                      strokes.last.points.add(d.localPosition);
-                    }
-                  }),
-                  child: ClipRRect(
+                const SizedBox(height: 10),
+                Container(
+                  height: 220,
+                  decoration: BoxDecoration(
+                    color: pal.background,
                     borderRadius: BorderRadius.circular(16),
-                    child: CustomPaint(
-                      painter: _QuickSketchPainter(strokes),
-                      size: Size.infinite,
+                    border: Border.all(
+                      color: pal.accent.withValues(alpha: .48),
+                    ),
+                  ),
+                  child: GestureDetector(
+                    onPanStart: (d) => setState(
+                      () => strokes.add(
+                        (color: activeColor, points: [d.localPosition]),
+                      ),
+                    ),
+                    onPanUpdate: (d) => setState(() {
+                      if (strokes.isNotEmpty) {
+                        strokes.last.points.add(d.localPosition);
+                      }
+                    }),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: CustomPaint(
+                        painter: _QuickSketchPainter(strokes),
+                        size: Size.infinite,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      for (final col in const [
-                        Color(0xFFF6D379),
-                        Color(0xFF5EEAD4),
-                        Color(0xFFFB7185),
-                        Colors.white,
-                      ])
-                        InkWell(
-                          onTap: () => setState(() => activeColor = col),
-                          customBorder: const CircleBorder(),
-                          child: Container(
-                            margin: const EdgeInsets.only(left: 8),
-                            width: 26,
-                            height: 26,
-                            decoration: BoxDecoration(
-                              color: col,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: activeColor == col
-                                    ? Colors.white
-                                    : Colors.transparent,
-                                width: 2.5,
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        for (final col in [
+                          const Color(0xFFD9A74A),
+                          const Color(0xFF0D9488),
+                          const Color(0xFFFB7185),
+                          pal.text,
+                        ])
+                          InkWell(
+                            onTap: () => setState(() => activeColor = col),
+                            customBorder: const CircleBorder(),
+                            child: Container(
+                              margin: const EdgeInsets.only(left: 8),
+                              width: 26,
+                              height: 26,
+                              decoration: BoxDecoration(
+                                color: col,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: activeColor == col
+                                      ? pal.accent
+                                      : Colors.transparent,
+                                  width: 2.5,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
-                  ),
-                  TextButton.icon(
-                    onPressed: () => setState(() => strokes.clear()),
-                    icon: const Icon(Icons.delete_outline, size: 18),
-                    label: const Text('مسح'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFF3C969),
-                  foregroundColor: const Color(0xFF2B1C04),
+                      ],
+                    ),
+                    TextButton.icon(
+                      onPressed: () => setState(() => strokes.clear()),
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      label: const Text('مسح'),
+                    ),
+                  ],
                 ),
-                onPressed: () {
-                  Navigator.pop(sheet);
-                  unawaited(
-                    c.sendMessage('شارك رسمة إبداعية داخل الغرفة 🎨'),
-                  );
-                },
-                child: const Text('مشاركة في الروم'),
-              ),
-            ],
+                const SizedBox(height: 6),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFF3C969),
+                    foregroundColor: const Color(0xFF2B1C04),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(sheet);
+                    unawaited(
+                      c.sendMessage('شارك رسمة إبداعية داخل الغرفة 🎨'),
+                    );
+                  },
+                  child: const Text('مشاركة في شات الغرفة'),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     ),
   );
 }
