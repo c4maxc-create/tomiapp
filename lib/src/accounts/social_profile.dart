@@ -2,6 +2,7 @@ import '../preferences/network_media_image.dart';
 import '../experience/share_code_page.dart';
 import '../experience/community_pages.dart';
 import '../experience/experience_pages.dart';
+import '../experience/security_page.dart';
 import '../preferences/preferences_page.dart';
 import '../identity/progress_cards.dart';
 import '../wallet/wallet_page.dart' as wallet;
@@ -112,13 +113,15 @@ class _SocialProfileViewState extends State<SocialProfileView> {
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      backgroundColor: TomiColors.surface,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF101219),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        side: BorderSide(color: Color(0x44E5BA63)),
       ),
       builder: (c) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -129,17 +132,17 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                   'قائمة حسابي',
                   style: TextStyle(
                     fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w900,
                     color: TomiColors.text,
                   ),
                 ),
               ),
               _ProfileMenuTile(
                 key: const Key('profile-menu-settings'),
-                icon: Icons.settings_outlined,
+                icon: Icons.admin_panel_settings_outlined,
                 color: TomiColors.accent,
-                title: 'الإعدادات',
-                subtitle: 'الأمان، الخصوصية، الإشعارات وتفضيلات الحساب',
+                title: 'الإعدادات والخصوصية',
+                subtitle: 'كلمة المرور، اليوزر، الحماية، توفير الإنترنت والخصوصية',
                 onTap: () {
                   Navigator.pop(c);
                   Navigator.push(
@@ -184,6 +187,17 @@ class _SocialProfileViewState extends State<SocialProfileView> {
                           IdentityStudioPage(accounts: widget.accounts),
                     ),
                   );
+                },
+              ),
+              const SizedBox(height: 8),
+              _ProfileMenuTile(
+                icon: Icons.account_balance_wallet_outlined,
+                color: TomiColors.accentSoft,
+                title: 'المحفظة والكوينز',
+                subtitle: 'رصيدك الحالي وسجل الهدايا والشحن',
+                onTap: () {
+                  Navigator.pop(c);
+                  wallet.WalletPage.open(context);
                 },
               ),
             ],
@@ -1321,70 +1335,99 @@ class AccountSettingsPage extends StatelessWidget {
   void page(BuildContext c, Widget child) =>
       Navigator.push(c, MaterialPageRoute<void>(builder: (_) => child));
 
-  Widget _section(String title, List<Widget> items) => Padding(
-    padding: const EdgeInsets.only(bottom: 14),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
-          child: Text(
-            title,
-            style: const TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w800,
-              color: TomiColors.muted,
-            ),
-          ),
-        ),
-        TomiCard(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(
-            children: [
-              for (var i = 0; i < items.length; i++) ...[
-                items[i],
-                if (i < items.length - 1)
-                  const Divider(
-                    height: 1,
-                    indent: 58,
-                    endIndent: 14,
-                    color: TomiColors.border,
+  Widget _section(String title, IconData headerIcon, List<Widget> items) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
+              child: Row(
+                children: [
+                  Icon(headerIcon, size: 15, color: TomiColors.accent),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: TomiColors.accentSoft,
+                      ),
+                    ),
                   ),
-              ],
-            ],
-          ),
+                ],
+              ),
+            ),
+            Material(
+              color: const Color(0xFF11131A),
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(
+                  color: TomiColors.accent.withValues(alpha: .18),
+                ),
+              ),
+              child: Column(
+                children: [
+                  for (var i = 0; i < items.length; i++) ...[
+                    items[i],
+                    if (i < items.length - 1)
+                      Divider(
+                        height: 1,
+                        indent: 62,
+                        endIndent: 14,
+                        color: Colors.white.withValues(alpha: .07),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
-      ],
-    ),
-  );
+      );
 
   Widget _row({
     Key? key,
     required IconData icon,
     required Color color,
     required String title,
+    String? subtitle,
     required VoidCallback onTap,
   }) => ListTile(
     key: key,
-    dense: true,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
     leading: Container(
-      width: 36,
-      height: 36,
+      width: 38,
+      height: 38,
       decoration: BoxDecoration(
-        color: color.withAlpha(30),
-        borderRadius: BorderRadius.circular(11),
+        color: color.withValues(alpha: .14),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: .32)),
       ),
-      child: Icon(icon, color: color, size: 19),
+      child: Icon(icon, color: color, size: 20),
     ),
     title: Text(
       title,
       style: const TextStyle(
         fontSize: 14.5,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         color: TomiColors.text,
       ),
     ),
+    subtitle: subtitle == null
+        ? null
+        : Text(
+            subtitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12,
+              color: TomiColors.muted,
+              height: 1.35,
+            ),
+          ),
     trailing: const Icon(
       Icons.chevron_left_rounded,
       color: TomiColors.muted,
@@ -1394,171 +1437,323 @@ class AccountSettingsPage extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: TomiColors.background,
-    appBar: AppBar(
+  Widget build(BuildContext context) {
+    final me = accounts.user;
+    return Scaffold(
       backgroundColor: TomiColors.background,
-      title: const Text('الإعدادات'),
-    ),
-    body: ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-      children: [
-        _section('الحساب والأمان', [
-          _row(
-            icon: Icons.badge_outlined,
-            color: TomiColors.accent,
-            title: 'تغيير الاسم واليوزر والبايو',
-            onTap: () => page(context, EditAccountPage(accounts: accounts)),
-          ),
-          _row(
-            key: const Key('edit-avatar'),
-            icon: Icons.account_circle_outlined,
-            color: TomiColors.pink,
-            title: 'تغيير الصورة الشخصية',
-            onTap: () => page(context, AvatarEditorPage(accounts: accounts)),
-          ),
-          _row(
-            icon: Icons.lock_outline,
-            color: TomiColors.gold,
-            title: 'تغيير كلمة المرور',
-            onTap: () => page(context, ChangePasswordPage(accounts: accounts)),
-          ),
-          _row(
-            key: const Key('session-security'),
-            icon: Icons.devices_rounded,
-            color: TomiColors.accentSoft,
-            title: 'الأجهزة وأمان الحساب',
-            onTap: () => page(context, SessionSecurityPage(accounts: accounts)),
-          ),
-        ]),
-        _section('الهوية والمحتوى', [
-          _row(
-            icon: Icons.auto_awesome_outlined,
-            color: TomiColors.pink,
-            title: 'الهوية والمظهر',
-            onTap: () => page(context, IdentityStudioPage(accounts: accounts)),
-          ),
-          _row(
-            key: const Key('open-community-ranking'),
-            icon: Icons.leaderboard_outlined,
-            color: TomiColors.gold,
-            title: 'نجوم تومي',
-            onTap: () =>
-                page(context, ContributionRankingPage(accounts: accounts)),
-          ),
-          _row(
-            key: const Key('saved-posts-settings'),
-            icon: Icons.bookmarks_outlined,
-            color: TomiColors.accent,
-            title: 'المنشورات المحفوظة',
-            onTap: () => page(
-              context,
-              SocialFeedScreen(
-                accounts: accounts,
-                initialScope: 'saved',
-                title: 'المحفوظات',
-              ),
-            ),
-          ),
-          _row(
-            key: const Key('saved-collections'),
-            icon: Icons.folder_outlined,
-            color: TomiColors.violet,
-            title: 'مجموعات المحفوظات',
-            onTap: () =>
-                page(context, SavedCollectionsPage(accounts: accounts)),
-          ),
-        ]),
-        _section('التواصل والتطبيق', [
-          _row(
-            key: const Key('notification-settings'),
-            icon: Icons.notifications_outlined,
-            color: TomiColors.accent,
-            title: 'الإشعارات',
-            onTap: () => page(
-              context,
-              NotificationSettingsPage(controller: accounts.push),
-            ),
-          ),
-          _row(
-            key: const Key('call-history'),
-            icon: Icons.history_rounded,
-            color: TomiColors.accentSoft,
-            title: 'سجل المكالمات',
-            onTap: () => page(context, CallHistoryPage(calls: accounts.calls)),
-          ),
-          _row(
-            key: const Key('contact-media-settings'),
-            icon: Icons.tune_rounded,
-            color: TomiColors.gold,
-            title: 'التواصل وتوفير البيانات',
-            onTap: () => page(context, PreferencesPage(accounts: accounts)),
-          ),
-          _row(
-            key: const Key('community-tools'),
-            icon: Icons.dashboard_customize_outlined,
-            color: TomiColors.violet,
-            title: 'أدوات TOMI والدعم',
-            onTap: () => page(context, CommunityToolsPage(accounts: accounts)),
-          ),
-        ]),
-        _section('الخصوصية والإشراف', [
-          ModerationSettingsEntry(accounts: accounts),
-          _row(
-            key: const Key('privacy-center'),
-            icon: Icons.privacy_tip_outlined,
-            color: TomiColors.muted,
-            title: 'الخصوصية وحذف الحساب',
-            onTap: () => page(context, PrivacyCenterPage(accounts: accounts)),
-          ),
-        ]),
-        Container(
-          decoration: BoxDecoration(
-            color: TomiColors.pink.withAlpha(22),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: TomiColors.pink.withAlpha(90)),
-          ),
-          child: ListTile(
-            key: const Key('logout-account'),
-            leading: const Icon(Icons.logout_rounded, color: TomiColors.pink),
-            title: const Text(
-              'تسجيل الخروج',
-              style: TextStyle(
-                color: TomiColors.pink,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            onTap: () async {
-              final ok = await showDialog<bool>(
-                context: context,
-                builder: (c) => AlertDialog(
-                  title: const Text('تسجيل الخروج؟'),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(c, false),
-                      child: const Text('إلغاء'),
+      appBar: AppBar(
+        backgroundColor: TomiColors.background,
+        title: const Text(
+          'الإعدادات والخصوصية',
+          style: TextStyle(fontWeight: FontWeight.w900),
+        ),
+      ),
+      body: TomiAmbientBackdrop(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
+          children: [
+            if (me != null)
+              Container(
+                margin: const EdgeInsets.only(bottom: 18),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                    colors: [Color(0xFF231D12), Color(0xFF13151D)],
+                  ),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(
+                    color: TomiColors.accent.withValues(alpha: .42),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    AccountAvatar(me, size: 52),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            me.displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '@${me.username}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textDirection: TextDirection.ltr,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: TomiColors.accentSoft,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    FilledButton(
-                      onPressed: () => Navigator.pop(c, true),
-                      child: const Text('خروج'),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: TomiColors.accent.withValues(alpha: .16),
+                            borderRadius: BorderRadius.circular(
+                              TomiRadius.pill,
+                            ),
+                            border: Border.all(
+                              color: TomiColors.accent.withValues(alpha: .48),
+                            ),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.verified_user_rounded,
+                                size: 14,
+                                color: TomiColors.accentSoft,
+                              ),
+                              SizedBox(width: 4),
+                              Text(
+                                'حساب محمي',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: TomiColors.accentSoft,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
-              );
-              if (ok != true) return;
-              try {
-                await accounts.logout();
-                if (context.mounted)
-                  Navigator.popUntil(context, (r) => r.isFirst);
-              } on AccountFailure catch (e) {
-                if (context.mounted) showNote(context, e.message);
-              }
-            },
-          ),
+              ),
+            _section('الحساب والملف الشخصي', Icons.person_outline_rounded, [
+              _row(
+                icon: Icons.badge_outlined,
+                color: TomiColors.accent,
+                title: 'تغيير الاسم واليوزر والبايو',
+                subtitle: 'تعديل الاسم المعروض، اسم المستخدم والنبذة',
+                onTap: () => page(context, EditAccountPage(accounts: accounts)),
+              ),
+              _row(
+                key: const Key('edit-avatar'),
+                icon: Icons.account_circle_outlined,
+                color: TomiColors.pink,
+                title: 'تغيير الصورة الشخصية',
+                subtitle: 'تحديث صورة حسابك في المنشورات والغرف',
+                onTap: () =>
+                    page(context, AvatarEditorPage(accounts: accounts)),
+              ),
+              _row(
+                icon: Icons.lock_outline_rounded,
+                color: TomiColors.gold,
+                title: 'تغيير كلمة المرور',
+                subtitle: 'تحديث كلمة السر الحالية لحماية أقوى',
+                onTap: () =>
+                    page(context, ChangePasswordPage(accounts: accounts)),
+              ),
+            ]),
+            _section('الحماية والأمان', Icons.shield_outlined, [
+              _row(
+                key: const Key('security-protection'),
+                icon: Icons.verified_user_outlined,
+                color: TomiColors.accentSoft,
+                title: 'حماية الحساب والتحقق بخطوتين',
+                subtitle: 'المصادقة الثنائية، رموز الاحتياط وسجل الأمان',
+                onTap: () =>
+                    page(context, SecurityProtectionPage(accounts: accounts)),
+              ),
+              _row(
+                key: const Key('session-security'),
+                icon: Icons.devices_rounded,
+                color: TomiColors.accent,
+                title: 'الأجهزة والجلسات النشطة',
+                subtitle: 'مراجعة الأجهزة المتصلة وإنهاء الجلسات الأخرى',
+                onTap: () =>
+                    page(context, SessionSecurityPage(accounts: accounts)),
+              ),
+            ]),
+            _section('الخصوصية وتوفير استهلاك الإنترنت', Icons.data_saver_on_rounded, [
+              _row(
+                key: const Key('contact-media-settings'),
+                icon: Icons.network_check_rounded,
+                color: TomiColors.gold,
+                title: 'توفير البيانات وخصوصية التواصل',
+                subtitle: 'توفير الإنترنت، Wi-Fi فقط، الجودة الذكية ومن يتواصل معك',
+                onTap: () => page(context, PreferencesPage(accounts: accounts)),
+              ),
+              _row(
+                key: const Key('privacy-center'),
+                icon: Icons.privacy_tip_outlined,
+                color: TomiColors.violet,
+                title: 'مركز الخصوصية وحذف الحساب',
+                subtitle: 'المحظورون، بياناتك، السياسة وحذف الحساب نهائياً',
+                onTap: () =>
+                    page(context, PrivacyCenterPage(accounts: accounts)),
+              ),
+              ModerationSettingsEntry(accounts: accounts),
+            ]),
+            _section('الإشعارات والتواصل', Icons.notifications_none_rounded, [
+              _row(
+                key: const Key('notification-settings'),
+                icon: Icons.notifications_active_outlined,
+                color: TomiColors.accent,
+                title: 'الإشعارات والأصوات',
+                subtitle: 'تنبيهات الرسائل، المكالمات، الرومات والهدايا',
+                onTap: () => page(
+                  context,
+                  NotificationSettingsPage(controller: accounts.push),
+                ),
+              ),
+              _row(
+                key: const Key('call-history'),
+                icon: Icons.history_rounded,
+                color: TomiColors.accentSoft,
+                title: 'سجل المكالمات',
+                subtitle: 'سجل المكالمات الصوتية ومكالمات الفيديو',
+                onTap: () =>
+                    page(context, CallHistoryPage(calls: accounts.calls)),
+              ),
+            ]),
+            _section('الهوية والمحتوى', Icons.auto_awesome_outlined, [
+              _row(
+                icon: Icons.auto_awesome_outlined,
+                color: TomiColors.pink,
+                title: 'الهوية والمظهر',
+                subtitle: 'الإطارات، الشارات وتخصيص طابع حسابك',
+                onTap: () =>
+                    page(context, IdentityStudioPage(accounts: accounts)),
+              ),
+              _row(
+                key: const Key('open-community-ranking'),
+                icon: Icons.leaderboard_outlined,
+                color: TomiColors.gold,
+                title: 'نجوم تومي',
+                subtitle: 'تصنيف المتصدرين ومساهمات المجتمع',
+                onTap: () =>
+                    page(context, ContributionRankingPage(accounts: accounts)),
+              ),
+              _row(
+                key: const Key('saved-posts-settings'),
+                icon: Icons.bookmarks_outlined,
+                color: TomiColors.accent,
+                title: 'المنشورات المحفوظة',
+                subtitle: 'تصفح كل المنشورات التي قمت بحفظها',
+                onTap: () => page(
+                  context,
+                  SocialFeedScreen(
+                    accounts: accounts,
+                    initialScope: 'saved',
+                    title: 'المحفوظات',
+                  ),
+                ),
+              ),
+              _row(
+                key: const Key('saved-collections'),
+                icon: Icons.folder_outlined,
+                color: TomiColors.violet,
+                title: 'مجموعات المحفوظات',
+                subtitle: 'تنظيم المحفوظات في مجلدات خاصة',
+                onTap: () =>
+                    page(context, SavedCollectionsPage(accounts: accounts)),
+              ),
+            ]),
+            _section('الدعم والمساعدة', Icons.support_agent_rounded, [
+              _row(
+                key: const Key('community-tools'),
+                icon: Icons.dashboard_customize_outlined,
+                color: TomiColors.accentSoft,
+                title: 'أدوات TOMI والدعم الفني',
+                subtitle: 'المساعدة، الإبلاغ عن مشكلة ومعلومات التطبيق',
+                onTap: () =>
+                    page(context, CommunityToolsPage(accounts: accounts)),
+              ),
+            ]),
+            Material(
+              color: TomiColors.pink.withValues(alpha: .10),
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(
+                  color: TomiColors.pink.withValues(alpha: .42),
+                ),
+              ),
+              child: ListTile(
+                key: const Key('logout-account'),
+                leading: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: TomiColors.pink.withValues(alpha: .18),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.logout_rounded,
+                    color: TomiColors.pink,
+                    size: 20,
+                  ),
+                ),
+                title: const Text(
+                  'تسجيل الخروج',
+                  style: TextStyle(
+                    color: TomiColors.pink,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14.5,
+                  ),
+                ),
+                subtitle: const Text(
+                  'الخروج من هذا الجهاز مع حفظ بيانات حسابك',
+                  style: TextStyle(color: TomiColors.muted, fontSize: 11.5),
+                ),
+                onTap: () async {
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (c) => AlertDialog(
+                      title: const Text('تسجيل الخروج؟'),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(c, false),
+                          child: const Text('إلغاء'),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.pop(c, true),
+                          child: const Text('خروج'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (ok != true) return;
+                  try {
+                    await accounts.logout();
+                    if (context.mounted)
+                      Navigator.popUntil(context, (r) => r.isFirst);
+                  } on AccountFailure catch (e) {
+                    if (context.mounted) showNote(context, e.message);
+                  }
+                },
+              ),
+            ),
+          ],
         ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 class SubscriptionsPage extends StatefulWidget {

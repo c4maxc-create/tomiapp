@@ -38,14 +38,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const Spacer(),
               IconButton(
-                tooltip: 'معلومات النسخة',
+                tooltip: 'الإعدادات والخصوصية',
                 visualDensity: VisualDensity.compact,
                 icon: const Icon(Icons.settings_outlined, color: Colors.white),
-                onPressed: () => showInfo(
-                  context,
-                  'tomi • معاينة التصميم',
-                  'نسخة لتجربة التصميم والتنقل.\nالرسائل والمنشورات والأرصدة تجريبية.',
-                ),
+                onPressed: () => _openMenu(context),
               ),
               IconButton(
                 tooltip: 'مشاركة الحساب',
@@ -346,6 +342,144 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Future<void> _openMenu(BuildContext context) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF101219),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        side: BorderSide(color: Color(0x44E5BA63)),
+      ),
+      builder: (c) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(8, 2, 8, 12),
+                child: Text(
+                  'قائمة حسابي',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: TomiColors.text,
+                  ),
+                ),
+              ),
+              _previewMenuItem(
+                icon: Icons.admin_panel_settings_outlined,
+                color: TomiColors.accent,
+                title: 'الإعدادات والخصوصية',
+                subtitle: 'كلمة المرور، اليوزر، الحماية، توفير الإنترنت والخصوصية',
+                onTap: () {
+                  Navigator.pop(c);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => PreviewSettingsPage(store: widget.store),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 8),
+              _previewMenuItem(
+                icon: Icons.account_balance_wallet_outlined,
+                color: TomiColors.gold,
+                title: 'المحفظة والكوينز',
+                subtitle: 'الرصيد التجريبي والشحن السريع',
+                onTap: () {
+                  Navigator.pop(c);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => WalletPage(store: widget.store),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 8),
+              _previewMenuItem(
+                icon: Icons.info_outline_rounded,
+                color: TomiColors.accentSoft,
+                title: 'معلومات نسخة المعاينة',
+                subtitle: 'نسخة لتجربة التصميم والتنقل',
+                onTap: () {
+                  Navigator.pop(c);
+                  showInfo(
+                    context,
+                    'tomi • معاينة التصميم',
+                    'نسخة لتجربة التصميم والتنقل.\nالرسائل والمنشورات والأرصدة تجريبية.',
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _previewMenuItem({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) => Material(
+    color: TomiColors.raised,
+    borderRadius: BorderRadius.circular(18),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: .15),
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: color.withValues(alpha: .35)),
+              ),
+              child: Icon(icon, color: color, size: 21),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: TomiColors.text,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: TomiColors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_left_rounded, color: TomiColors.muted),
+          ],
+        ),
+      ),
+    ),
+  );
+
   Widget _stat(String value, String label) => Expanded(
     child: Column(
       children: [
@@ -367,6 +501,250 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ],
     ),
   );
+}
+
+class PreviewSettingsPage extends StatefulWidget {
+  const PreviewSettingsPage({super.key, required this.store});
+  final TomiStore store;
+
+  @override
+  State<PreviewSettingsPage> createState() => _PreviewSettingsPageState();
+}
+
+class _PreviewSettingsPageState extends State<PreviewSettingsPage> {
+  bool twoFactor = true;
+  bool screenPrivacy = true;
+  bool dataSaver = false;
+  bool wifiOnly = false;
+  bool smartQuality = true;
+  bool notifMessages = true;
+  bool notifRooms = true;
+  String whoMessages = 'الجميع';
+  String whoCalls = 'الأشخاص الذين أتابعهم';
+
+  Widget _section(String title, IconData icon, List<Widget> items) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
+          child: Row(
+            children: [
+              Icon(icon, size: 15, color: TomiColors.accent),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: TomiColors.accentSoft,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Material(
+          color: const Color(0xFF11131A),
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(
+              color: TomiColors.accent.withValues(alpha: .18),
+            ),
+          ),
+          child: Column(
+            children: [
+              for (var i = 0; i < items.length; i++) ...[
+                items[i],
+                if (i < items.length - 1)
+                  Divider(
+                    height: 1,
+                    indent: 62,
+                    endIndent: 14,
+                    color: Colors.white.withValues(alpha: .07),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _tile({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) => ListTile(
+    leading: Container(
+      width: 38,
+      height: 38,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .14),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: .32)),
+      ),
+      child: Icon(icon, color: color, size: 20),
+    ),
+    title: Text(
+      title,
+      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+    ),
+    subtitle: Text(
+      subtitle,
+      style: const TextStyle(fontSize: 12, color: TomiColors.muted),
+    ),
+    trailing: const Icon(Icons.chevron_left_rounded, color: TomiColors.muted),
+    onTap: onTap,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final store = widget.store;
+    return Scaffold(
+      backgroundColor: TomiColors.background,
+      appBar: AppBar(
+        backgroundColor: TomiColors.background,
+        title: const Text(
+          'الإعدادات والخصوصية',
+          style: TextStyle(fontWeight: FontWeight.w900),
+        ),
+      ),
+      body: TomiAmbientBackdrop(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+          children: [
+            _section('الحساب والملف الشخصي', Icons.person_outline_rounded, [
+              _tile(
+                icon: Icons.badge_outlined,
+                color: TomiColors.accent,
+                title: 'تغيير الاسم واليوزر والبايو',
+                subtitle: '${store.displayName} • @${store.username}',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => EditProfilePage(store: store),
+                  ),
+                ),
+              ),
+              _tile(
+                icon: Icons.lock_outline_rounded,
+                color: TomiColors.gold,
+                title: 'تغيير كلمة المرور',
+                subtitle: 'تحديث كلمة السر لحماية حسابك',
+                onTap: () => showInfo(
+                  context,
+                  'تغيير كلمة المرور',
+                  'تغيير كلمة المرور الفعلي يعمل مباشرة بعد الاتصال بحسابك المسجّل.',
+                ),
+              ),
+            ]),
+            _section('الحماية والأمان', Icons.shield_outlined, [
+              SwitchListTile(
+                activeThumbColor: TomiColors.accent,
+                title: const Text('التحقق بخطوتين (2FA)'),
+                subtitle: const Text('حماية الدخول برمز مصادقة إضافي'),
+                value: twoFactor,
+                onChanged: (v) => setState(() => twoFactor = v),
+              ),
+              SwitchListTile(
+                activeThumbColor: TomiColors.accent,
+                title: const Text('حماية المحتوى وقت مشاركة الشاشة'),
+                subtitle: const Text('إخفاء المحتوى أثناء تسجيل الشاشة'),
+                value: screenPrivacy,
+                onChanged: (v) => setState(() => screenPrivacy = v),
+              ),
+            ]),
+            _section('الخصوصية', Icons.privacy_tip_outlined, [
+              _tile(
+                icon: Icons.chat_bubble_outline_rounded,
+                color: TomiColors.accentSoft,
+                title: 'من يمكنه مراسلتي',
+                subtitle: whoMessages,
+                onTap: () => setState(
+                  () => whoMessages = whoMessages == 'الجميع'
+                      ? 'الأشخاص الذين أتابعهم'
+                      : 'الجميع',
+                ),
+              ),
+              _tile(
+                icon: Icons.call_outlined,
+                color: TomiColors.violet,
+                title: 'من يمكنه الاتصال بي',
+                subtitle: whoCalls,
+                onTap: () => setState(
+                  () => whoCalls = whoCalls == 'الجميع'
+                      ? 'الأشخاص الذين أتابعهم'
+                      : 'الجميع',
+                ),
+              ),
+            ]),
+            _section(
+              'توفير استهلاك الإنترنت والبيانات',
+              Icons.data_saver_on_rounded,
+              [
+                SwitchListTile(
+                  activeThumbColor: TomiColors.accent,
+                  title: const Text('وضع توفير البيانات'),
+                  subtitle: const Text(
+                    'تقليل حجم الفيديو والصور وإيقاف التشغيل التلقائي',
+                  ),
+                  value: dataSaver,
+                  onChanged: (v) => setState(() => dataSaver = v),
+                ),
+                SwitchListTile(
+                  activeThumbColor: TomiColors.accent,
+                  title: const Text('الوسائط عبر Wi-Fi فقط'),
+                  subtitle: const Text(
+                    'توفير باقة الهاتف عند تصفح الصور والفيديو',
+                  ),
+                  value: wifiOnly,
+                  onChanged: (v) => setState(() => wifiOnly = v),
+                ),
+                SwitchListTile(
+                  activeThumbColor: TomiColors.accent,
+                  title: const Text('جودة ذكية للوسائط'),
+                  subtitle: const Text('ضغط ذكي أثناء الرفع والمشاهدة'),
+                  value: smartQuality,
+                  onChanged: (v) => setState(() => smartQuality = v),
+                ),
+                _tile(
+                  icon: Icons.cleaning_services_outlined,
+                  color: TomiColors.accent,
+                  title: 'تنظيف الذاكرة المؤقتة',
+                  subtitle: 'حذف الملفات المؤقتة دون المساس بالرسائل',
+                  onTap: () => showInfo(
+                    context,
+                    'تم التنظيف',
+                    'تم تنظيف المعاينات المؤقتة بنجاح.',
+                  ),
+                ),
+              ],
+            ),
+            _section('الإشعارات', Icons.notifications_none_rounded, [
+              SwitchListTile(
+                activeThumbColor: TomiColors.accent,
+                title: const Text('إشعارات الرسائل والمكالمات'),
+                value: notifMessages,
+                onChanged: (v) => setState(() => notifMessages = v),
+              ),
+              SwitchListTile(
+                activeThumbColor: TomiColors.accent,
+                title: const Text('تنبيهات الرومات الصوتية والهدايا'),
+                value: notifRooms,
+                onChanged: (v) => setState(() => notifRooms = v),
+              ),
+            ]),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _PreviewBadgePill extends StatelessWidget {
